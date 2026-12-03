@@ -376,9 +376,15 @@
   font-size: 0.73rem;
 }
 .unpaid-card .unpaid-card-tools {
+  --unpaid-control-height: 38px;
   gap: 5px;
 }
+.unpaid-card .unpaid-card-tools > :is(span, .currency-toggle, .money-visibility-toggle, .unpaid-open) {
+  min-height: var(--unpaid-control-height);
+}
 .unpaid-card-tools > span {
+  display: inline-flex;
+  align-items: center;
   order: -1;
   border-radius: 5px;
   padding: 3px 7px;
@@ -386,7 +392,6 @@
 .unpaid-card .money-visibility-toggle,
 .unpaid-card .unpaid-open {
   width: 36px;
-  min-height: 36px;
   border-radius: 6px;
 }
 .app .currency-toggle {
@@ -437,7 +442,7 @@
   background: var(--panel);
 }
 .workspace-content .project-grid {
-  --project-columns: minmax(0, 1.75fr) minmax(100px, 0.9fr) minmax(70px, 0.63fr) minmax(74px, 0.8fr) minmax(82px, 0.86fr) 119px;
+  --project-columns: minmax(0, 1.75fr) minmax(100px, 0.9fr) minmax(70px, 0.63fr) minmax(74px, 0.8fr) minmax(94px, 0.95fr) 119px;
   display: block;
   gap: 0;
   margin: 0;
@@ -505,6 +510,20 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.project-card .project-identity-row > a {
+  display: block;
+  min-height: 0;
+  color: var(--accent-strong);
+  font-weight: 620;
+  overflow: visible;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  white-space: normal;
+}
+.project-card .project-identity-row > a:hover {
+  color: var(--accent);
+  text-decoration-thickness: 2px;
+}
 .project-card .project-client {
   display: inline-flex;
   padding: 0;
@@ -534,18 +553,32 @@
   align-items: flex-start;
   justify-content: flex-start;
   gap: 2px;
+  min-width: 0;
 }
 .project-card .project-price {
   max-width: 100%;
-  color: var(--muted);
+  height: auto;
+  color: var(--text);
   border: 0;
   padding: 0;
   min-height: 0;
   background: transparent;
-  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-align: start;
+  overflow: visible;
 }
 .project-card .project-price .badge-text {
+  line-height: inherit;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  transform: none;
   white-space: normal;
+}
+.project-card .project-price-empty {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 630;
 }
 .project-card .project-progress {
   grid-area: progress;
@@ -1242,7 +1275,6 @@
   }
   .project-card .project-identity-row {
     min-height: 0;
-    flex-wrap: nowrap;
   }
   .project-card .project-client {
     flex: 0 0 auto;
@@ -1252,12 +1284,9 @@
   }
   .project-card .project-identity-row > :is(a, .muted) {
     display: block;
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     min-height: 0;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .project-card .date-list div {
     flex-wrap: nowrap;
@@ -1277,8 +1306,6 @@
   }
   .project-card .project-price {
     grid-row: 2;
-    height: auto;
-    font-size: 0.74rem;
   }
   .project-card .project-progress > span {
     flex: 0 0 4.5ch;
@@ -1298,7 +1325,7 @@
     padding-inline: 18px;
   }
   .workspace-content .project-grid {
-    --project-columns: minmax(0, 1.45fr) minmax(98px, 0.75fr) minmax(66px, 0.55fr) minmax(59px, 0.65fr) minmax(65px, 0.75fr) 107px;
+    --project-columns: minmax(0, 1.45fr) minmax(98px, 0.75fr) minmax(66px, 0.55fr) minmax(59px, 0.65fr) minmax(78px, 0.84fr) 107px;
   }
   .project-card .project-actions > button, .project-card .workspace-actions > summary {
     width: 33px;
@@ -1472,6 +1499,9 @@
   .unpaid-card .unpaid-card-head small {
     display: none;
   }
+  .unpaid-card .unpaid-card-tools {
+    --unpaid-control-height: 44px;
+  }
   .unpaid-card-tools > span {
     display: none;
   }
@@ -1483,7 +1513,6 @@
   .unpaid-card .money-visibility-toggle, .unpaid-card .unpaid-open {
     min-width: 44px;
     width: 44px;
-    min-height: 44px;
   }
   .workspace-content .metric-card {
     grid-column: auto;
@@ -1523,7 +1552,7 @@
     display: none;
   }
   .workspace-content .project-card {
-    grid-template-columns: minmax(0, 1fr) auto minmax(104px, auto);
+    grid-template-columns: minmax(62px, 1fr) minmax(0, 1.4fr) minmax(104px, auto);
     grid-template-areas: "project project date" "status payment actions" "progress progress actions";
     align-items: center;
     gap: 4px;
@@ -1746,9 +1775,6 @@
 @media (max-width: 359px) {
   .workspace-main .app-scroll {
     padding-inline: 8px;
-  }
-  .workspace-content .project-card {
-    grid-template-columns: minmax(0, 1fr) auto minmax(91px, auto);
   }
   .workspace-content .project-card .project-actions > button, .workspace-content .project-card .workspace-actions > summary {
     min-width: 40px;

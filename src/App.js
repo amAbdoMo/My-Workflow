@@ -431,6 +431,19 @@ function shouldRefreshSeedSnippet(snippet, seed) {
   return hasBrokenEncoding || hasFlattenedSeedContent || (isMuchFlatterThanSeed && normalizeSeedLookup(snippet.title) === normalizeSeedLookup(seed.title));
 }
 
+function getProjectHref(savedUrl) {
+  const url = String(savedUrl || "").trim();
+  if (!url || /^\/(?!\/)/.test(url)) return "";
+  const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(url);
+  if (hasScheme && !/^https?:\/\//i.test(url)) return "";
+  try {
+    const address = new URL(hasScheme ? url : `https://${url.replace(/^\/\//, "")}`);
+    return address.username || address.password ? "" : address.href;
+  } catch {
+    return "";
+  }
+}
+
 function parseDate(ddmmyyyy) {
   const normalized = normalizeDateInput(ddmmyyyy);
   if (!normalized) return null;
@@ -1443,6 +1456,7 @@ export default function App() {
           const summary = getPaymentSummary(site, usdEgpRate);
           return {
             ...site,
+            href: getProjectHref(site.url),
             clientName: clients.find((client) => String(client.id) === String(site.clientId))?.name || "",
             currency: summary.currency,
             priceValue: summary.priceValue,
@@ -2793,12 +2807,12 @@ export default function App() {
                   <h2>{site.name}</h2>
                   <div className="project-identity-row">
                     {site.clientName ? <div className="project-client"><span className="badge-text">{site.clientName}</span></div> : null}
-                    {site.url ? (
-                      <a href={site.url} target="_blank" rel="noreferrer" title={site.url}>
+                    {site.href ? (
+                      <a href={site.href} target="_blank" rel="noreferrer" title={site.url}>
                         {site.url}
                       </a>
                     ) : (
-                      <span className="muted">No URL added</span>
+                      <span className="muted">{site.url || "No URL added"}</span>
                     )}
                   </div>
                 </div>
