@@ -1068,11 +1068,6 @@ button:disabled {
   overflow-wrap: normal;
 }
 
-.editor-input-wrap textarea:focus {
-  border-color: transparent;
-  box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.6);
-}
-
 .snippet-editor input:focus,
 .snippet-editor select:focus,
 .snippet-editor textarea:focus {
@@ -2974,11 +2969,6 @@ button:disabled {
   border-color: var(--danger);
 }
 
-.project-delete-modal button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
 .unsaved-modal-body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -3757,65 +3747,6 @@ html[data-web="1"] * {
 .email-log-card {
   backdrop-filter: none;
   box-shadow: var(--shadow);
-}
-
-/* Keyboard feedback stays visible without a browser outline or focus ring. */
-button:focus,
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-/* Tab keys must not paint a ring or highlight on the section tabs. */
-.tab-button:focus-visible,
-.category-pill:focus-visible {
-  outline: none;
-  border-color: var(--line);
-  background: var(--panel-soft);
-  transform: none;
-}
-
-.tab-button-active:focus-visible,
-.category-pill-active:focus-visible {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: transparent;
-}
-
-button:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent), var(--panel-soft) 84%);
-  transform: scale(1.01);
-}
-
-button.primary-action:focus-visible {
-  color: var(--accent-ink);
-  background: var(--accent-strong);
-}
-
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--input), var(--accent) 7%);
-}
-
-input[type="checkbox"]:focus-visible {
-  accent-color: var(--accent-strong);
-  transform: scale(1.06);
-}
-
-.editor-input-wrap:focus-within {
-  border: 1px solid var(--accent);
-}
-
-.editor-input-wrap textarea:focus {
-  border: 0;
-  box-shadow: none;
 }
 
 /* To-do entry rows: main row holds the input + actions, secondary row the category and filter dropdowns. */

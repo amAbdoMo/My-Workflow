@@ -49,13 +49,6 @@
   --input: #f7fafb;
 }
 
-.app :is(button, input, textarea, select, summary, a):focus-visible {
-  outline: 2px solid var(--accent-strong);
-  outline-offset: 2px;
-  box-shadow: none;
-  transform: none;
-}
-
 .workspace-layout {
   flex: 1 1 0;
   display: grid;
@@ -140,8 +133,7 @@
   background: var(--panel-soft);
 }
 .workspace-rail .tab-button-active,
-.workspace-rail .tab-button-active:hover,
-.workspace-rail .tab-button-active:focus-visible {
+.workspace-rail .tab-button-active:hover {
   color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 13%, var(--bg-soft));
   border-color: color-mix(in srgb, var(--accent) 29%, var(--line));
@@ -992,6 +984,9 @@
 .workspace-content :is(.email-account-card, .email-summary-card, .email-log-card) {
   padding: 15px;
 }
+.workspace-content .email-account-card {
+  container-type: inline-size;
+}
 .workspace-content .email-account-head .muted {
   margin: 4px 0 0;
   font-size: 0.79rem;
@@ -1015,6 +1010,30 @@
 }
 .workspace-content .email-account-row {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "email-number email-fields email-test email-remove";
+}
+.email-account-row > .email-account-number {
+  grid-area: email-number;
+}
+.email-account-row > .email-account-fields {
+  grid-area: email-fields;
+}
+.email-account-row > .secondary-action {
+  grid-area: email-test;
+}
+.email-account-row > .icon-action {
+  grid-area: email-remove;
+}
+
+@container (max-width: 520px) {
+  .workspace-content .email-account-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "email-number email-fields email-fields" ". email-test email-remove";
+  }
+  .workspace-content .email-account-row > .secondary-action {
+    justify-self: start;
+    width: auto;
+  }
 }
 .workspace-content .migration-controls {
   display: flex;
@@ -1326,14 +1345,18 @@
   .workspace-nav .tab-button {
     display: grid;
     align-content: center;
+    align-items: center;
     justify-content: stretch;
     justify-items: center;
+    grid-template-rows: 18px 2.3em;
     gap: 3px;
+    min-width: 0;
     min-height: 53px;
     padding: 0 1px;
     font-size: 0.69rem;
+    line-height: 1.15;
     text-align: center;
-    white-space: nowrap;
+    white-space: normal;
   }
   .workspace-nav .tab-button-active {
     box-shadow: none;
@@ -1541,8 +1564,8 @@
   }
   .workspace-content .todo-row {
     grid-template-columns: 19px minmax(0, 1fr) repeat(3, 44px);
-    grid-template-areas: "todo-check todo-text todo-clock todo-edit todo-delete" ". todo-category todo-clock todo-edit todo-delete";
-    gap: 2px 4px;
+    grid-template-areas: "todo-check todo-text todo-text todo-text todo-text" ". todo-category todo-clock todo-edit todo-delete";
+    gap: 6px 4px;
     min-height: 58px;
     padding: 7px 5px;
   }
@@ -1572,9 +1595,13 @@
   }
   .workspace-content .email-account-row {
     grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "email-number email-number" "email-fields email-fields" "email-test email-remove";
   }
   .workspace-content .email-account-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-content .email-account-number {
+    justify-self: start;
   }
   .workspace-content .email-account-row > .secondary-action {
     justify-self: start;
@@ -1663,6 +1690,36 @@
     flex-basis: 40px;
   }
   .workspace-content .todo-row {
-    gap: 2px 3px;
+    column-gap: 3px;
   }
+}
+
+@container (max-width: 285px) {
+  .workspace-content .email-account-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.app :is(button, input, textarea, select, summary, a, [tabindex]):focus {
+  outline: 0;
+  box-shadow: none;
+}
+
+.app :is(button, input:not([type="checkbox"]), textarea, select, summary, a, [tabindex="0"]):focus-visible {
+  color: var(--focus-ink);
+  border-color: transparent;
+  background-color: var(--focus-fill);
+}
+
+.app :is(button, summary, a):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.app :is(input, textarea):focus-visible::placeholder {
+  color: #425b6a;
+}
+
+.app :is(.todo-row, label):has(> input[type="checkbox"]:focus-visible) {
+  background-color: color-mix(in srgb, var(--accent) 22%, var(--panel));
 }

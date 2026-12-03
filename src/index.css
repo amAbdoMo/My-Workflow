@@ -1,5 +1,7 @@
 html {
   background: #080a0f;
+  --focus-fill: #d1ebfb;
+  --focus-ink: #132d3a;
 }
 
 html,
@@ -18,4 +20,15 @@ body {
 
 code {
   font-family: "Cascadia Code", Consolas, monospace;
+}
+
+@media (forced-colors: active) {
+  html {
+    --focus-fill: Highlight;
+    --focus-ink: HighlightText;
+  }
+
+  :is(.app, .gate) :is(button, input:not([type="checkbox"]), textarea, select, summary, a, [tabindex="0"]):focus-visible {
+    forced-color-adjust: none;
+  }
 }

@@ -147,9 +147,21 @@
   background: #1b2b39;
   border-color: #40596b;
 }
+.gate :is(button, input):focus {
+  outline: 0;
+  box-shadow: none;
+}
 .gate :is(button, input):focus-visible {
-  outline: 2px solid #a3f1d4;
-  outline-offset: 2px;
+  color: var(--focus-ink);
+  border-color: transparent;
+  background-color: var(--focus-fill);
+}
+.gate button:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.gate input:focus-visible::placeholder {
+  color: #425b6a;
 }
 .gate-error {
   padding: 8px 10px;
