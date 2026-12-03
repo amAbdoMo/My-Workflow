@@ -6,6 +6,7 @@
   --rail-width: 222px;
   --header-height: 64px;
   --control-height: 42px;
+  --selected-fill: color-mix(in srgb, var(--accent) 13%, var(--bg-soft));
   background: var(--bg);
   height: 100dvh;
   font-size: 14px;
@@ -135,7 +136,7 @@
 .workspace-rail .tab-button-active,
 .workspace-rail .tab-button-active:hover {
   color: var(--accent-strong);
-  background: color-mix(in srgb, var(--accent) 13%, var(--bg-soft));
+  background: var(--selected-fill);
   border-color: color-mix(in srgb, var(--accent) 29%, var(--line));
 }
 
@@ -1834,7 +1835,8 @@
 }
 
 .app :is(input:not([type="checkbox"]), textarea, select, .client-select-button):focus-visible {
-  background-color: var(--field-focus-fill);
+  color: var(--field-focus-ink, var(--text));
+  background-color: var(--field-focus-fill, var(--selected-fill));
 }
 
 .app :is(button, summary, a):focus-visible {
@@ -1843,7 +1845,7 @@
 }
 
 .app :is(input, textarea):focus-visible::placeholder {
-  color: var(--focus-ink);
+  color: inherit;
   opacity: 0.85;
 }
 

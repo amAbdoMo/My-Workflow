@@ -1,7 +1,7 @@
 html {
   background: #080a0f;
   --focus-fill: #d1ebfb;
-  --field-focus-fill: #a3f1d4;
+  --selected-fill: color-mix(in srgb, #82e8c3 13%, #111c27);
   --focus-ink: #132d3a;
 }
 
@@ -27,6 +27,7 @@ code {
   html {
     --focus-fill: Highlight;
     --field-focus-fill: Highlight;
+    --field-focus-ink: HighlightText;
     --focus-ink: HighlightText;
   }
 

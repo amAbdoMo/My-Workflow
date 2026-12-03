@@ -157,14 +157,15 @@
   background-color: var(--focus-fill);
 }
 .gate input:focus-visible {
-  background-color: var(--field-focus-fill);
+  color: var(--field-focus-ink, #edf4f6);
+  background-color: var(--field-focus-fill, var(--selected-fill));
 }
 .gate button:focus-visible {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 .gate input:focus-visible::placeholder {
-  color: var(--focus-ink);
+  color: inherit;
   opacity: 0.85;
 }
 .gate-error {
