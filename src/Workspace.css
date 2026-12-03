@@ -1483,6 +1483,16 @@
     text-align: center;
     white-space: normal;
   }
+  .workspace-nav .tab-button:not(.tab-button-active) {
+    background-color: var(--panel-soft);
+  }
+  @media (hover: hover) {
+    .workspace-nav .tab-button:hover {
+      color: var(--accent-strong);
+      border-color: color-mix(in srgb, var(--accent) 29%, var(--line));
+      background-color: var(--selected-fill);
+    }
+  }
   .workspace-nav .workspace-icon {
     width: 18px;
     height: 18px;
@@ -1535,8 +1545,6 @@
     display: none;
   }
   .unpaid-card .unpaid-card-tools .currency-toggle-button {
-    padding-inline: 5px;
-    min-width: 33px;
     min-height: 36px;
   }
   .unpaid-card .money-visibility-toggle, .unpaid-card .unpaid-open {
