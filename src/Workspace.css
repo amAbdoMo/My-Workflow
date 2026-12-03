@@ -437,7 +437,7 @@
   background: var(--panel);
 }
 .workspace-content .project-grid {
-  --project-columns: minmax(0, 1.75fr) minmax(92px, 0.9fr) minmax(68px, 0.63fr) minmax(68px, 0.8fr) minmax(82px, 0.86fr) auto;
+  --project-columns: minmax(0, 1.75fr) minmax(100px, 0.9fr) minmax(70px, 0.63fr) minmax(74px, 0.8fr) minmax(82px, 0.86fr) 119px;
   display: block;
   gap: 0;
   margin: 0;
@@ -464,7 +464,6 @@
   text-transform: uppercase;
 }
 .project-list-heading > span:last-child {
-  width: 120px;
   text-align: end;
 }
 .workspace-content .project-card {
@@ -1221,6 +1220,76 @@
   margin: 5px 0;
 }
 
+@media (min-width: 761px) {
+  .workspace-content .project-card {
+    grid-template-rows: auto auto;
+    grid-template-areas: "project date status progress payment actions" "project date . . payment .";
+    row-gap: 3px;
+  }
+  .project-card :is(.project-card-top, .date-list, .project-meta-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    align-items: center;
+    align-self: stretch;
+    row-gap: inherit;
+  }
+  .project-card-top > div {
+    display: contents;
+  }
+  .project-card h2 {
+    margin: 0;
+  }
+  .project-card .project-identity-row {
+    min-height: 0;
+    flex-wrap: nowrap;
+  }
+  .project-card .project-client {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 60%;
+    height: auto;
+  }
+  .project-card .project-identity-row > :is(a, .muted) {
+    display: block;
+    flex: 0 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .project-card .date-list div {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .project-card .date-list div:first-child {
+    grid-row: 2;
+  }
+  .project-card .date-list div:first-child dd {
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 650;
+  }
+  .project-card .payment-badge,
+  .project-card .project-price:only-child {
+    grid-row: 1;
+  }
+  .project-card .project-price {
+    grid-row: 2;
+    height: auto;
+    font-size: 0.74rem;
+  }
+  .project-card .project-progress > span {
+    flex: 0 0 4.5ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .project-card .project-actions {
+    margin: 0;
+  }
+}
+
 @media (max-width: 1050px) {
   .app {
     --rail-width: 185px;
@@ -1229,10 +1298,7 @@
     padding-inline: 18px;
   }
   .workspace-content .project-grid {
-    --project-columns: minmax(0, 1.45fr) minmax(77px, 0.75fr) minmax(58px, 0.55fr) minmax(50px, 0.65fr) minmax(58px, 0.75fr) auto;
-  }
-  .project-list-heading > span:last-child {
-    width: 105px;
+    --project-columns: minmax(0, 1.45fr) minmax(98px, 0.75fr) minmax(66px, 0.55fr) minmax(59px, 0.65fr) minmax(65px, 0.75fr) 107px;
   }
   .project-card .project-actions > button, .project-card .workspace-actions > summary {
     width: 33px;
