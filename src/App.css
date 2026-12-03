@@ -1190,20 +1190,17 @@ button:disabled {
   z-index: 1;
 }
 
-.todo-category-select .client-select-menu,
-.todo-filter-select .client-select-menu {
+:is(.todo-category-select, .todo-filter-select) .client-select-menu {
   z-index: 60;
+  padding: 6px;
 }
 
-/* To-do dropdown menus match their field's exact width; long category names
-   wrap to a second line instead of stretching the menu past the field. */
-.todo-category-select .client-select-menu,
-.todo-filter-select .client-select-menu {
-  max-width: none;
+:is(.todo-category-select, .todo-filter-select) .client-option {
+  gap: 6px;
+  padding: 5px 8px;
 }
 
-.todo-category-select .client-option span,
-.todo-filter-select .client-option span {
+:is(.todo-category-select, .todo-filter-select) .client-option span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -1291,20 +1288,6 @@ button:disabled {
 
 .todo-filter-select {
   width: 220px;
-}
-
-@media (min-width: 901px) {
-  .todo-category-select .client-select-menu,
-  .todo-filter-select .client-select-menu {
-    width: 320px;
-    right: auto;
-  }
-
-  .todo-category-select .client-option span,
-  .todo-filter-select .client-option span {
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
 }
 
 .todo-delete-category-action {

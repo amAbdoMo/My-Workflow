@@ -919,6 +919,13 @@
   width: 100%;
   min-width: 0;
 }
+.workspace-content :is(.todo-category-select, .todo-filter-select) .client-select-button {
+  gap: 8px;
+  padding-inline: 12px;
+}
+.workspace-content :is(.todo-category-select, .todo-filter-select) .client-select-button b {
+  flex: none;
+}
 .workspace-content .todo-entry .todo-new-category-input {
   grid-area: new-category;
 }
@@ -962,11 +969,10 @@
 }
 .todo-list-heading .todo-filter-select {
   min-width: 0;
-  width: min(155px, 34vw);
+  width: clamp(134px, 40vw, 170px);
 }
 .todo-list-heading .client-select-button {
   min-height: 38px;
-  padding: 0 6px;
 }
 .todo-list-heading .todo-delete-category-action {
   flex: none;
@@ -1692,6 +1698,9 @@
   }
   .todo-list-heading .project-count {
     display: none;
+  }
+  .todo-list-heading .client-select-button {
+    min-height: var(--control-height);
   }
   .workspace-content .todo-row {
     grid-template-columns: 19px minmax(0, 1fr) repeat(3, 44px);
