@@ -377,6 +377,7 @@
 }
 .unpaid-card .unpaid-card-tools {
   --unpaid-control-height: 38px;
+  max-width: 100%;
   gap: 5px;
 }
 .unpaid-card .unpaid-card-tools > :is(span, .currency-toggle, .money-visibility-toggle, .unpaid-open) {
