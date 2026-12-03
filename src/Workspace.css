@@ -483,9 +483,6 @@
   border-radius: 0;
   background: transparent;
 }
-.workspace-content .project-card:last-child {
-  border-radius: 0 0 var(--radius) var(--radius);
-}
 .workspace-content .empty-state {
   margin: 0;
   border: 0;
@@ -625,7 +622,7 @@
   display: grid;
   place-items: center;
   border-radius: inherit;
-  background: var(--panel);
+  background: var(--project-dial-surface, var(--panel));
   color: var(--text);
   font-size: 0.68rem;
   font-weight: 680;
@@ -1314,6 +1311,9 @@
 }
 
 @media (min-width: 761px) {
+  .workspace-content .project-card:last-child {
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
   .project-card .project-identity-row {
     min-height: 0;
   }
@@ -1562,6 +1562,8 @@
     margin-top: 11px;
     padding: 7px;
     gap: 5px;
+    border-bottom: 1px solid var(--line);
+    border-radius: var(--radius);
   }
   .workspace-content .toolbar .project-count {
     display: none;
@@ -1577,52 +1579,97 @@
   .project-list-heading {
     display: none;
   }
-  .workspace-content .project-card {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    grid-template-areas: "project project status" "date date date" "progress payment payment" "actions actions actions";
-    align-items: center;
-    gap: 8px 10px;
-    padding: 11px 10px;
+  .workspace-content .project-grid {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+    border: 0;
+    background: transparent;
   }
-  .project-card:first-of-type {
-    border-top: 0;
+  .workspace-content .project-grid > .empty-state,
+  .workspace-content .project-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .workspace-content .project-card {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: "project project project status" "date date date date" "progress progress payment payment" "actions actions actions actions";
+    gap: 10px 8px;
+    padding: 12px;
+  }
+  .project-card h2 {
+    font-size: 1rem;
+  }
+  .project-card .project-status {
+    align-self: start;
+    justify-self: end;
   }
   .project-card .date-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
   }
   .project-card .date-list div {
-    flex-wrap: nowrap;
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+  }
+  .project-card .date-list div:first-child {
+    grid-area: 1 / 2;
   }
   .project-card .date-list div:last-child {
-    order: -1;
+    grid-column: 1;
   }
   .project-card .date-list div:last-child dt {
     display: block;
   }
-  .project-card .project-meta-row {
-    justify-self: end;
+  .project-card .date-list dt {
+    font-size: 0.72rem;
+  }
+  .project-card .date-list dd {
+    font-size: 0.8rem;
+  }
+  .project-card :is(.project-progress, .project-meta-row) {
+    align-self: stretch;
+    justify-self: stretch;
+    max-width: none;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--panel-soft);
+  }
+  .project-card:not(:has(.project-meta-row)) .project-progress {
+    grid-column: 1 / -1;
   }
   .project-card .project-actions {
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
     margin-top: 0;
-    padding-top: 7px;
-    border-top: 1px solid var(--line);
   }
-  .project-card .project-actions > button,
+  .project-card .project-actions > .workspace-actions {
+    width: 100%;
+  }
   .workspace-content .workspace-actions > summary {
     min-height: 44px;
     flex-basis: 44px;
     width: 44px;
     min-width: 44px;
   }
-  .project-card .project-progress {
-    justify-self: start;
+  .project-card .project-actions > button,
+  .project-card .project-actions .workspace-actions > summary {
+    min-height: 44px;
+    width: 100%;
     min-width: 0;
   }
+  .project-card .project-progress {
+    gap: 6px;
+  }
   .project-card .project-progress-dial {
-    width: 38px;
+    --project-dial-surface: var(--panel-soft);
+    width: 36px;
   }
   .project-card .project-progress-caption {
     display: block;
