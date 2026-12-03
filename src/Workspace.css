@@ -1634,12 +1634,24 @@
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
+  .project-card .project-toggle-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 7px;
+  }
+  .project-card .project-toggle-meta .status-badge {
+    min-height: 18px;
+  }
   .project-card .project-toggle-deadline {
     color: var(--muted);
     font-size: 0.73rem;
   }
-  .project-card .project-card-toggle:focus-visible .project-toggle-deadline {
+  .project-card .project-card-toggle:focus-visible :is(.project-toggle-deadline, .status-badge) {
     color: inherit;
+  }
+  .project-card .project-card-toggle:focus-visible .status-badge {
+    background: color-mix(in srgb, currentColor 12%, transparent);
   }
   .project-card .project-card-toggle > .workspace-icon {
     color: var(--accent-strong);

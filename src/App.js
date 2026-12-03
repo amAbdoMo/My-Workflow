@@ -2831,7 +2831,10 @@ export default function App() {
                   >
                     <span className="project-toggle-label">
                       <strong>{site.name}</strong>
-                      <span className="project-toggle-deadline">Deadline <b>{site.deadline}</b></span>
+                      <span className="project-toggle-meta">
+                        <span className="project-toggle-deadline">Deadline <b>{site.deadline}</b></span>
+                        {!expanded && site.daysLeft < 0 && <StatusBadge daysLeft={site.daysLeft} />}
+                      </span>
                     </span>
                     <WorkspaceIcon name="chevron" />
                   </button>
