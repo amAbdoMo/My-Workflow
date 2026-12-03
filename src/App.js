@@ -598,6 +598,15 @@ function StatusBadge({ daysLeft }) {
   return <span className="status-badge status-ok"><span className="badge-text">{daysLeft}d left</span></span>;
 }
 
+function PaymentBadge({ status }) {
+  const labels = { paid: "Paid", unpaid: "Unpaid", partial: "Partially paid" };
+  return (
+    <span className={`payment-badge ${status === "paid" ? "payment-paid" : "payment-unpaid"}`}>
+      <span className="badge-text">{labels[status]}</span>
+    </span>
+  );
+}
+
 function ThemeToggle({ theme, onToggle }) {
   return (
     <button
@@ -2818,6 +2827,7 @@ export default function App() {
           filtered.map((site) => {
             const expanded = site.id === expandedProjectId;
             const collapsed = mobileSchedule && !expanded;
+            const hasPaymentInfo = Boolean(site.price) || site.paid !== undefined;
             const detailsId = `${projectDetailsPrefix}-${site.id}`;
             return (
               <article className={`project-card ${site.daysLeft <= 4 ? "project-card-hot" : ""}`} key={site.id} data-expanded={expanded}>
@@ -2834,6 +2844,7 @@ export default function App() {
                       <span className="project-toggle-meta">
                         <span className="project-toggle-deadline">Deadline <b>{site.deadline}</b></span>
                         {!expanded && site.daysLeft < 0 && <StatusBadge daysLeft={site.daysLeft} />}
+                        {!expanded && hasPaymentInfo && <PaymentBadge status={site.paymentStatus} />}
                       </span>
                     </span>
                     <WorkspaceIcon name="chevron" />
@@ -2859,18 +2870,14 @@ export default function App() {
                       </div>
                       <div className="project-status"><StatusBadge daysLeft={site.daysLeft} /></div>
 
-                      {(site.price || site.paid !== undefined) && (
+                      {hasPaymentInfo && (
                         <div className="project-meta-row">
                           {site.price ? (
                             <span className="project-price" title={moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.paidTotal, site.currency)} paid of ${formatMoney(site.priceValue, site.currency)}` : formatMoney(site.priceValue, site.currency)) : undefined}><span className="badge-text">{moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.remainingValue, site.currency)} left` : formatMoney(site.priceValue, site.currency)) : maskMoney(site.currency)}</span></span>
                           ) : (
                             <span className="project-price project-price-empty"><span className="badge-text">No price</span></span>
                           )}
-                          {site.paymentStatus === "partial" ? null : (
-                            <span className={`payment-badge ${site.paymentStatus === "paid" ? "payment-paid" : "payment-unpaid"}`}>
-                              <span className="badge-text">{site.paymentStatus === "paid" ? "Paid" : "Unpaid"}</span>
-                            </span>
-                          )}
+                          {site.paymentStatus !== "partial" && <PaymentBadge status={site.paymentStatus} />}
                         </div>
                       )}
 
