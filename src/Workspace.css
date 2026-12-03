@@ -1581,7 +1581,7 @@
   }
   .workspace-content .project-grid {
     display: grid;
-    gap: 8px;
+    gap: 6px;
     margin-top: 8px;
     border: 0;
     background: transparent;
@@ -1595,8 +1595,8 @@
   .workspace-content .project-card {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-areas: "project project project status" "date date date date" "progress progress payment payment" "actions actions actions actions";
-    gap: 10px 8px;
-    padding: 12px;
+    gap: 7px 8px;
+    padding: 10px;
   }
   .project-card h2 {
     font-size: 1rem;
@@ -1634,8 +1634,8 @@
     justify-self: stretch;
     max-width: none;
     min-width: 0;
-    min-height: 52px;
-    padding: 6px 8px;
+    min-height: 46px;
+    padding: 4px 8px;
     border: 1px solid var(--line);
     border-radius: 7px;
     background: var(--panel-soft);
@@ -1670,6 +1670,11 @@
   .project-card .project-progress-dial {
     --project-dial-surface: var(--panel-soft);
     width: 36px;
+    padding: 2px;
+  }
+  .project-card .project-progress-dial > span {
+    font-size: 0.58rem;
+    line-height: 1;
   }
   .project-card .project-progress-caption {
     display: block;
