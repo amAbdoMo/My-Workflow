@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./App.css";
 import "./Workspace.css";
 import { WorkspaceActions, WorkspaceBreadcrumb, WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceNavigation } from "./WorkspaceNavigation";
@@ -10,6 +10,18 @@ import ProjectDeleteDialog from "./ProjectDeleteDialog";
 
 const APP_NAME = "WorkflowY";
 const TOPBAR_MENU_ID = "workflowy-settings-menu";
+const MOBILE_SCHEDULE_QUERY = "(max-width: 760px)";
+
+function subscribeToScheduleWidth(onChange) {
+  const media = window.matchMedia?.(MOBILE_SCHEDULE_QUERY);
+  media?.addEventListener("change", onChange);
+  return () => media?.removeEventListener("change", onChange);
+}
+
+function isMobileSchedule() {
+  return window.matchMedia?.(MOBILE_SCHEDULE_QUERY).matches ?? false;
+}
+
 // Brand rendering with the accented Y.
 function BrandName() {
   return <>Workflow<span className="name-accent">Y</span></>;
@@ -908,6 +920,9 @@ export default function App() {
   const [clientName, setClientName] = useState("");
   const [search, setSearch] = useState("");
   const [clientFilter, setClientFilter] = useState("all");
+  const [expandedProjectId, setExpandedProjectId] = useState(null);
+  const projectDetailsPrefix = useId();
+  const mobileSchedule = useSyncExternalStore(subscribeToScheduleWidth, isMobileSchedule);
   const [snippetSearch, setSnippetSearch] = useState("");
   const [snippetCategory, setSnippetCategory] = useState("All");
   const [editId, setEditId] = useState(() => initialProjectDraft?.editId || null);
@@ -2800,90 +2815,116 @@ export default function App() {
             </button>
           </article>
         ) : (
-          filtered.map((site) => (
-            <article className={`project-card ${site.daysLeft <= 4 ? "project-card-hot" : ""}`} key={site.id}>
-              <div className="project-card-top">
-                <div>
-                  <h2>{site.name}</h2>
-                  <div className="project-identity-row">
-                    {site.clientName ? <div className="project-client"><span className="badge-text">{site.clientName}</span></div> : null}
-                    {site.href ? (
-                      <a href={site.href} target="_blank" rel="noreferrer" title={site.url}>
-                        {site.url}
-                      </a>
-                    ) : (
-                      <span className="muted">{site.url || "No URL added"}</span>
-                    )}
+          filtered.map((site) => {
+            const expanded = site.id === expandedProjectId;
+            const collapsed = mobileSchedule && !expanded;
+            const detailsId = `${projectDetailsPrefix}-${site.id}`;
+            return (
+              <article className={`project-card ${site.daysLeft <= 4 ? "project-card-hot" : ""}`} key={site.id} data-expanded={expanded}>
+                <h2 className="project-card-summary">
+                  <button
+                    className="project-card-toggle"
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={detailsId}
+                    onClick={() => setExpandedProjectId((current) => current === site.id ? null : site.id)}
+                  >
+                    <span className="project-toggle-label">
+                      <strong>{site.name}</strong>
+                      <span className="project-toggle-deadline">Deadline <b>{site.deadline}</b></span>
+                    </span>
+                    <WorkspaceIcon name="chevron" />
+                  </button>
+                </h2>
+                <div className="project-details" id={detailsId} inert={collapsed} aria-hidden={collapsed || undefined}>
+                  <div className="project-details-content">
+                    <div className="project-details-layout">
+                      <div className="project-card-top">
+                        <div>
+                          <h2>{site.name}</h2>
+                          <div className="project-identity-row">
+                            {site.clientName ? <div className="project-client"><span className="badge-text">{site.clientName}</span></div> : null}
+                            {site.href ? (
+                              <a href={site.href} target="_blank" rel="noreferrer" title={site.url}>
+                                {site.url}
+                              </a>
+                            ) : (
+                              <span className="muted">{site.url || "No URL added"}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="project-status"><StatusBadge daysLeft={site.daysLeft} /></div>
+
+                      {(site.price || site.paid !== undefined) && (
+                        <div className="project-meta-row">
+                          {site.price ? (
+                            <span className="project-price" title={moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.paidTotal, site.currency)} paid of ${formatMoney(site.priceValue, site.currency)}` : formatMoney(site.priceValue, site.currency)) : undefined}><span className="badge-text">{moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.remainingValue, site.currency)} left` : formatMoney(site.priceValue, site.currency)) : maskMoney(site.currency)}</span></span>
+                          ) : (
+                            <span className="project-price project-price-empty"><span className="badge-text">No price</span></span>
+                          )}
+                          {site.paymentStatus === "partial" ? null : (
+                            <span className={`payment-badge ${site.paymentStatus === "paid" ? "payment-paid" : "payment-unpaid"}`}>
+                              <span className="badge-text">{site.paymentStatus === "paid" ? "Paid" : "Unpaid"}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="project-progress">
+                        <div
+                          className="project-progress-dial"
+                          role="progressbar"
+                          aria-label="Schedule progress"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(site.progress)}
+                          style={{ "--project-progress": `${site.progress}%` }}
+                        >
+                          <span aria-hidden="true">{Math.round(site.progress)}%</span>
+                        </div>
+                        <span className="project-progress-caption" aria-hidden="true">Progress</span>
+                      </div>
+
+                      <dl className="date-list">
+                        <div>
+                          <dt>Start</dt>
+                          <dd>{site.start}</dd>
+                        </div>
+                        <div>
+                          <dt>Deadline</dt>
+                          <dd>{site.deadline}</dd>
+                        </div>
+                      </dl>
+
+                      <div className="project-actions">
+                        <button
+                            className="project-notes-action"
+                            type="button"
+                            aria-label={`Notes and payments for ${site.name}`}
+                            title="Notes and payments"
+                            onClick={() => setNotesProjectId(site.id)}
+                          >
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="5" y="3" width="14" height="18" rx="2" />
+                              <path d="M9 3.5h6" />
+                              <path d="M9 9h6" />
+                              <path d="M9 13h6" />
+                              <path d="M9 17h3" />
+                            </svg>
+                            {site.notesList.length > 0 && <span className="project-notes-count" aria-hidden="true">{site.notesList.length}</span>}
+                          </button>
+                        <button type="button" aria-label="Edit" title="Edit project" onClick={() => handleEdit(site)}><WorkspaceIcon name="edit" /></button>
+                        <WorkspaceActions label={`More actions for ${site.name}`}>
+                          <button className="danger-action" type="button" aria-label="Delete" onClick={() => handleDeleteSite(site.id)}><WorkspaceIcon name="trash" />Delete project</button>
+                        </WorkspaceActions>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="project-status"><StatusBadge daysLeft={site.daysLeft} /></div>
-
-              {(site.price || site.paid !== undefined) && (
-                <div className="project-meta-row">
-                  {site.price ? (
-                    <span className="project-price" title={moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.paidTotal, site.currency)} paid of ${formatMoney(site.priceValue, site.currency)}` : formatMoney(site.priceValue, site.currency)) : undefined}><span className="badge-text">{moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.remainingValue, site.currency)} left` : formatMoney(site.priceValue, site.currency)) : maskMoney(site.currency)}</span></span>
-                  ) : (
-                    <span className="project-price project-price-empty"><span className="badge-text">No price</span></span>
-                  )}
-                  {site.paymentStatus === "partial" ? null : (
-                    <span className={`payment-badge ${site.paymentStatus === "paid" ? "payment-paid" : "payment-unpaid"}`}>
-                      <span className="badge-text">{site.paymentStatus === "paid" ? "Paid" : "Unpaid"}</span>
-                    </span>
-                  )}
-                </div>
-              )}
-
-              <div className="project-progress">
-                <div
-                  className="project-progress-dial"
-                  role="progressbar"
-                  aria-label="Schedule progress"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(site.progress)}
-                  style={{ "--project-progress": `${site.progress}%` }}
-                >
-                  <span aria-hidden="true">{Math.round(site.progress)}%</span>
-                </div>
-                <span className="project-progress-caption" aria-hidden="true">Progress</span>
-              </div>
-
-              <dl className="date-list">
-                <div>
-                  <dt>Start</dt>
-                  <dd>{site.start}</dd>
-                </div>
-                <div>
-                  <dt>Deadline</dt>
-                  <dd>{site.deadline}</dd>
-                </div>
-              </dl>
-
-              <div className="project-actions">
-                <button
-                    className="project-notes-action"
-                    type="button"
-                    aria-label={`Notes and payments for ${site.name}`}
-                    title="Notes and payments"
-                    onClick={() => setNotesProjectId(site.id)}
-                  >
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="5" y="3" width="14" height="18" rx="2" />
-                      <path d="M9 3.5h6" />
-                      <path d="M9 9h6" />
-                      <path d="M9 13h6" />
-                      <path d="M9 17h3" />
-                    </svg>
-                    {site.notesList.length > 0 && <span className="project-notes-count" aria-hidden="true">{site.notesList.length}</span>}
-                  </button>
-                <button type="button" aria-label="Edit" title="Edit project" onClick={() => handleEdit(site)}><WorkspaceIcon name="edit" /></button>
-                <WorkspaceActions label={`More actions for ${site.name}`}>
-                  <button className="danger-action" type="button" aria-label="Delete" onClick={() => handleDeleteSite(site.id)}><WorkspaceIcon name="trash" />Delete project</button>
-                </WorkspaceActions>
-              </div>
-            </article>
-          ))
+              </article>
+            );
+          })
         )}
       </section>
       </>
