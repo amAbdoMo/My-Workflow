@@ -2834,16 +2834,19 @@ export default function App() {
                 </div>
               )}
 
-              <div
-                className="project-progress"
-                role="progressbar"
-                aria-label="Schedule progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(site.progress)}
-                style={{ "--project-progress": `${site.progress}%` }}
-              >
-                <span aria-hidden="true">{Math.round(site.progress)}%</span>
+              <div className="project-progress">
+                <div
+                  className="project-progress-dial"
+                  role="progressbar"
+                  aria-label="Schedule progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(site.progress)}
+                  style={{ "--project-progress": `${site.progress}%` }}
+                >
+                  <span aria-hidden="true">{Math.round(site.progress)}%</span>
+                </div>
+                <span className="project-progress-caption" aria-hidden="true">Progress</span>
               </div>
 
               <dl className="date-list">
