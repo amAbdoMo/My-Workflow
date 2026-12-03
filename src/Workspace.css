@@ -1378,7 +1378,7 @@
     --control-height: 44px;
   }
   .workspace-layout {
-    grid-template-columns: 1fr;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   .workspace-rail {
     display: contents;
@@ -1456,33 +1456,30 @@
     scrollbar-gutter: auto;
   }
   .workspace-main {
-    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    grid-row: 1;
   }
   .workspace-nav {
-    position: absolute;
-    z-index: 5;
-    inset-inline: 0;
-    bottom: 0;
-    display: grid;
+    grid-row: 2;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 3px;
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+    padding: 7px max(6px, env(safe-area-inset-right, 0px))
+      calc(7px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
     border-top: 1px solid var(--line);
     background: var(--bg-soft);
   }
   .workspace-nav .tab-button {
     display: grid;
-    align-content: center;
-    align-items: center;
+    align-content: start;
     justify-content: stretch;
     justify-items: center;
-    grid-template-rows: 18px 2.3em;
-    gap: 3px;
+    grid-template-rows: 18px auto;
+    gap: 2px;
     min-width: 0;
-    min-height: 53px;
-    padding: 0 1px;
-    font-size: 0.69rem;
-    line-height: 1.15;
+    min-height: 54px;
+    padding: 9px 2px;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    line-height: 1.2;
     text-align: center;
     white-space: normal;
   }
@@ -1735,8 +1732,8 @@
     justify-self: stretch;
     max-width: none;
     min-width: 0;
-    min-height: 46px;
-    padding: 4px 8px;
+    min-height: 54px;
+    padding: 8px 10px;
     border: 1px solid var(--line);
     border-radius: 7px;
     background: var(--panel-soft);
@@ -1766,7 +1763,7 @@
     min-width: 0;
   }
   .project-card .project-progress {
-    gap: 6px;
+    gap: 8px;
   }
   .project-card .project-progress-dial {
     --project-dial-surface: var(--panel-soft);
