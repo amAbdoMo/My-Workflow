@@ -1,6 +1,7 @@
 html {
   background: #080a0f;
   --focus-fill: #d1ebfb;
+  --field-focus-fill: #a3f1d4;
   --focus-ink: #132d3a;
 }
 
@@ -25,6 +26,7 @@ code {
 @media (forced-colors: active) {
   html {
     --focus-fill: Highlight;
+    --field-focus-fill: Highlight;
     --focus-ink: HighlightText;
   }
 

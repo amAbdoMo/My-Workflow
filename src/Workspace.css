@@ -137,7 +137,6 @@
   color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 13%, var(--bg-soft));
   border-color: color-mix(in srgb, var(--accent) 29%, var(--line));
-  box-shadow: inset 3px 0 var(--accent);
 }
 
 .workspace-main {
@@ -801,7 +800,6 @@
 }
 .workspace-content .snippet-list-item:is(:hover, .snippet-list-item-active) {
   background: color-mix(in srgb, var(--accent) 11%, var(--panel));
-  box-shadow: inset 3px 0 var(--accent);
 }
 .workspace-content :is(.snippet-detail, .snippet-editor) {
   min-width: 0;
@@ -1475,9 +1473,6 @@
     text-align: center;
     white-space: normal;
   }
-  .workspace-nav .tab-button-active {
-    box-shadow: none;
-  }
   .workspace-nav .workspace-icon {
     width: 18px;
     height: 18px;
@@ -1838,13 +1833,18 @@
   background-color: var(--focus-fill);
 }
 
+.app :is(input:not([type="checkbox"]), textarea, select, .client-select-button):focus-visible {
+  background-color: var(--field-focus-fill);
+}
+
 .app :is(button, summary, a):focus-visible {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
 .app :is(input, textarea):focus-visible::placeholder {
-  color: #425b6a;
+  color: var(--focus-ink);
+  opacity: 0.85;
 }
 
 .app :is(.todo-row, label):has(> input[type="checkbox"]:focus-visible) {
