@@ -3368,6 +3368,12 @@ export default function App() {
               <div><h4>Color theme</h4><p className="muted">Switch between dark and light appearance.</p></div>
               <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
             </article>
+            <h3>Notifications</h3>
+            <article className="bento-card settings-row">
+              <span className="settings-icon"><WorkspaceIcon name="bell" /></span>
+              <div><h4>Test notification</h4><p className="muted">Send a test alert to check reminder delivery.</p></div>
+              <button className="secondary-action" type="button" onClick={sendTestNotification}>Test alert</button>
+            </article>
           </div>
         </section>
       ) : (
@@ -4416,9 +4422,6 @@ export default function App() {
             <div className="notifications-toolbar">
               <button className="secondary-action" type="button" onClick={markAllNotificationsRead} disabled={unreadNotificationCount === 0}>
                 Mark read
-              </button>
-              <button className="secondary-action" type="button" onClick={sendTestNotification} title="Temporary: fires a test reminder through the real pipeline">
-                Test alert
               </button>
               <button className="danger-action" type="button" onClick={clearAllNotifications} disabled={notifications.length === 0}>
                 Clear all
