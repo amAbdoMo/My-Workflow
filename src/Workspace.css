@@ -3,10 +3,10 @@
   --font-main: "Segoe UI", system-ui, sans-serif;
   --radius: 9px;
   --shadow: none;
-  --rail-width: 222px;
-  --header-height: 64px;
-  --control-height: 42px;
-  --selected-fill: color-mix(in srgb, var(--accent) 13%, var(--bg-soft));
+  --rail-width: 202px;
+  --header-height: 54px;
+  --control-height: 36px;
+  --ok: var(--accent);
   background: var(--bg);
   height: 100dvh;
   font-size: 14px;
@@ -14,40 +14,42 @@
 
 .app-dark {
   color-scheme: dark;
-  --bg: #0e1620;
+  --bg: #101720;
   --bg-soft: #111c27;
-  --panel: #162330;
-  --panel-strong: #172533;
-  --panel-soft: #1b2b39;
+  --panel: #16232f;
+  --panel-strong: #16232f;
+  --panel-soft: #1b2b38;
   --text: #edf4f6;
-  --muted: #acbfcc;
+  --muted: #adbfca;
   --text-dim: #96aab9;
-  --line: #2d4151;
-  --accent: #82e8c3;
-  --accent-strong: #a3f1d4;
-  --accent-ink: #102a24;
+  --line: #2c424f;
+  --accent: #83e8c7;
+  --accent-strong: #a1e9d4;
+  --accent-ink: #102a28;
+  --selected-fill: #20373e;
   --warning: #f4cd8b;
-  --danger: #ffaea4;
-  --input: #101c28;
+  --danger: #ffb7a7;
+  --input: #111d28;
 }
 
 .app-light {
   color-scheme: light;
-  --bg: #f4f7f8;
-  --bg-soft: #ebf2f2;
-  --panel: #ffffff;
-  --panel-strong: #ffffff;
-  --panel-soft: #e9f1f1;
-  --text: #152735;
-  --muted: #4f6472;
+  --bg: #f1f5f6;
+  --bg-soft: #e8f0f1;
+  --panel: #fdfefe;
+  --panel-strong: #fdfefe;
+  --panel-soft: #e6eff0;
+  --text: #142836;
+  --muted: #475f6d;
   --text-dim: #586e7b;
-  --line: #c7d6dc;
-  --accent: #176d56;
-  --accent-strong: #155b49;
+  --line: #c4d5dd;
+  --accent: #166a56;
+  --accent-strong: #175746;
   --accent-ink: #ffffff;
   --warning: #7b4d12;
-  --danger: #9d3540;
-  --input: #f7fafb;
+  --danger: #923d35;
+  --input: #f2f7f7;
+  --selected-fill: #deeee8;
 }
 
 .workspace-layout {
@@ -64,7 +66,7 @@
   gap: 30px;
   min-height: 0;
   overflow: auto;
-  padding: 21px 14px 15px;
+  padding: 16px 12px 12px;
   border-right: 1px solid var(--line);
   background: var(--bg-soft);
 }
@@ -74,11 +76,11 @@
   padding: 0 5px;
 }
 .workspace-brand img {
-  width: 39px;
-  height: 39px;
+  width: 29px;
+  height: 29px;
 }
 .workspace-brand h1 {
-  font-size: 1.31rem;
+  font-size: 1.19rem;
   font-weight: 750;
   letter-spacing: -0.04em;
   line-height: 1.1;
@@ -119,13 +121,13 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 43px;
+  min-height: 38px;
   padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 7px;
   color: var(--muted);
   background: transparent;
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 630;
   text-align: left;
 }
@@ -135,9 +137,9 @@
 }
 .workspace-rail .tab-button-active,
 .workspace-rail .tab-button-active:hover {
-  color: var(--accent-strong);
+  color: var(--accent);
   background: var(--selected-fill);
-  border-color: color-mix(in srgb, var(--accent) 29%, var(--line));
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
 }
 
 .workspace-main {
@@ -155,9 +157,9 @@
   gap: 10px;
   justify-content: space-between;
   margin: 0;
-  padding: 0 31px;
+  padding: 0 26px;
   border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
 }
 
 .workspace-main .topbar-actions {
@@ -188,7 +190,7 @@
   width: 13px;
 }
 .workspace-main .app-scroll {
-  padding: 27px 31px 40px;
+  padding: 20px 26px 26px;
   scrollbar-color: var(--line) transparent;
 }
 .workspace-content {
@@ -200,7 +202,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 14px;
-  margin: 0 0 21px;
+  margin: 0 0 15px;
 }
 .workspace-heading h2 {
   margin: 0;
@@ -432,7 +434,8 @@
   display: none;
 }
 .workspace-content .toolbar {
-  grid-template-columns: minmax(0, 1fr) minmax(120px, 225px) auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 150px) auto;
   max-width: none;
   gap: 8px;
   margin: 16px 0 0;
@@ -441,6 +444,10 @@
   border-bottom: 0;
   border-radius: var(--radius) var(--radius) 0 0;
   background: var(--panel);
+}
+.workspace-content .toolbar .search-input {
+  width: 100%;
+  min-width: 0;
 }
 .workspace-content .project-grid {
   --project-columns: minmax(0, 1.75fr) minmax(100px, 0.9fr) minmax(70px, 0.63fr) minmax(74px, 0.8fr) minmax(94px, 0.95fr) 119px;
@@ -1374,7 +1381,7 @@
 
 @media (max-width: 760px) {
   .app {
-    --header-height: 58px;
+    --header-height: 54px;
     --control-height: 44px;
   }
   .workspace-layout {
@@ -1488,8 +1495,8 @@
   }
   @media (hover: hover) {
     .workspace-nav .tab-button:hover {
-      color: var(--accent-strong);
-      border-color: color-mix(in srgb, var(--accent) 29%, var(--line));
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
       background-color: var(--selected-fill);
     }
   }

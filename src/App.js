@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./App.css";
 import "./Workspace.css";
+import "./MintStarfield.css";
 import { WorkspaceActions, WorkspaceBreadcrumb, WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceNavigation } from "./WorkspaceNavigation";
+import { MintMeteors, MintSky, ReplayMeteors, useStarfieldPaused } from "./MintStarfield";
 import seedSnippets from "./seedSnippets.json";
 import generalSnippets from "./generalSnippets.json";
 import { createZip, snippetFileName } from "./zipTools";
@@ -980,6 +982,8 @@ export default function App() {
   const topbarActionsRef = useRef(null);
   const topbarMenuButtonRef = useRef(null);
   const appScrollRef = useRef(null);
+  const meteorsRef = useRef(null);
+  const starfieldPaused = useStarfieldPaused();
   const projectGridRef = useRef(null);
   const pushSubscriptionBusyRef = useRef(false);
   const ptr = usePullToRefresh(appScrollRef);
@@ -2582,8 +2586,12 @@ export default function App() {
     </div>
   );
 
+  const motionScene = notificationsOpen ? "notifications" : showClients ? "clients" : activeTab === "snippets" ? `snippets-${snippetView}` : activeTab;
+  const showSnippetLibrarySky = mobileSchedule && snippetView === "browse";
+  const replayMeteors = () => meteorsRef.current?.replay();
+
   return (
-    <main className={`app app-${theme}`}>
+    <main className={`app app-${theme}`} data-mint-paused={starfieldPaused || undefined}>
       <PtrIndicator pull={ptr.pull} refreshing={ptr.refreshing} returning={ptr.returning} />
       <div className="window-titlebar" aria-hidden="true">
         <img src="./wizard-schedules-transparent.ico" alt="" />
@@ -2591,7 +2599,9 @@ export default function App() {
       </div>
 
       <div className="workspace-layout">
+        <MintMeteors key={motionScene} ref={meteorsRef} />
         <aside className="workspace-rail">
+        <MintSky layer="rail" />
         <div className="brand-lockup workspace-brand">
           <img src={`${process.env.PUBLIC_URL}/wizard-schedules-logo.png`} alt="" />
           <div>
@@ -2601,15 +2611,17 @@ export default function App() {
 
           <WorkspaceNavigation activeTab={activeTab} onSelect={setActiveTab} />
           <div className="workspace-utilities" aria-label="Workspace utilities">
-            <button className="tab-button" type="button" onClick={() => setShowClients(true)}><WorkspaceIcon name="clients" />Clients</button>
+            <button className={`tab-button${showClients ? " tab-button-active" : ""}`} type="button" aria-expanded={showClients} onClick={() => setShowClients(true)}><WorkspaceIcon name="clients" />Clients</button>
             <button className={`tab-button${activeTab === "settings" ? " tab-button-active" : ""}`} type="button" aria-current={activeTab === "settings" ? "page" : undefined} onClick={() => setActiveTab("settings")}><WorkspaceIcon name="settings" />Settings</button>
             <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
           </div>
         </aside>
         <div className="workspace-main">
+      <MintSky layer="workspace" />
       <header className="topbar">
         <WorkspaceBreadcrumb activeTab={activeTab} />
         <div className="topbar-actions" ref={topbarActionsRef}>
+          <ReplayMeteors onClick={replayMeteors} />
           <button
             className="topbar-menu-button"
             ref={topbarMenuButtonRef}
@@ -2663,7 +2675,8 @@ export default function App() {
         <button className="primary-action" type="button" onClick={openCreateForm}><WorkspaceIcon name="plus" />Add project</button>
       </WorkspaceHeading>
       <section className="bento-grid" aria-label="Project overview">
-        <article className="bento-card bento-card-large overview-card">
+        <article className="bento-card bento-card-large overview-card mint-feature">
+          <MintSky layer="feature" scene="schedule" />
           <div>
             <p className="card-kicker">Next deadline</p>
             <h2>{nextProject ? nextProject.name : "No active deadlines"}</h2>
@@ -2998,7 +3011,10 @@ export default function App() {
 
           <section className="snippet-workspace">
             <aside className="snippet-list" aria-label="Snippet library">
-              <div className="snippet-list-label"><strong>Snippet library</strong><span>{filteredSnippets.length} shown</span></div>
+              <div className={`snippet-list-label${showSnippetLibrarySky ? " mint-feature" : ""}`}>
+                {showSnippetLibrarySky && <MintSky layer="feature" scene="snippets" />}
+                <strong>Snippet library</strong><span>{filteredSnippets.length} shown</span>
+              </div>
               {filteredSnippets.length === 0 ? (
                 <div className="empty-inline">No snippets found.</div>
               ) : (
@@ -3020,7 +3036,8 @@ export default function App() {
               <button className="workspace-back snippet-mobile-back" type="button" onClick={() => setSnippetView("browse")}><WorkspaceIcon name="back" />Back to snippets</button>
               {selectedSnippet ? (
                 <>
-                  <div className="snippet-detail-head">
+                  <div className="snippet-detail-head mint-feature">
+                    {!showSnippetLibrarySky && <MintSky layer="feature" scene="snippets" />}
                     <div>
                       <p className="card-kicker">{selectedSnippet.category || "Uncategorized"}</p>
                       <h2>{selectedSnippet.title}</h2>
@@ -3041,7 +3058,10 @@ export default function App() {
                   <p className="snippet-scroll-hint muted">Scroll within the code area to view long lines.</p>
                 </>
               ) : (
-                <div className="empty-inline">Choose a snippet to preview.</div>
+                <div className="empty-inline mint-feature">
+                  {!showSnippetLibrarySky && <MintSky layer="feature" scene="snippets" />}
+                  Choose a snippet to preview.
+                </div>
               )}
             </article>
           </section>
@@ -3049,7 +3069,8 @@ export default function App() {
           {snippetView === "editor" && <section className="snippet-editor-row">
             <button className="workspace-back" type="button" onClick={() => { setSnippetCategoryMenuOpen(false); setSnippetView(selectedSnippet ? "preview" : "browse"); }}><WorkspaceIcon name="back" />Back to snippets</button>
             <WorkspaceHeading title={snippetEditId ? "Edit snippet" : "Add snippet"} description="Keep reusable code grouped and easy to find." />
-            <article className="snippet-editor" onClick={() => setSnippetCategoryMenuOpen(false)}>
+            <article className="snippet-editor mint-feature" onClick={() => setSnippetCategoryMenuOpen(false)}>
+              <MintSky layer="feature" scene="snippets" />
               <div className="snippet-editor-fields">
                 <label>
                   Title
@@ -3242,7 +3263,8 @@ export default function App() {
           </section>
 
           <section className="todo-list-card" aria-label="To-do items">
-            <header className="todo-list-heading">
+            <header className="todo-list-heading mint-feature">
+              <MintSky layer="feature" scene="todos" />
               <h3>Task list</h3>
             <div className="todo-filter-inline" aria-label="To-do category filter">
               <div className="client-select todo-filter-select" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setTodoFilterMenuOpen(false); }}>
@@ -3414,7 +3436,8 @@ export default function App() {
               <button className="secondary-action" type="button" onClick={handleRestore}>Choose backup file</button>
             </article>
             <h3>Appearance</h3>
-            <article className="bento-card settings-row">
+            <article className="bento-card settings-row mint-feature">
+              <MintSky layer="feature" scene="settings" />
               <span className="settings-icon"><WorkspaceIcon name="moon" /></span>
               <div><h4>Color theme</h4><p className="muted">Switch between dark and light appearance.</p></div>
               <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
@@ -3430,7 +3453,8 @@ export default function App() {
       ) : (
         <section className="email-migration-view" aria-label="Email migration">
           <WorkspaceHeading title="Email Migration" description="Copy IMAP mailboxes between providers." />
-          <div className="bento-card migration-steps" aria-label="Transfer sequence">
+          <div className="bento-card migration-steps mint-feature" aria-label="Transfer sequence">
+            <MintSky layer="feature" scene="email" />
             <ol><li>Connect</li><li>Test</li><li>Transfer</li></ol>
             <span className="muted">{isElectron() ? "Runs in the desktop app." : "Runs through the WorkflowY server."} Mailbox passwords are not saved.</span>
           </div>
@@ -4198,14 +4222,18 @@ export default function App() {
       )}
 
       {showClients && (
-        <div className="modal-backdrop workspace-drawer" onClick={() => setShowClients(false)}>
+        <div className="modal-backdrop workspace-drawer mint-drawer" onClick={() => setShowClients(false)}>
           <WorkspaceDialog className="modal clients-modal" onDismiss={() => setShowClients(false)} onClick={(event) => event.stopPropagation()} aria-label="Clients">
-            <div className="modal-header">
+            <div className="modal-header mint-feature">
+              <MintSky layer="feature" scene="clients" />
               <div>
                 <h2>Clients</h2>
                 <p className="muted">Manage the clients available in Schedule.</p>
               </div>
-              <button className="icon-action" type="button" aria-label="Close clients" onClick={() => setShowClients(false)}><WorkspaceIcon name="close" /></button>
+              <div className="mint-drawer-controls">
+                <button className="icon-action" type="button" aria-label="Close clients" onClick={() => setShowClients(false)}><WorkspaceIcon name="close" /></button>
+                <ReplayMeteors onClick={replayMeteors} />
+              </div>
             </div>
 
             <div className="client-entry">
@@ -4236,6 +4264,7 @@ export default function App() {
                 ))
               )}
             </div>
+            <MintSky layer="drawer" scene="clients" />
           </WorkspaceDialog>
         </div>
       )}
@@ -4449,13 +4478,17 @@ export default function App() {
       )}
 
       {notificationsOpen && (
-        <div className="modal-backdrop workspace-drawer" onClick={() => setNotificationsOpen(false)}>
+        <div className="modal-backdrop workspace-drawer mint-drawer" onClick={() => setNotificationsOpen(false)}>
           <WorkspaceDialog className="modal notifications-modal" onDismiss={() => setNotificationsOpen(false)} onClick={(event) => event.stopPropagation()} aria-label="Notifications">
-            <div className="modal-header">
+            <div className="modal-header mint-feature">
+              <MintSky layer="feature" scene="notifications" />
               <div>
                 <h2>Notifications</h2>
               </div>
-              <button className="icon-action" type="button" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><WorkspaceIcon name="close" /></button>
+              <div className="mint-drawer-controls">
+                <button className="icon-action" type="button" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><WorkspaceIcon name="close" /></button>
+                <ReplayMeteors onClick={replayMeteors} />
+              </div>
             </div>
             {!isElectron() && notifPermission === "default" && (
               <div className="notifications-enable-row">
@@ -4502,6 +4535,7 @@ export default function App() {
                 ))
               )}
             </div>
+            <MintSky layer="drawer" scene="notifications" />
           </WorkspaceDialog>
         </div>
       )}
