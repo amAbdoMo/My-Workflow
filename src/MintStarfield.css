@@ -10,7 +10,7 @@
   --star-ice: #b9cce9;
   --meteor-tip: #e5fff4;
   --hero: #1c343c;
-  --card-opacity: 70%;
+  --card-opacity: 80%;
   --drawer-shadow: #070c12a6;
 }
 
@@ -19,7 +19,7 @@
   --star-ice: #536d8a;
   --meteor-tip: #175746;
   --hero: #e0eee9;
-  --card-opacity: 78%;
+  --card-opacity: 86%;
   --drawer-shadow: #22363e4f;
 }
 
@@ -109,6 +109,12 @@
 .mint-replay:hover {
   border-color: var(--line);
   background: var(--selected-fill);
+}
+
+.app button.mint-replay:focus-visible {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  background-color: var(--selected-fill);
 }
 
 .mint-replay:focus-visible span {
@@ -243,7 +249,7 @@ html:not([data-web="1"]) .app .mint-drawer {
   flex-direction: column;
   width: min(435px, 100%);
   padding: 10px;
-  background: color-mix(in srgb, var(--panel) calc(var(--card-opacity) + 18%), transparent);
+  background: color-mix(in srgb, var(--panel) 98%, transparent);
   box-shadow: 0 12px 45px var(--drawer-shadow);
 }
 
@@ -348,4 +354,5 @@ html:not([data-web="1"]) .app .mint-drawer {
 @media (forced-colors: active) {
   .mint-sky, .mint-meteors, .workspace-rail .tab-button-active::after { display: none; }
   .mint-replay span { background: ButtonText; }
+  .app button.mint-replay:focus-visible { color: HighlightText; border-color: Highlight; background-color: Highlight; }
 }
