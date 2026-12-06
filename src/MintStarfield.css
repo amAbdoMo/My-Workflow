@@ -55,7 +55,6 @@
 }
 
 .mint-star,
-.mint-replay span,
 .workspace-rail .tab-button-active::after {
   position: absolute;
   clip-path: var(--star-shape);
@@ -85,9 +84,8 @@
   opacity: 0.58;
 }
 
-.mint-star-twinkle,
-.mint-replay span:first-child {
-  animation: mint-star-drift var(--star-duration, 3.6s) ease-in-out var(--star-delay, 0s) infinite both;
+.mint-star-twinkle {
+  animation: mint-star-drift var(--star-duration) ease-in-out var(--star-delay) infinite both;
 }
 
 @keyframes mint-star-drift {
@@ -95,37 +93,7 @@
   48% { transform: translate(-5px, -3px); opacity: max(0.1, calc(var(--star-rest) * 0.38)); }
 }
 
-.mint-replay {
-  position: relative;
-  order: -2;
-  flex: 0 0 42px;
-  min-height: 42px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.mint-replay:hover {
-  border-color: var(--line);
-  background: var(--selected-fill);
-}
-
-.app button.mint-replay:focus-visible {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
-  background-color: var(--selected-fill);
-}
-
-.mint-replay:focus-visible span {
-  background: currentColor;
-}
-
-.mint-replay span:first-child { --star-rest: 0.8; top: 10px; right: 16px; width: 9px; height: 10px; }
-.mint-replay span:nth-child(2) { top: 20px; right: 5px; width: 5px; height: 6px; opacity: 0.62; }
-.mint-replay span:nth-child(3) { top: 23px; right: 28px; width: 4px; height: 4px; opacity: 0.45; }
-
-.mint-meteors {
+.mint-meteor-layer {
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -136,18 +104,10 @@
 .mint-meteor {
   --meteor-angle: 30deg;
   --flight-period: 10s;
-  --flight-delay: -180ms;
   --tail-width: clamp(86px, 20vw, 205px);
   position: absolute;
   inset: 29px 18px 18px 33px;
   opacity: 0.6;
-}
-
-.mint-meteor-echo {
-  --flight-delay: 2170ms;
-  --tail-width: clamp(65px, 13vw, 140px);
-  inset: 43px 45px 30px 45px;
-  opacity: 0.45;
 }
 
 .mint-meteor-x,
@@ -156,8 +116,8 @@
   inset: 0;
 }
 
-.mint-meteor-x { animation: mint-meteor-across var(--flight-period) linear var(--flight-delay) infinite both; }
-.mint-meteor-y { animation: mint-meteor-down var(--flight-period) linear var(--flight-delay) infinite both; }
+.mint-meteor-x { animation: mint-meteor-across var(--flight-period) linear infinite both; }
+.mint-meteor-y { animation: mint-meteor-down var(--flight-period) linear infinite both; }
 
 .mint-meteor-tail {
   position: absolute;
@@ -169,7 +129,7 @@
   background: linear-gradient(90deg, transparent 4%, color-mix(in srgb, var(--star-mint) 65%, transparent) 72%, var(--meteor-tip));
   transform: rotate(var(--meteor-angle));
   transform-origin: right center;
-  animation: mint-meteor-fade var(--flight-period) linear var(--flight-delay) infinite both;
+  animation: mint-meteor-fade var(--flight-period) linear infinite both;
 }
 
 .mint-meteor-tail::after {
@@ -199,7 +159,7 @@
   2.2%, 23% { opacity: 0.98; }
 }
 
-[data-mint-paused] :is(.mint-star-twinkle, .mint-replay span, .mint-meteor-x, .mint-meteor-y, .mint-meteor-tail) {
+[data-mint-paused] :is(.mint-star-twinkle, .mint-meteor-x, .mint-meteor-y, .mint-meteor-tail) {
   animation-play-state: paused;
 }
 
@@ -268,13 +228,7 @@ html:not([data-web="1"]) .app .mint-drawer {
 }
 
 .mint-drawer .modal-header .mint-sky-feature {
-  right: 85px;
-}
-
-.mint-drawer-controls {
-  display: flex;
-  align-items: flex-start;
-  gap: 3px;
+  right: 48px;
 }
 
 .mint-drawer :is(.client-list, .notifications-list) {
@@ -323,7 +277,6 @@ html:not([data-web="1"]) .app .mint-drawer {
   .mint-sky-rail { display: none; }
   .mint-sky-feature { width: min(90px, 27%); }
   .mint-drawer .modal-header .mint-sky-feature { width: min(130px, 38%); }
-  .mint-replay { min-height: 44px; flex-basis: 44px; }
   .app .mint-drawer { padding: 5px 5px 0; }
   .app .mint-drawer > .modal { min-height: min(64dvh, 440px); }
 }
@@ -344,15 +297,10 @@ html:not([data-web="1"]) .app .mint-drawer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mint-star-twinkle,
-  .mint-replay span:first-child { animation: none; }
-  .mint-replay span:first-child { opacity: var(--star-rest); }
-  .mint-meteors:not([data-replay]) { display: none; }
-  .mint-meteors[data-replay] :is(.mint-meteor-x, .mint-meteor-y, .mint-meteor-tail) { animation-iteration-count: 1; }
+  .mint-star-twinkle { animation: none; }
+  .mint-meteor-layer { display: none; }
 }
 
 @media (forced-colors: active) {
-  .mint-sky, .mint-meteors, .workspace-rail .tab-button-active::after { display: none; }
-  .mint-replay span { background: ButtonText; }
-  .app button.mint-replay:focus-visible { color: HighlightText; border-color: Highlight; background-color: Highlight; }
+  .mint-sky, .mint-meteor-layer, .workspace-rail .tab-button-active::after { display: none; }
 }

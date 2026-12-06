@@ -3,7 +3,7 @@ import "./App.css";
 import "./Workspace.css";
 import "./MintStarfield.css";
 import { WorkspaceActions, WorkspaceBreadcrumb, WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceNavigation } from "./WorkspaceNavigation";
-import { MintMeteors, MintSky, ReplayMeteors, useStarfieldPaused } from "./MintStarfield";
+import { MintMeteor, MintSky, useStarfieldPaused } from "./MintStarfield";
 import seedSnippets from "./seedSnippets.json";
 import generalSnippets from "./generalSnippets.json";
 import { createZip, snippetFileName } from "./zipTools";
@@ -982,7 +982,6 @@ export default function App() {
   const topbarActionsRef = useRef(null);
   const topbarMenuButtonRef = useRef(null);
   const appScrollRef = useRef(null);
-  const meteorsRef = useRef(null);
   const starfieldPaused = useStarfieldPaused();
   const projectGridRef = useRef(null);
   const pushSubscriptionBusyRef = useRef(false);
@@ -2586,9 +2585,7 @@ export default function App() {
     </div>
   );
 
-  const motionScene = notificationsOpen ? "notifications" : showClients ? "clients" : activeTab === "snippets" ? `snippets-${snippetView}` : activeTab;
   const showSnippetLibrarySky = mobileSchedule && snippetView === "browse";
-  const replayMeteors = () => meteorsRef.current?.replay();
 
   return (
     <main className={`app app-${theme}`} data-mint-paused={starfieldPaused || undefined}>
@@ -2599,7 +2596,7 @@ export default function App() {
       </div>
 
       <div className="workspace-layout">
-        <MintMeteors key={motionScene} ref={meteorsRef} />
+        <MintMeteor />
         <aside className="workspace-rail">
         <MintSky layer="rail" />
         <div className="brand-lockup workspace-brand">
@@ -2621,7 +2618,6 @@ export default function App() {
       <header className="topbar">
         <WorkspaceBreadcrumb activeTab={activeTab} />
         <div className="topbar-actions" ref={topbarActionsRef}>
-          <ReplayMeteors onClick={replayMeteors} />
           <button
             className="topbar-menu-button"
             ref={topbarMenuButtonRef}
@@ -4230,10 +4226,7 @@ export default function App() {
                 <h2>Clients</h2>
                 <p className="muted">Manage the clients available in Schedule.</p>
               </div>
-              <div className="mint-drawer-controls">
-                <button className="icon-action" type="button" aria-label="Close clients" onClick={() => setShowClients(false)}><WorkspaceIcon name="close" /></button>
-                <ReplayMeteors onClick={replayMeteors} />
-              </div>
+              <button className="icon-action" type="button" aria-label="Close clients" onClick={() => setShowClients(false)}><WorkspaceIcon name="close" /></button>
             </div>
 
             <div className="client-entry">
@@ -4485,10 +4478,7 @@ export default function App() {
               <div>
                 <h2>Notifications</h2>
               </div>
-              <div className="mint-drawer-controls">
-                <button className="icon-action" type="button" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><WorkspaceIcon name="close" /></button>
-                <ReplayMeteors onClick={replayMeteors} />
-              </div>
+              <button className="icon-action" type="button" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><WorkspaceIcon name="close" /></button>
             </div>
             {!isElectron() && notifPermission === "default" && (
               <div className="notifications-enable-row">

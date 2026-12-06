@@ -4,7 +4,7 @@
     {
       "name": "asset-manifest.json",
       "size": 524,
-      "hash": "82d21be5011e35ae74601de0156581d5962da0179c4546b5f72cd3769fd64700"
+      "hash": "388e5734d4aa5833ea090c7b2d26cf6f6b27a9a48d703ec506a1fa24722a6417"
     },
     {
       "name": "favicon.ico",
@@ -14,7 +14,7 @@
     {
       "name": "index.html",
       "size": 1048,
-      "hash": "95d29375185c813c016dbbc71d94305db97cf8e764d1a69a99b020e4f4722eab"
+      "hash": "2da9fe1bbdb1973bbf16dac7cb915ee3a866b81fddd825e28665d9e7354cac36"
     },
     {
       "name": "logo192.png",
@@ -42,9 +42,9 @@
       "hash": "908f5179f3568fab17de89bd12f72a1865504e56c57ed2201bb4ab7a7c3af1b7"
     },
     {
-      "name": "static/css/main.1c4f953b.css",
-      "size": 122380,
-      "hash": "08a8a40aba01d9704543573ea1e996369689711c5e5188d4f18ab27bf8e5b358"
+      "name": "static/css/main.583d63db.css",
+      "size": 120906,
+      "hash": "09570490bec6616cfc9a25cfb0cb25f5653af117dad392ad5d352917774b352a"
     },
     {
       "name": "static/js/453.bb284efe.chunk.js",
@@ -52,12 +52,12 @@
       "hash": "2394681ae4699adb539ca5e97bd3ea2c49d2d803a9bd508f93d5a5de15982dbb"
     },
     {
-      "name": "static/js/main.fc647259.js",
-      "size": 479946,
-      "hash": "ffbfd1408a45f9879b12b79cdafa31fc948bc7708979eab73d2ce61cd505790a"
+      "name": "static/js/main.5aef0774.js",
+      "size": 479076,
+      "hash": "c97106c90967a985ae5dc2e2371626e4584963d9b96e00c004c7e98e6587a7c3"
     },
     {
-      "name": "static/js/main.fc647259.js.LICENSE.txt",
+      "name": "static/js/main.5aef0774.js.LICENSE.txt",
       "size": 1210,
       "hash": "fcd44eaa24992e4f238a50dc8ab77d8b2052e6c8006c8aef3187f764cf55406d"
     },

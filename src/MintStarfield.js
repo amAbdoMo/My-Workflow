@@ -1,4 +1,4 @@
-import { memo, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useRef, useSyncExternalStore } from "react";
 
 const FEATURE_SEEDS = {
   schedule: 311,
@@ -73,18 +73,8 @@ export function useStarfieldPaused() {
   return useSyncExternalStore(subscribeVisibility, isPageHidden);
 }
 
-export function ReplayMeteors({ onClick }) {
-  return (
-    <button type="button" className="mint-replay" aria-label="Replay meteors" title="Replay meteors" onClick={onClick}>
-      <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
-    </button>
-  );
-}
-
-export function MintMeteors({ ref }) {
-  const [replay, setReplay] = useState(0);
-  const tracks = useRef(null);
-  useImperativeHandle(ref, () => ({ replay: () => setReplay((count) => count + 1) }), []);
+export function MintMeteor() {
+  const track = useRef(null);
 
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
@@ -93,17 +83,15 @@ export function MintMeteors({ ref }) {
         if (width && height) target.style.setProperty("--meteor-angle", `${Math.atan2(height, width)}rad`);
       }
     });
-    for (const track of tracks.current.children) observer.observe(track);
+    observer.observe(track.current);
     return () => observer.disconnect();
-  }, [replay]);
+  }, []);
 
   return (
-    <span key={replay} ref={tracks} className="mint-meteors" data-replay={replay > 0 || undefined} aria-hidden="true">
-      {["lead", "echo"].map((track) => (
-        <span key={track} className={`mint-meteor mint-meteor-${track}`}>
-          <span className="mint-meteor-x"><span className="mint-meteor-y"><span className="mint-meteor-tail" /></span></span>
-        </span>
-      ))}
+    <span className="mint-meteor-layer" aria-hidden="true">
+      <span ref={track} className="mint-meteor">
+        <span className="mint-meteor-x"><span className="mint-meteor-y"><span className="mint-meteor-tail" /></span></span>
+      </span>
     </span>
   );
 }
