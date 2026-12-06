@@ -20,7 +20,7 @@ The same React app you run in Electron, served from a small Node.js backend:
    - `WIZARD_DATA_DIR` — a persistent path outside deploys if possible (defaults to `server/data`, which holds your login hash, store, and secret key).
    - `WIZARD_CRON_SECRET` — a private random value used only by the reminder cron request. Never commit it.
    - `PORT` — usually injected by Hostinger automatically.
-4. First deploy: build happens locally or in CI (`node ./node_modules/react-scripts/bin/react-scripts.js build`) — commit the built `build/` folder or add a build step. The server serves `build/` (falls back to `app-build/`).
+4. Build with `npm run build` locally or in CI, then commit the built `build/` folder. The server serves `build/` (falls back to `app-build/`).
 5. Enable SSL (Let's Encrypt) so cookies are marked Secure.
 
 ### Required reminder cron
@@ -54,11 +54,11 @@ Project owner preference: deploy completed, tested WorkflowY changes by default 
 
 ### Updating the Windows renderer
 
-GitHub/Hostinger deployment does not update the Windows app's local renderer. Its project-deletion dialog shares the React source with the website/PWA, but the portable app loads `dist/WorkflowY/resources/app/app-build/index.html`.
+The portable Windows app checks for the website's renderer build at startup and every five minutes while running. It verifies the deployed manifest against `main` on GitHub and downloads changed assets to the local installation. The app opens the downloaded build on the next launch or when reopened from the tray with no edit or migration in progress. It keeps the current build available offline.
 
-For a full desktop package update, quit the app before running `npm run build:desktop`. For a renderer-only update while it remains running, build with `npm run build:renderer`, check the build succeeded, copy the generated `app-build/` assets into the packaged `app-build/` directory first, and replace `index.html` last. Keep old hashed assets for already-open sessions; do not rebuild the portable dependencies underneath a running app.
+Commit `build/desktop-renderer.json` along with the assets from `npm run build`. Generate and stage it before restoring old hashed assets to the local build folder. Hosting must serve the published build without modifying its assets. Verify that `/desktop-renderer.json` and the files it lists are live.
 
-Save unfinished edits before restarting or choosing **tray → Reload**. Opening the app from its tray also reloads when its bundled HTML has changed; these reload paths do not prompt for unsaved changes. Refresh the website/PWA online to load its newly deployed bundle without clearing site data.
+The Windows executable, Electron main process, and native bridges use the portable packaging flow. Quit the app before running `npm run build:desktop` for those changes. Save your work before using **tray → Reload** to open a downloaded renderer build immediately.
 
 ### Background notification checks
 

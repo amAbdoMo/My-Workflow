@@ -11,12 +11,14 @@ const { ImapFlow } = require("imapflow");
 const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
+const { updateRenderer } = require("./renderer-update");
 
 const APP_NAME = "WorkflowY";
 const START_HIDDEN = process.argv.includes("--hidden");
 const iconPath = path.join(__dirname, "public", "wizard-schedules-transparent.ico");
 const appBuildIndex = path.join(__dirname, "app-build", "index.html");
 const legacyBuildIndex = path.join(__dirname, "build", "index.html");
+const RENDERER_UPDATE_INTERVAL = 5 * 60_000;
 
 app.setName(APP_NAME);
 app.setPath("userData", path.join(app.getPath("appData"), "Wizard Schedules"));
@@ -27,6 +29,7 @@ let tray = null;
 let isQuitting = false;
 let isConfirmingClose = false;
 let loadedRendererStamp = 0;
+let rendererReloading = false;
 const shownNotificationIds = new Set();
 let imapMigrationRunning = false;
 let imapPaused = false;
@@ -656,14 +659,44 @@ function getRendererStamp() {
   }
 }
 
-function reloadRendererIfChanged() {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-
+async function reloadRenderer({ onlyIfChanged = false } = {}) {
+  const window = mainWindow;
+  if (!window || window.isDestroyed() || rendererReloading || isConfirmingClose) return;
   const currentStamp = getRendererStamp();
-  if (currentStamp && loadedRendererStamp && currentStamp !== loadedRendererStamp) {
+  if (onlyIfChanged && (!currentStamp || currentStamp === loadedRendererStamp)) return;
+
+  rendererReloading = true;
+  try {
+    const editing = await window.webContents.executeJavaScript(`Boolean(
+      window.__wizardUnsavedChanges?.hasChanges || document.querySelector('[role="dialog"], .modal-backdrop') ||
+      Array.from(document.querySelectorAll('.gate input')).some((input) => input.value)
+    )`);
+    if (window.isDestroyed() || isQuitting) return;
+    if (editing || imapMigrationRunning || isConfirmingClose) {
+      if (!onlyIfChanged) await dialog.showMessageBox(window, { message: "Finish your current work before reloading WorkflowY." });
+      return;
+    }
+    await window.loadURL(getAppUrl());
     loadedRendererStamp = currentStamp;
-    mainWindow.loadURL(getAppUrl());
+  } catch (error) {
+    console.warn("[renderer] Reload failed:", error.message);
+  } finally {
+    rendererReloading = false;
   }
+}
+
+function startRendererUpdates() {
+  if (process.platform !== "win32" || !app.isPackaged || process.env.ELECTRON_START_URL || !fs.existsSync(appBuildIndex)) return;
+
+  function check() {
+    if (isQuitting) return;
+    updateRenderer(path.dirname(appBuildIndex))
+      .catch((error) => console.warn("[renderer] Update deferred:", error.message))
+      .finally(() => {
+        if (!isQuitting) setTimeout(check, RENDERER_UPDATE_INTERVAL).unref();
+      });
+  }
+  check();
 }
 
 function showMainWindow() {
@@ -672,7 +705,7 @@ function showMainWindow() {
     return;
   }
 
-  reloadRendererIfChanged();
+  if (!mainWindow.isVisible() || mainWindow.isMinimized()) void reloadRenderer({ onlyIfChanged: true });
 
   if (mainWindow.isMinimized()) {
     mainWindow.restore();
@@ -766,12 +799,9 @@ function createTray() {
       },
       {
         label: "Reload",
-        click: () => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            loadedRendererStamp = getRendererStamp();
-            mainWindow.reload();
-            showMainWindow();
-          }
+        click: async () => {
+          await reloadRenderer();
+          showMainWindow();
         },
       },
       {
@@ -930,6 +960,7 @@ if (!gotSingleInstanceLock) {
   app.whenReady().then(() => {
     createTray();
     createWindow();
+    startRendererUpdates();
   });
 }
 

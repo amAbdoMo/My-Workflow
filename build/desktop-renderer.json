@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "name": "asset-manifest.json",
+      "size": 524,
+      "hash": "7cb1311bfb69003bcce3422a85d666ca9dc8feffcfda19ed40962a3b832c75e3"
+    },
+    {
+      "name": "favicon.ico",
+      "size": 13303,
+      "hash": "e9dd3586240bbe273bea3933e821fa3cd81e67107cc8b555ffc013d6a8c1c22f"
+    },
+    {
+      "name": "index.html",
+      "size": 1048,
+      "hash": "4f531a42ccc81590ab8c4bf5db7f59d1a2b27f924750f25f1122e79161a26ad3"
+    },
+    {
+      "name": "logo192.png",
+      "size": 36858,
+      "hash": "75e9b73f62a5ff015b9cd6da3f9706bb8dacce3dec605b7abac1a5b035e7580a"
+    },
+    {
+      "name": "logo512.png",
+      "size": 221928,
+      "hash": "7f9dbceac50deb377148e35314f7d0cf48b34b79dc4035ef598f3046e00f1b86"
+    },
+    {
+      "name": "manifest.json",
+      "size": 763,
+      "hash": "b2f5ef7ee7f65ddcb935b7dfff9e194b9699a788dcb0c3f1b4be63106be8df32"
+    },
+    {
+      "name": "robots.txt",
+      "size": 67,
+      "hash": "90d24bc3bf698ac1e173739502298ccca72adf1f564fab05f484b8c48d1cadd2"
+    },
+    {
+      "name": "service-worker.js",
+      "size": 5410,
+      "hash": "908f5179f3568fab17de89bd12f72a1865504e56c57ed2201bb4ab7a7c3af1b7"
+    },
+    {
+      "name": "static/css/main.9b56db5b.css",
+      "size": 114466,
+      "hash": "14653ae844caa0ac2c55fa0d9c2f3802c1dba28f22a33099e13e35ecda5a91d5"
+    },
+    {
+      "name": "static/js/453.bb284efe.chunk.js",
+      "size": 4510,
+      "hash": "2394681ae4699adb539ca5e97bd3ea2c49d2d803a9bd508f93d5a5de15982dbb"
+    },
+    {
+      "name": "static/js/main.65b2be7e.js",
+      "size": 475966,
+      "hash": "552072a12a253b2ab402533f603ad84360a48b3a3acaffce2f1027c2a222f86b"
+    },
+    {
+      "name": "static/js/main.65b2be7e.js.LICENSE.txt",
+      "size": 1210,
+      "hash": "fcd44eaa24992e4f238a50dc8ab77d8b2052e6c8006c8aef3187f764cf55406d"
+    },
+    {
+      "name": "wizard-schedules-icon-preview.png",
+      "size": 284871,
+      "hash": "3713a9a86b61d468deb7b9a25101945d2305878f9282a281f013b241aa9bc843"
+    },
+    {
+      "name": "wizard-schedules-icon.png",
+      "size": 1347407,
+      "hash": "43305a8caeb92ff8ffa4474446ca1087bffbe98574dc8ecfc06e7cfad696a88e"
+    },
+    {
+      "name": "wizard-schedules-logo.png",
+      "size": 1922578,
+      "hash": "4d750ec22a2c8e228727ba979e6b306c4beee8813e561df9fbff92c7609b3a11"
+    },
+    {
+      "name": "wizard-schedules-transparent.ico",
+      "size": 114184,
+      "hash": "b93d36a4eeec4ada69bddc069c8174de21f98e24cb1fd4883b8efe82838dba50"
+    },
+    {
+      "name": "wizard-schedules.ico",
+      "size": 114184,
+      "hash": "b93d36a4eeec4ada69bddc069c8174de21f98e24cb1fd4883b8efe82838dba50"
+    },
+    {
+      "name": "workflowy-badge-v2.png",
+      "size": 1929,
+      "hash": "9de0dac75331e40efa405a1c58efb61d2654a2b724370274499cd5fa5d228c41"
+    },
+    {
+      "name": "workflowy-badge-v3.png",
+      "size": 4896,
+      "hash": "94e0bd6f746cb84b311b2585d0df6ab4761858994309c5f32f326bee22c13da1"
+    },
+    {
+      "name": "workflowy-badge-v4.png",
+      "size": 4805,
+      "hash": "a8ed579e86f64c10335c48c382e808db74c071f39bbc23c1ec157a49a16fab59"
+    },
+    {
+      "name": "workflowy-icon-192.png",
+      "size": 53173,
+      "hash": "512051538343c93171be726925bb876e86ae7f4cd2006fc75e112eb53423975a"
+    },
+    {
+      "name": "workflowy-icon-512.png",
+      "size": 246323,
+      "hash": "7bd55c580c7c94984e9b5d14d940d1e45be74f63f3a7886fe29c1cbb2530146a"
+    },
+    {
+      "name": "workflowy-maskable-192.png",
+      "size": 53173,
+      "hash": "512051538343c93171be726925bb876e86ae7f4cd2006fc75e112eb53423975a"
+    },
+    {
+      "name": "workflowy-maskable-512.png",
+      "size": 246323,
+      "hash": "7bd55c580c7c94984e9b5d14d940d1e45be74f63f3a7886fe29c1cbb2530146a"
+    },
+    {
+      "name": "workflowy-notif-icon.png",
+      "size": 1929,
+      "hash": "9de0dac75331e40efa405a1c58efb61d2654a2b724370274499cd5fa5d228c41"
+    }
+  ]
+}
