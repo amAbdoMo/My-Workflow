@@ -122,25 +122,26 @@
 .mint-meteors {
   position: absolute;
   inset: 0;
-  z-index: 21;
+  z-index: 4;
   pointer-events: none;
   overflow: hidden;
 }
 
 .mint-meteor {
   --meteor-angle: 30deg;
-  --flight-period: 7.4s;
+  --flight-period: 10s;
   --flight-delay: -180ms;
   --tail-width: clamp(86px, 20vw, 205px);
   position: absolute;
   inset: 29px 18px 18px 33px;
+  opacity: 0.6;
 }
 
 .mint-meteor-echo {
   --flight-delay: 2170ms;
   --tail-width: clamp(65px, 13vw, 140px);
   inset: 43px 45px 30px 45px;
-  opacity: 0.8;
+  opacity: 0.45;
 }
 
 .mint-meteor-x,
@@ -179,17 +180,17 @@
 
 @keyframes mint-meteor-across {
   0% { transform: translateX(0); }
-  38%, 100% { transform: translateX(100%); }
+  28%, 100% { transform: translateX(100%); }
 }
 
 @keyframes mint-meteor-down {
   0% { transform: translateY(0); }
-  38%, 100% { transform: translateY(100%); }
+  28%, 100% { transform: translateY(100%); }
 }
 
 @keyframes mint-meteor-fade {
-  0%, 38%, 100% { opacity: 0; }
-  3%, 31% { opacity: 0.98; }
+  0%, 28%, 100% { opacity: 0; }
+  2.2%, 23% { opacity: 0.98; }
 }
 
 [data-mint-paused] :is(.mint-star-twinkle, .mint-replay span, .mint-meteor-x, .mint-meteor-y, .mint-meteor-tail) {
