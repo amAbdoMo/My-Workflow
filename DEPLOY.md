@@ -56,7 +56,7 @@ Project owner preference: deploy completed, tested WorkflowY changes by default 
 
 The portable Windows app checks for the website's renderer build at startup and every five minutes while running. It verifies the deployed manifest against `main` on GitHub and downloads changed assets to the local installation. The app opens the downloaded build on the next launch or when reopened from the tray with no edit or migration in progress. It keeps the current build available offline.
 
-Commit `build/desktop-renderer.json` along with the assets from `npm run build`. Generate and stage it before restoring old hashed assets to the local build folder. Hosting must serve the published build without modifying its assets. Verify that `/desktop-renderer.json` and the files it lists are live.
+Commit `build/desktop-renderer.json` along with the assets from `npm run build`. Generate and stage it before restoring old hashed assets to the local build folder. Hosting serves the release manifest, and the Windows app downloads the matching original assets from GitHub. Verify that `/desktop-renderer.json` is live and matches GitHub.
 
 The Windows executable, Electron main process, and native bridges use the portable packaging flow. Quit the app before running `npm run build:desktop` for those changes. Save your work before using **tray → Reload** to open a downloaded renderer build immediately.
 

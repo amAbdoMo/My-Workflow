@@ -75,7 +75,7 @@ async function stageRendererFiles(buildDir, stageDir, files, fetchFile) {
     const installed = await readFileIfPresent(path.join(buildDir, name));
     const alreadyInstalled = installed && sha256(installed) === hash;
     if (name !== "index.html" && alreadyInstalled) continue;
-    const url = new URL(name, WEBSITE);
+    const url = new URL(name, PUBLISHED_BUILD);
     url.searchParams.set("release", hash);
     const bytes = alreadyInstalled ? installed : await download(fetchFile, url, size);
     if (bytes.length !== size || sha256(bytes) !== hash) {

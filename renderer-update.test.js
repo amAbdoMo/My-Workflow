@@ -27,7 +27,7 @@ function releaseResponse({ assets = newAssets, unpublished, modifyFile } = {}) {
     if (url.pathname.endsWith(`/${MANIFEST}`)) {
       return new Response(unpublished && url.hostname === "raw.githubusercontent.com" ? "different build" : manifest);
     }
-    const name = url.pathname.slice(1);
+    const name = url.pathname.split("/build/").at(-1);
     const body = modifyFile && name in modifyFile ? modifyFile[name] : assets[name];
     return new Response(body, { status: body === null ? 404 : 200 });
   };
