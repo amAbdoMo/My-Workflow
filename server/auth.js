@@ -31,6 +31,19 @@ function getSecret() {
   return secret;
 }
 
+function getReminderCronToken() {
+  if (process.env.WIZARD_CRON_SECRET) return process.env.WIZARD_CRON_SECRET;
+  try {
+    const key = fs.readFileSync(SECRET_FILE);
+    if (key.length >= 32) {
+      return crypto.createHmac("sha256", key).update("workflowy:reminders:scan:v1").digest("hex");
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  return "";
+}
+
 function readAuthRecord() {
   try {
     const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8"));
@@ -192,6 +205,7 @@ module.exports = {
   verifyRequest,
   verifyToken,
   issueToken,
+  getReminderCronToken,
   isRateLimited,
   recordFailedLogin,
   clearFailedLogins,

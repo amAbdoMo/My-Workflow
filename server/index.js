@@ -212,8 +212,7 @@ app.delete("/api/notifications", (req, res) => {
   res.json({ ok: true });
 });
 
-function cronSecretMatches(req) {
-  const configured = String(process.env.WIZARD_CRON_SECRET || "");
+function cronSecretMatches(req, configured) {
   const authorization = String(req.headers.authorization || "");
   const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   const configuredBytes = Buffer.from(configured);
@@ -223,14 +222,10 @@ function cronSecretMatches(req) {
 }
 
 app.post("/api/internal/reminders/scan", async (req, res) => {
-  if (!process.env.WIZARD_CRON_SECRET) {
-    return res.status(503).json({ error: "Reminder cron is not configured." });
-  }
-  if (!cronSecretMatches(req)) {
-    return res.status(401).json({ error: "Invalid cron credentials." });
-  }
-
   try {
+    const configured = auth.getReminderCronToken();
+    if (!configured) return res.status(503).json({ error: "Reminder cron is not configured." });
+    if (!cronSecretMatches(req, configured)) return res.status(401).json({ error: "Invalid cron credentials." });
     const scan = await reminders.scanNow(broadcastEvent);
     res.json({ ok: true, ...scan });
   } catch (error) {
