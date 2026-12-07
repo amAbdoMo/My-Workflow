@@ -1,8 +1,7 @@
-const { getReminderCronToken } = require("../server/auth");
+const { provisionReminderCronToken } = require("../server/reminder-cron-token");
 
 async function scanReminders(origin = "https://workflow.abdom.me") {
-  const token = getReminderCronToken();
-  if (!token) throw new Error("WorkflowY has no reminder cron credential. Check its data directory.");
+  const token = provisionReminderCronToken();
 
   const response = await fetch(new URL("/api/internal/reminders/scan", origin), {
     method: "POST",

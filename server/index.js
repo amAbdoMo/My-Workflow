@@ -6,6 +6,7 @@ const store = require("./store");
 const auth = require("./auth");
 const imap = require("./imap-service");
 const reminders = require("./reminders");
+const { getReminderCronToken } = require("./reminder-cron-token");
 
 // Hostinger's proxy expects port 3000 when it does not inject PORT.
 const PORT = Number(process.env.PORT || 3000);
@@ -223,7 +224,7 @@ function cronSecretMatches(req, configured) {
 
 app.post("/api/internal/reminders/scan", async (req, res) => {
   try {
-    const configured = auth.getReminderCronToken();
+    const configured = getReminderCronToken();
     if (!configured) return res.status(503).json({ error: "Reminder cron is not configured." });
     if (!cronSecretMatches(req, configured)) return res.status(401).json({ error: "Invalid cron credentials." });
     const scan = await reminders.scanNow(broadcastEvent);

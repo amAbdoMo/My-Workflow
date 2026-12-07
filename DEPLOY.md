@@ -25,9 +25,9 @@ The same React app you run in Electron, served from a small Node.js backend:
 
 ### Required reminder cron
 
-In Hostinger's dashboard for `workflow.abdom.me`, open **Advanced → Cron Jobs**. Schedule `scripts/scan-reminders.js` from the current Node.js deployment every minute (`* * * * *`). Use the Node version and deployment path shown in Hostinger. If you override `WIZARD_DATA_DIR` or `WIZARD_CRON_SECRET`, load the same environment for the cron job as for the web app.
+In Hostinger's dashboard for `workflow.abdom.me`, open **Advanced → Cron Jobs**. Schedule `scripts/scan-reminders.js` from the current Node.js deployment every minute (`* * * * *`). Use the Node version and deployment path shown in Hostinger. If you override `WIZARD_CRON_SECRET`, load the same value for the cron job as for the web app.
 
-The command calls the live app so scans use the same store and duplicate protection as the in-process scheduler. It derives a cron-only credential from the app's persistent signing key unless a dedicated override is configured. Its output lists notifications created and push requests accepted or failed. A successful run with no reminders due reports zero for each count.
+The command calls the live app so scans use the same store and duplicate protection as the in-process scheduler. It creates a cron-only key in the deployment's private `server/data` directory on its first run unless an override is configured. Its output lists notifications created and push requests accepted or failed. A successful run with no reminders due reports zero for each count.
 
 ### Updating code
 
