@@ -147,13 +147,6 @@
   border-radius: 10px;
   background: #412c31;
 }
-.gate-splash {
-  justify-items: center;
-  min-width: 230px;
-  border: 1px solid #40596b;
-  border-radius: 12px;
-  background: #172634;
-}
 
 @media (max-width: 620px) {
   .gate {

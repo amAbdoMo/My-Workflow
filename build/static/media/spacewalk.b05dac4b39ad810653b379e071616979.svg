@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 336" fill="none">
+  <defs>
+    <radialGradient id="pearl" cx=".32" cy=".18" r=".86">
+      <stop stop-color="#fff"/>
+      <stop offset=".44" stop-color="#e4f8ff"/>
+      <stop offset=".79" stop-color="#a2bcea"/>
+      <stop offset="1" stop-color="#5267a3"/>
+    </radialGradient>
+    <linearGradient id="fabric" x1="0" y1="0" x2=".24" y2="1">
+      <stop stop-color="#f7ffff"/>
+      <stop offset=".44" stop-color="#d6f1ff"/>
+      <stop offset="1" stop-color="#778cc6"/>
+    </linearGradient>
+    <linearGradient id="joint" x2=".8" y2="1">
+      <stop stop-color="#677bb1"/>
+      <stop offset=".5" stop-color="#273a68"/>
+      <stop offset="1" stop-color="#101b40"/>
+    </linearGradient>
+    <radialGradient id="visor" cx=".57" cy=".47" r=".65">
+      <stop stop-color="#060e24"/>
+      <stop offset=".58" stop-color="#102448"/>
+      <stop offset=".82" stop-color="#364e9b"/>
+      <stop offset=".95" stop-color="#5686ba"/>
+      <stop offset="1" stop-color="#a9faed"/>
+    </radialGradient>
+    <linearGradient id="mint" x2=".28" y2="1">
+      <stop stop-color="#dbfff7"/>
+      <stop offset=".36" stop-color="#72f6d1"/>
+      <stop offset="1" stop-color="#199eaa"/>
+    </linearGradient>
+    <radialGradient id="planet" cx=".24" cy=".16" r=".85">
+      <stop stop-color="#e4dbff"/>
+      <stop offset=".34" stop-color="#9a97fe"/>
+      <stop offset=".72" stop-color="#5254ba"/>
+      <stop offset="1" stop-color="#1c285f"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#b2fff3" stop-opacity=".85"/>
+      <stop offset=".28" stop-color="#40ffd4" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#37d5b4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cord" x1="0" x2="1" y1=".5" y2=".5">
+      <stop stop-color="#778cc6" stop-opacity="0"/>
+      <stop offset=".53" stop-color="#849ede"/>
+      <stop offset="1" stop-color="#526591"/>
+    </linearGradient>
+    <path id="spark" d="M0-22C3-5 4-4 19 0 4 3 3 5 0 22-3 5-4 3-19 0-4-4-3-5 0-22Z"/>
+    <path id="line" d="M205 169C144 154 153 266 101 247 59 232 106 187 122 224 135 256 48 304 0 258"/>
+  </defs>
+  <g stroke="#84d7f7" transform="rotate(-19 270 171)">
+    <ellipse cx="270" cy="171" rx="249" ry="86" opacity=".15"/>
+    <ellipse cx="270" cy="171" rx="228" ry="79" opacity=".29" stroke-dasharray="2 8"/>
+    <path d="M447 111Q477 122 497 139" stroke="#98f4f2" stroke-linecap="round"/>
+    <circle cx="497" cy="139" r="3" fill="#cefffe"/>
+  </g>
+  <g transform="translate(103 87) rotate(-24)">
+    <g class="launch-planet">
+      <ellipse rx="63" ry="12.5" stroke="#949aff" stroke-width="3"/>
+      <circle r="34" fill="url(#planet)"/>
+      <path d="M-26-21Q-6-11 28-19M-31-13Q-11-5 11-7M-18 18Q0 23 24 16" stroke="#d2c4ff" opacity=".31" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-63 0a63 12.5 0 0 0 126 0" stroke="#c4cbff" stroke-width="4"/>
+      <path d="M-69 0a69 17 0 0 0 138 0" stroke="#9fa9ff" opacity=".5"/>
+    </g>
+  </g>
+  <g transform="translate(446 239)">
+    <circle r="17" fill="url(#mint)"/>
+    <path d="M-13-10Q-2 0 16-5M-17-3Q-7 7 5 5" stroke="#178897" stroke-width="3" opacity=".35"/>
+    <circle cx="25" cy="-19" r="4" fill="url(#pearl)"/>
+  </g>
+  <g fill="#bbfdf5">
+    <use href="#spark" transform="translate(34 154) scale(.34)"/>
+    <use href="#spark" transform="translate(167 36) scale(.43)"/>
+    <use href="#spark" transform="translate(405 274) scale(.48)"/>
+    <use href="#spark" transform="translate(487 163) scale(.27)"/>
+    <use href="#spark" transform="translate(152 301) scale(.25)"/>
+    <circle cx="88" cy="164" r="2.8"/><circle cx="165" cy="114" r="1.6"/>
+    <circle cx="370" cy="60" r="2.2"/><circle cx="346" cy="281" r="2.3"/>
+  </g>
+  <g class="launch-explorer">
+    <g transform="rotate(13 270 165)" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#line" stroke="url(#cord)" stroke-width="6"/>
+      <use href="#line" stroke="#94fff0" stroke-width="2" stroke-dasharray="7 254" class="launch-signal"/>
+      <!-- Life support pack and antenna -->
+      <path d="M200 160L176 76" stroke="#879fcf" stroke-width="4"/>
+      <circle cx="176" cy="76" r="7" fill="url(#mint)"/>
+      <rect x="191" y="140" width="100" height="98" rx="20" fill="url(#joint)" stroke="#7f96cc" stroke-width="3"/>
+      <rect x="186" y="155" width="16" height="52" rx="7" fill="url(#fabric)"/>
+      <path d="M187 166h14m-14 9h14" stroke="#4c6296" stroke-width="4"/>
+      <!-- Bent knees and boot soles -->
+      <path d="M239 224Q238 277 199 264" stroke="url(#pearl)" stroke-width="43"/>
+      <path d="M205 246l-5 37" stroke="url(#joint)" stroke-width="10"/>
+      <path d="M203 246Q194 240 180 242L173 280Q189 283 198 278Z" fill="url(#fabric)"/>
+      <rect x="170" y="238" width="16" height="45" rx="8" transform="rotate(10 178 260)" fill="url(#joint)" stroke="#768fc9" stroke-width="2"/>
+      <path d="M177 248l5 1m-7 8 5 1m-7 8 5 1" stroke="#88f3d4" stroke-width="3"/>
+      <path d="M293 221C323 242 310 258 292 277" stroke="url(#fabric)" stroke-width="44"/>
+      <path d="M292 244l28 16" stroke="#97b3dc" stroke-width="4"/>
+      <path d="M277 263l30 25" stroke="url(#joint)" stroke-width="12"/>
+      <path d="M276 265l-15 17 39 24c10-5 9-14 4-21Z" fill="url(#fabric)"/>
+      <rect x="254" y="287" width="50" height="14" rx="7" transform="rotate(33 279 294)" fill="url(#joint)" stroke="#8198c9" stroke-width="2"/>
+      <path d="M270 288l-2 3m11 2-2 3m11 2-2 3" stroke="#88f3d4" stroke-width="3"/>
+      <!-- Trailing arm -->
+      <path d="M231 183Q198 182 173 211" stroke="url(#fabric)" stroke-width="36"/>
+      <path d="M188 178l16 22" stroke="#8da7d0" stroke-width="4"/>
+      <path d="M166 196l23 25" stroke="#253c67" stroke-width="13"/>
+      <path d="M165 199l20 22" stroke="#66eace" stroke-width="5"/>
+      <path d="M163 201c-16 4-30 24-14 35 12 8 25-3 28-10 8 0 10-8 3-11Z" fill="url(#pearl)"/>
+      <path d="M168 221l7 4" stroke="#8195c2" stroke-width="3"/>
+      <!-- Reaching arm -->
+      <g class="launch-arm">
+        <path d="M307 181Q351 180 365 139" stroke="url(#fabric)" stroke-width="37"/>
+        <path d="M335 155l17 22" stroke="#95acd4" stroke-width="4"/>
+        <path d="M348 136l33 13" stroke="#273a65" stroke-width="15"/>
+        <path d="M350 133l31 12" stroke="url(#mint)" stroke-width="6"/>
+        <path d="M352 131c-8-8-11-21-4-22 6-1 8 9 11 6 3-3 4-19 12-18 5 0 5 6 4 10 15-5 21 9 13 22l-9 11Z" fill="url(#pearl)" stroke="#acfff2" stroke-width="1.4"/>
+        <path d="M375 107l-3 8m11-7-3 9" stroke="#83a7d0" stroke-width="2.6"/>
+      </g>
+      <!-- Pressure suit and WorkflowY badge -->
+      <path d="M230 160Q198 189 218 237C237 254 288 256 313 235Q330 182 304 161Z" fill="url(#pearl)"/>
+      <path d="M217 227Q268 251 314 226L312 238Q269 262 220 239Z" fill="url(#joint)"/>
+      <rect x="256" y="236" width="25" height="13" rx="4" fill="url(#fabric)"/>
+      <rect x="244" y="186" width="52" height="40" rx="10" fill="#7185b5"/>
+      <rect x="245" y="184" width="52" height="39" rx="10" fill="url(#joint)" stroke="#f0ffff" stroke-width="2"/>
+      <path d="M259 204l7 7 15-16" stroke="#73ffda" stroke-width="6"/>
+      <path d="M229 206h5m-5 7h5" stroke="#657eaf" stroke-width="3"/>
+      <ellipse cx="267" cy="175" rx="49" ry="12" fill="url(#joint)"/>
+      <path d="M225 174Q262 193 308 173" stroke="#66e9d5" stroke-width="4"/>
+      <!-- Ceramic helmet, tinted visor and reflected starlight -->
+      <rect x="183" y="94" width="173" height="46" rx="17" fill="url(#fabric)"/>
+      <path d="M192 105v20m155-20v20" stroke="#32466b" stroke-width="6"/>
+      <rect x="196" y="38" width="148" height="143" rx="66" fill="url(#pearl)" stroke="#d2fffc" stroke-width="1.6"/>
+      <rect x="208" y="56" width="128" height="111" rx="50" fill="url(#joint)"/>
+      <rect x="216" y="62" width="116" height="98" rx="44" fill="url(#visor)" stroke="#73e5ed" stroke-width="2"/>
+      <path d="M224 114Q219 72 268 69L296 72Q241 81 224 114" fill="#badeff" opacity=".24"/>
+      <path d="M234 89q9-14 28-15" stroke="#dfffff" stroke-width="5" opacity=".79"/>
+      <path d="M254 153q47 14 68-24" stroke="#9af4ff" opacity=".56" stroke-width="2"/>
+      <path d="M317 65q19 14 22 35" stroke="#bcfff2" stroke-width="5"/>
+      <g class="launch-eyes" stroke="#93ffec" stroke-width="8">
+        <path d="M265 106v12m30-14v12"/>
+      </g>
+      <use href="#spark" transform="translate(311 88) scale(.36)" fill="#bfffee"/>
+      <circle cx="236" cy="125" r="2" fill="#94e6ff"/>
+    </g>
+  </g>
+  <g transform="translate(405 91)">
+    <g class="launch-spark">
+      <circle r="72" fill="url(#halo)"/>
+      <use href="#spark" transform="scale(1.37)" fill="#73ffda"/>
+      <use href="#spark" fill="#effffc"/>
+      <use href="#spark" transform="translate(23 -20) scale(.35)" fill="#d5fffa"/>
+    </g>
+  </g>
+</svg>

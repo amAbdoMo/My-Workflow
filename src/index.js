@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import LoginGate from "./LoginGate";
+import Splash from "./Splash";
 import { installWebShim } from "./webShim";
 import { apiFetch, isElectron, onUnauthorized } from "./api";
 import { initSync } from "./sync";
@@ -11,20 +12,6 @@ import reportWebVitals from "./reportWebVitals";
 installWebShim();
 
 const IS_ELECTRON = isElectron();
-
-function Splash({ label, children }) {
-  return (
-    <div className="gate gate-dark">
-      <div className="gate-card gate-splash">
-        <img className="gate-logo" src="./wizard-schedules-transparent.ico" alt="" />
-        <p className="gate-sub" style={{ margin: 0 }}>
-          {label}
-        </p>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function Root() {
   const [status, setStatus] = useState("checking");
@@ -42,6 +29,7 @@ function Root() {
           setStatus("login");
           return;
         }
+        setStatus("syncing");
         await initSync();
         if (!cancelled) setStatus("ready");
       } catch {
@@ -61,8 +49,7 @@ function Root() {
     return () => onUnauthorized(null);
   }, []);
 
-  if (status === "checking") return <Splash label="Checking your session…" />;
-  if (status === "syncing") return <Splash label="Syncing your data…" />;
+  if (status === "checking" || status === "syncing") return <Splash status={status} />;
 
   if (status === "login") {
     return (
@@ -79,19 +66,7 @@ function Root() {
     );
   }
 
-  if (status === "offline") {
-    return (
-      <Splash label="Cannot reach the server.">
-        <button
-          className="gate-button"
-          type="button"
-          onClick={() => window.location.reload()}
-        >
-          Retry
-        </button>
-      </Splash>
-    );
-  }
+  if (status === "offline") return <Splash status="offline" />;
 
   // "ready" (synced), "standalone" (desktop, server unreachable): run the app.
   return <App />;
