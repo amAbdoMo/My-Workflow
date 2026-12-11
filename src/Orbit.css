@@ -685,30 +685,6 @@
   .workspace-content .project-list-heading, .workspace-content .project-card {
     padding-inline: 17px;
   }
-  .project-card .project-card-top > div {
-    position: relative;
-    padding-inline-start: 45px;
-  }
-  .project-card .project-card-top > div::before {
-    content: attr(data-initial);
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    position: absolute;
-    inset-inline-start: 0;
-    top: 50%;
-    translate: 0 -50%;
-    border-radius: 11px;
-    font-size: 0.91rem;
-    font-weight: 750;
-    color: var(--initial, var(--accent));
-    background: color-mix(in srgb, currentColor 11%, var(--panel));
-    border: 1px solid color-mix(in srgb, currentColor 17%, var(--line));
-    box-shadow: inset 0 1px var(--surface-sheen);
-  }
-  .project-card:nth-child(3n) { --initial: var(--iris); }
-  .project-card:nth-child(3n + 1) { --initial: var(--warning); }
 }
 @media (min-width: 761px) and (max-width: 1050px) {
   .app .workspace-rail .tab-button { font-size: 0.8rem; padding-inline: 7px; gap: 8px; }
@@ -811,10 +787,17 @@
   .workspace-heading, .orbit-art, .code-emblem {
     animation: orbit-arrive 450ms cubic-bezier(.2,.75,.25,1) both;
   }
-  .app .modal, .gate-frame {
-    animation: panel-arrive 200ms cubic-bezier(.2,.75,.25,1);
+  .gate-frame { animation: panel-arrive 200ms cubic-bezier(.2,.75,.25,1); }
+  .app .modal-backdrop, .app dialog.modal[open]::backdrop {
+    animation: backdrop-arrive 280ms ease-out;
   }
-  .workspace-drawer .modal { animation-name: drawer-arrive; }
+  .app .modal { animation: panel-arrive 300ms cubic-bezier(.2,.8,.2,1); }
+  .app .workspace-drawer > .modal {
+    animation: drawer-arrive 400ms cubic-bezier(.18,.82,.22,1);
+  }
+  @media (max-width: 760px) {
+    .app .workspace-drawer > .modal { animation-name: sheet-arrive; }
+  }
   .workspace-rail .tab-button .workspace-icon { transition: transform 200ms ease; }
   .workspace-rail .tab-button:hover .workspace-icon { transform: translateY(-1px) rotate(-6deg); }
   .orbit-art > span { transition: translate 550ms cubic-bezier(.2,.7,.25,1); }
@@ -828,8 +811,16 @@
 @keyframes panel-arrive {
   from { opacity: 0; transform: translateY(8px) scale(.99); }
 }
+@keyframes backdrop-arrive {
+  from { background-color: transparent; }
+}
 @keyframes drawer-arrive {
-  from { opacity: 0; transform: translateX(20px); }
+  from { opacity: 0; transform: translateX(72px); }
+  65% { opacity: 1; }
+}
+@keyframes sheet-arrive {
+  from { opacity: 0; transform: translateY(48px); }
+  65% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app *, .gate * { transition: none !important; animation: none !important; }

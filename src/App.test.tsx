@@ -203,3 +203,24 @@ test('Payments combines currencies using the Projects rate and preserves origina
   fireEvent.click(screen.getByRole('button', { name: 'Payments' }));
   expect(await screen.findByRole('button', { name: 'EGP' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('project badges request only icon paths and keep a planet for missing or private sites', async () => {
+  const urls = ['shop.example.com/private?query=42', '', 'http://localhost:3000', 'http://192.168.0.1', 'file:///preview'];
+  localStorage.setItem('wizard-schedules', JSON.stringify(urls.map((url, id) => ({
+    id: id + 1, name: 'Site ' + id, url, start: '01/01/2026', deadline: '01/01/2027',
+  }))));
+  await renderWorkspace();
+  const icons = document.querySelectorAll('.project-card .project-icon');
+  expect(icons).toHaveLength(urls.length);
+  expect(document.querySelectorAll('.project-card .project-favicon')).toHaveLength(1);
+  const image = () => icons[0].querySelector('img')!;
+  for (const path of ['/favicon.ico', '/apple-touch-icon.png', '/favicon.svg']) {
+    expect(image()).toHaveAttribute('src', 'https://shop.example.com' + path);
+    expect(image()).toHaveAttribute('referrerpolicy', 'no-referrer');
+    fireEvent.error(image());
+  }
+  expect(image()).toBeNull();
+  expect(icons[0].querySelector('svg')).toBeInTheDocument();
+  fireEvent.click(within(icons[0].closest('article')!).getByRole('button', { name: 'Site 0' }));
+  expect(screen.getByRole('dialog', { name: 'Site 0' }).querySelector('.project-icon')).toBeInTheDocument();
+});

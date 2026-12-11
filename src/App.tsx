@@ -17,6 +17,7 @@ import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, maskMoney, convertMoney, normalizePayments, getPaymentSummary,
 } from "../platform/shared/paymentModel";
+import ProjectIcon from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
 import SnippetList from "./SnippetList";
@@ -2390,6 +2391,7 @@ export default function App() {
                     aria-controls={detailsId}
                     onClick={() => setExpandedProjectId((current) => current === site.id ? null : site.id)}
                   >
+                    {mobileSchedule && <ProjectIcon href={site.href} name={site.name} />}
                     <span className="project-toggle-label">
                       <strong>{site.name}</strong>
                       <span className="project-toggle-meta">
@@ -2405,18 +2407,17 @@ export default function App() {
                   <div className="project-details-content">
                     <div className="project-details-layout">
                       <div className="project-card-top">
-                        <div data-initial={Array.from(String(site.name || "").trim())[0]?.toUpperCase()}>
-                          <h2><button type="button" className="project-name" onClick={() => setNotesProjectId(site.id)}>{site.name}</button></h2>
-                          <div className="project-identity-row">
-                            {site.clientName ? <div className="project-client">{site.clientName}</div> : null}
-                            {site.href ? (
-                              <a href={site.href} target="_blank" rel="noreferrer" title={site.url}>
-                                {site.url}
-                              </a>
-                            ) : (
-                              <span className="muted">{site.url || "No URL added"}</span>
-                            )}
-                          </div>
+                        {!mobileSchedule && <ProjectIcon href={site.href} name={site.name} />}
+                        <h2><button type="button" className="project-name" onClick={() => setNotesProjectId(site.id)}>{site.name}</button></h2>
+                        <div className="project-identity-row">
+                          {site.clientName ? <div className="project-client">{site.clientName}</div> : null}
+                          {site.href ? (
+                            <a href={site.href} target="_blank" rel="noreferrer" title={site.url}>
+                              {site.url}
+                            </a>
+                          ) : (
+                            <span className="muted">{site.url || "No URL added"}</span>
+                          )}
                         </div>
                       </div>
                       <div className="project-status"><StatusBadge daysLeft={site.daysLeft} /></div>
@@ -3005,6 +3006,7 @@ export default function App() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="modal-header">
+              <ProjectIcon href={notesProject.href} name={notesProject.name} />
               <div>
                 <p className="card-kicker">Project notes &amp; payments</p>
                 <h2 id="project-notes-title">{notesProject.name}</h2>
