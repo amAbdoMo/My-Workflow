@@ -162,3 +162,44 @@ test('Payments cancels or deletes a manual entry and preserves linked projects f
   expect(savedProject()).toMatchObject({ payments: project.payments, removedFromPayments: false });
   expect(screen.getByRole('button', { name: 'Manage Sample project' })).toBeInTheDocument();
 });
+
+test('Payments combines currencies using the Projects rate and preserves original entries', async () => {
+  localStorage.setItem('wizard-schedules-usd-egp-rate', '50');
+  localStorage.setItem('wizard-schedules-unpaid-currency', 'EGP');
+  localStorage.setItem('wizard-schedules-active-tab', 'payments');
+  localStorage.setItem('wizard-schedules', JSON.stringify([
+    { id: 42, name: 'Site', price: '80', currency: 'USD', start: '01/01/2026', deadline: '01/01/2027' },
+  ]));
+  const base = { person: 'Ada', notes: '', history: [], dueAt: '', repeat: '' };
+  const entries = [
+    { ...base, id: 'a', text: 'Refund', kind: 'refund', currency: 'EGP', cents: 200000,
+      history: [{ kind: 'discount', cents: 5000 }, { kind: 'payment', cents: 10000 }] },
+    { ...base, id: 'b', text: 'Loan', kind: 'lent', currency: 'USD', cents: 1000 },
+    { ...base, id: 'c', text: 'Tickets', kind: 'bill', currency: 'USD', cents: 200 },
+    { ...base, id: 'd', text: 'Taxi', kind: 'bill', currency: 'EGP', cents: 2500 },
+  ];
+  localStorage.setItem('wizard-schedules-payments', JSON.stringify(entries));
+  await renderWorkspace();
+  const totals = await screen.findByLabelText('Balances for matching entries');
+  expect(totals).toHaveTextContent('E£6,350');
+  expect(totals).toHaveTextContent('E£125');
+  fireEvent.click(screen.getByRole('button', { name: 'USD' }));
+  expect(totals).toHaveTextContent('$127');
+  expect(totals).toHaveTextContent('$2.5');
+  expect(totals).not.toHaveTextContent('E£');
+  fireEvent.click(screen.getByRole('combobox', { name: 'Filter by person' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Ada' }));
+  expect(totals).toHaveTextContent('$47');
+  expect(totals).toHaveTextContent('Total $50');
+  expect(totals).toHaveTextContent('Received $2');
+  expect(totals).toHaveTextContent('Discounts $1');
+  fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
+  expect(totals).not.toHaveTextContent('$47');
+  expect(totals).toHaveTextContent('$******');
+  expect(JSON.parse(localStorage.getItem('wizard-schedules-payments')!)).toEqual(entries);
+  fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
+  expect(screen.getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'EGP' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Payments' }));
+  expect(await screen.findByRole('button', { name: 'EGP' })).toHaveAttribute('aria-pressed', 'true');
+});

@@ -92,11 +92,6 @@
   inset: calc(50% - 4px) 12px auto auto;
   opacity: 0.9;
 }
-.theme-toggle .theme-toggle-track {
-  order: 1;
-  margin-left: auto;
-  flex-shrink: 0;
-}
 .settings-row .theme-toggle .workspace-icon, .topbar-theme-row .theme-toggle .workspace-icon {
   display: none;
 }

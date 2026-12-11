@@ -1,7 +1,8 @@
+import ThemeToggle from "./ThemeToggle";
 import { WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
 import { MintSky } from "./MintStarfield";
 
-export default function Settings({ handleBackup, handleRestore, theme, setTheme, sendTestNotification, ThemeToggle }: { handleBackup(): void; handleRestore(): void; theme: string; setTheme: React.Dispatch<React.SetStateAction<string>>; sendTestNotification(): void; ThemeToggle: React.ComponentType<{ theme: string; onToggle(): void }> }) {
+export default function Settings({ handleBackup, handleRestore, theme, setTheme, sendTestNotification }: { handleBackup(): void; handleRestore(): void; theme: string; setTheme: React.Dispatch<React.SetStateAction<string>>; sendTestNotification(): void }) {
   return (
     <section className="settings-view" aria-label="Settings">
       <WorkspaceHeading title="Settings" description="Manage app data and appearance." />
@@ -20,7 +21,7 @@ export default function Settings({ handleBackup, handleRestore, theme, setTheme,
         <h3>Appearance</h3>
         <article className="bento-card settings-row mint-feature">
           <MintSky layer="feature" scene="settings" />
-          <span className="settings-icon"><WorkspaceIcon name="moon" /></span>
+          <span className="settings-icon"><WorkspaceIcon name={theme === "dark" ? "moon" : "sun"} /></span>
           <div><h4>Color theme</h4><p className="muted">Switch between dark and light appearance.</p></div>
           <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
         </article>

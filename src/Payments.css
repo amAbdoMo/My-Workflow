@@ -10,6 +10,7 @@
   align-items: center;
   gap: 7px;
 }
+.ledger-actions .currency-toggle-button { min-height: max(30px, calc(var(--control-height) - 8px)); }
 .ledger-actions .icon-action, .ledger-row-actions .icon-action, .ledger-history .icon-action {
   flex: none;
   width: var(--control-height);
@@ -341,7 +342,6 @@
     font-size: 0.88rem;
   }
   .ledger-actions {
-    gap: 4px;
     flex-shrink: 0;
   }
   .ledger-drawer .modal {
@@ -373,15 +373,12 @@
     gap: 6px;
   }
   .ledger-row .ledger-reminder { justify-self: start; }
-}
-@media (max-width: 359px) {
-  .ledger .workspace-heading p {
-    display: none;
+  .workspace-main .ledger .workspace-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
   }
-  .ledger .workspace-heading {
-    align-items: center;
-  }
-  .ledger .workspace-heading h2 {
-    font-size: 1.3rem;
-  }
+  .ledger-actions { gap: 6px; }
+  .ledger-actions .currency-toggle { margin-right: auto; }
+  .ledger-actions .currency-toggle-button { min-width: 44px; }
 }

@@ -14,6 +14,10 @@ interface EditorProps {
   reminderProps: ReminderProps;
 }
 interface PaymentProps extends ReminderProps {
+  currency: string;
+  usdEgpRate: number;
+  currencyControls: React.ReactNode;
+  rateLabel: string;
   projects: ProjectSummary[];
   clients: Client[];
   moneyVisible: boolean;
@@ -30,7 +34,7 @@ import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNav
 import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
-import { CURRENCIES, balanceCents, formatMoney, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
+import { CURRENCIES, balanceCents, convertMoney, formatMoney, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
 import { entryTypes, loadEntries, readEntries } from "./paymentEntries";
 
 const noReminder = { dueAt: "", repeat: "" };
@@ -58,23 +62,35 @@ function projectRow(site: ProjectSummary) {
     text: site.name,
     currency: site.currency,
     cents: Math.round(site.priceValue * 100),
-    remaining: site.effectivePaid ? 0 : Math.round(site.remainingValue * 100),
+    remaining: site.effectivePaid ? 0 : site.remainingValue * 100,
     ...site.paymentReminder,
   };
 }
 
-function BalanceCard({ rows, incoming, money, showBreakdown }: { rows: LedgerRow[]; money: Money; incoming: boolean; showBreakdown: boolean }) {
-  const matching = rows.filter((row) => PAYMENT_TYPES[row.kind].incoming === incoming);
-  const open = matching.filter((row) => row.remaining > 0);
-  const totals = new Map<string, { total: number; remaining: number; discounts: number }>();
-  for (const { currency, remaining, cents, history } of matching) {
-    const amounts = totals.get(currency) || { total: 0, remaining: 0, discounts: 0 };
-    amounts.total += cents;
-    amounts.remaining += remaining;
-    for (const item of history || []) {
-      if (item.kind === "discount") amounts.discounts += item.cents;
+interface BalanceProps {
+  rows: LedgerRow[];
+  money: Money;
+  currency: string;
+  usdEgpRate: number;
+  incoming: boolean;
+  showBreakdown: boolean;
+}
+
+function BalanceCard({ rows, incoming, money, currency, usdEgpRate, showBreakdown }: BalanceProps) {
+  let total = 0, remaining = 0, discounts = 0, open = 0, count = 0;
+  for (const row of rows) {
+    if (PAYMENT_TYPES[row.kind].incoming !== incoming) continue;
+    count++;
+    if (row.remaining > 0) open++;
+    // Convert unrounded amounts in cents and round only when displaying the combined balance.
+    const convert = (cents: number) => convertMoney(cents, row.currency, currency, usdEgpRate);
+    remaining += convert(row.remaining);
+    if (showBreakdown) {
+      total += convert(row.cents);
+      for (const item of row.history || []) {
+        if (item.kind === "discount") discounts += convert(item.cents);
+      }
     }
-    totals.set(currency, amounts);
   }
   return (
     <article className={incoming ? "ledger-total mint-feature" : "ledger-total ledger-out"}>
@@ -84,18 +100,16 @@ function BalanceCard({ rows, incoming, money, showBreakdown }: { rows: LedgerRow
         <span>{incoming ? "To receive" : "To pay"}</span>
       </div>
       <div className="ledger-amounts">
-        {totals.size ? Array.from(totals, ([currency, amounts]) => (
-          <strong key={currency}>{money(amounts.remaining, currency)}</strong>
-        )) : <strong>0</strong>}
+        <strong>{money(remaining, currency)}</strong>
       </div>
-      <small>{open.length} open</small>
-      {showBreakdown && Array.from(totals, ([currency, amounts]) => (
-        <small className="ledger-summary" key={currency}>
-          <span>Total {money(amounts.total, currency)}</span>
-          <span>{incoming ? "Received" : "Paid"} {money(amounts.total - amounts.remaining - amounts.discounts, currency)}</span>
-          {amounts.discounts > 0 && <span>Discounts {money(amounts.discounts, currency)}</span>}
+      <small>{open} open</small>
+      {showBreakdown && count > 0 && (
+        <small className="ledger-summary">
+          <span>Total {money(total, currency)}</span>
+          <span>{incoming ? "Received" : "Paid"} {money(Math.max(0, total - remaining - discounts), currency)}</span>
+          {discounts > 0 && <span>Discounts {money(discounts, currency)}</span>}
         </small>
-      ))}
+      )}
     </article>
   );
 }
@@ -273,7 +287,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
   );
 }
 
-export default function Payments({ projects, clients, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectRemoved, setProjectReminder, selected, setSelected }: PaymentProps) {
+export default function Payments({ projects, clients, currency, usdEgpRate, currencyControls, rateLabel, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectRemoved, setProjectReminder, selected, setSelected }: PaymentProps) {
   const [entries, setEntries] = useState(loadEntries);
   const [removing, setRemoving] = useState<ReturnType<typeof projectRow> | LedgerEntry | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -388,11 +402,13 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
     searchInput.current?.focus({ preventScroll: true });
   }
 
+  const balanceProps = { rows: filtered, currency, usdEgpRate, money, showBreakdown: Boolean(contact) };
   const drawerTitle = editing ? selected?.id ? "Edit entry" : "Add entry" : selected?.text;
   return (
     <section className="ledger" aria-label="Payments">
-      <WorkspaceHeading title="Payments" description="Track project balances, refunds and loans.">
+      <WorkspaceHeading title="Payments" description={rateLabel}>
         <div className="ledger-actions">
+          {currencyControls}
           <button type="button" className="icon-action" aria-label={moneyVisible ? "Hide amounts" : "Show amounts"} onClick={toggleMoney}>
             <WorkspaceIcon name={moneyVisible ? "eye" : "hidden"} />
           </button>
@@ -401,8 +417,8 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
       </WorkspaceHeading>
 
       <div className="ledger-totals" aria-label="Balances for matching entries">
-        <BalanceCard rows={filtered} incoming money={money} showBreakdown={Boolean(contact)} />
-        <BalanceCard rows={filtered} incoming={false} money={money} showBreakdown={Boolean(contact)} />
+        <BalanceCard {...balanceProps} incoming />
+        <BalanceCard {...balanceProps} incoming={false} />
       </div>
       <div className="ledger-list">
         <div className="ledger-filters">

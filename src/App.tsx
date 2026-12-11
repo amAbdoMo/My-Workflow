@@ -17,6 +17,7 @@ import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, maskMoney, convertMoney, normalizePayments, getPaymentSummary,
 } from "../platform/shared/paymentModel";
+import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
 import SnippetList from "./SnippetList";
 
@@ -378,24 +379,6 @@ function PaymentBadge({ status }: { status: string }) {
     <span className={`payment-badge ${status === "paid" ? "payment-paid" : "payment-unpaid"}`}>
       <span className="badge-text">{labels[status]}</span>
     </span>
-  );
-}
-
-function ThemeToggle({ theme, onToggle }: { theme: string; onToggle(): void }) {
-  return (
-    <button
-      className="theme-toggle"
-      type="button"
-      aria-label="Toggle color theme"
-      aria-pressed={theme === "light"}
-      onClick={onToggle}
-    >
-      <WorkspaceIcon name={theme === "dark" ? "moon" : "sun"} />
-      <span className="theme-toggle-track">
-        <span className="theme-toggle-thumb" />
-      </span>
-      <span>{theme === "dark" ? "Dark" : "Light"} mode</span>
-    </button>
   );
 }
 
@@ -2101,8 +2084,9 @@ export default function App() {
     }
   }
 
-  const unpaidCurrencyControls = (
-    <div className="currency-toggle" role="group" aria-label="Unpaid total currency">
+  const rateLabel = currencyRateStatus + " · 1 USD = " + formatMoney(usdEgpRate, "EGP");
+  const currencyControls = (
+    <div className="currency-toggle" role="group" aria-label="Display currency">
       {Object.values(CURRENCIES).map((currency) => (
         <button
           className={unpaidCurrency === currency.code ? "currency-toggle-button currency-toggle-active" : "currency-toggle-button"}
@@ -2260,10 +2244,10 @@ export default function App() {
             <div>
               <p className="card-kicker"><WorkspaceIcon name="wallet" />Unpaid projects</p>
               <h2>{moneyVisible ? formatMoney(unpaidTotal, unpaidCurrency) : maskMoney(unpaidCurrency)}</h2>
-              <small>{currencyRateStatus}: 1 USD = {formatMoney(usdEgpRate, "EGP")}</small>
+              <small>{rateLabel}</small>
             </div>
             <div className="unpaid-card-tools">
-              {unpaidCurrencyControls}
+              {currencyControls}
               <button
                 className="money-visibility-toggle"
                 type="button"
@@ -2502,6 +2486,10 @@ export default function App() {
       </>
       ) : activeTab === "payments" ? (
         <Payments
+          currency={unpaidCurrency}
+          usdEgpRate={usdEgpRate}
+          currencyControls={currencyControls}
+          rateLabel={rateLabel}
           selected={selectedPayment}
           setSelected={setSelectedPayment}
           projects={enrichedSites}
@@ -2965,7 +2953,7 @@ export default function App() {
           </section>
         </section>
       ) : activeTab === "settings" ? (
-        <Settings {...{ handleBackup, handleRestore, theme, setTheme, sendTestNotification, ThemeToggle }} />
+        <Settings {...{ handleBackup, handleRestore, theme, setTheme, sendTestNotification }} />
       ) : null}
       {emailVisited && <EmailMigration active={activeTab === "email"} />}
       </Suspense>
@@ -2982,8 +2970,8 @@ export default function App() {
               <button className="icon-action" type="button" aria-label="Close unpaid projects" onClick={() => setShowUnpaid(false)}><WorkspaceIcon name="close" /></button>
             </div>
             <div className="unpaid-panel-total">
-              <div><strong>{moneyVisible ? formatMoney(unpaidTotal, unpaidCurrency) : maskMoney(unpaidCurrency)}</strong><span className="muted">{currencyRateStatus}: 1 USD = {formatMoney(usdEgpRate, "EGP")}</span></div>
-              {unpaidCurrencyControls}
+              <div><strong>{moneyVisible ? formatMoney(unpaidTotal, unpaidCurrency) : maskMoney(unpaidCurrency)}</strong><span className="muted">{rateLabel}</span></div>
+              {currencyControls}
             </div>
           <div className="unpaid-list">
             {unpaidProjects.length === 0 ? (
