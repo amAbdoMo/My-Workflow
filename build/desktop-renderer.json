@@ -4,7 +4,7 @@
     {
       "name": "asset-manifest.json",
       "size": 524,
-      "hash": "d8ef9ac24fb86bef325f24b9debdf08514977bdcc987c91c11975b1a686a27ae"
+      "hash": "691b49080af4034153317b3efe7d08140a9dfc37afe44c901c0d37c4f7017b6d"
     },
     {
       "name": "favicon.ico",
@@ -14,7 +14,7 @@
     {
       "name": "index.html",
       "size": 1048,
-      "hash": "d7d60100d520d0476275d479409168af2502fb2c5380fdfdad15a5cd876179df"
+      "hash": "3f8eccf2c1547ea0fe34507d82a28cd886fcf61dcec468bed6eb2a4c500c8e66"
     },
     {
       "name": "logo192.png",
@@ -42,9 +42,9 @@
       "hash": "908f5179f3568fab17de89bd12f72a1865504e56c57ed2201bb4ab7a7c3af1b7"
     },
     {
-      "name": "static/css/main.5b329f56.css",
-      "size": 121286,
-      "hash": "cf1dbb12d8e1ae7b343543bb64948397d86712a4ef62ebea12432ef57f25d728"
+      "name": "static/css/main.628728aa.css",
+      "size": 121330,
+      "hash": "29af1f4b7addf611e06d07457922762a24dab46a6e9ec6433a5f311f6c13e12c"
     },
     {
       "name": "static/js/453.bb284efe.chunk.js",
