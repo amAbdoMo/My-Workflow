@@ -8,6 +8,11 @@ import seedSnippets from "./seedSnippets.json";
 import generalSnippets from "./generalSnippets.json";
 import { createZip, snippetFileName } from "./zipTools";
 import { apiFetch, isElectron } from "./api";
+import Payments from "./Payments";
+import {
+  PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
+  formatMoney, maskMoney, convertMoney, normalizePayments, getPaymentSummary,
+} from "./paymentModel";
 import ProjectDeleteDialog from "./ProjectDeleteDialog";
 
 const APP_NAME = "WorkflowY";
@@ -47,11 +52,6 @@ const ACTIVE_TAB_KEY = "wizard-schedules-active-tab";
 const UNPAID_CURRENCY_KEY = "wizard-schedules-unpaid-currency";
 const MONEY_VISIBILITY_KEY = "wizard-schedules-money-visible";
 const USD_EGP_RATE_KEY = "wizard-schedules-usd-egp-rate";
-const FALLBACK_USD_EGP_RATE = 50;
-const CURRENCIES = {
-  USD: { code: "USD", label: "USD", symbol: "$" },
-  EGP: { code: "EGP", label: "EGP", symbol: "E£" },
-};
 const EMPTY_FORM_FIELDS = { name: "", url: "", clientId: "", price: "", currency: "USD", paid: false, payments: [], start: "", deadlineDays: "", deadline: "" };
 const EMPTY_SNIPPET = { title: "", category: "WooCommerce", content: "" };
 const EMPTY_IMAP_SHARED = { host: "", port: "993", secure: true, rejectUnauthorized: true };
@@ -224,7 +224,7 @@ function getNotificationPresentation(notification) {
   const lateByMs = Math.max(Number(notification?.lateByMs) || 0, deliveryDelay);
   const late = Boolean(notification?.late) || lateByMs >= NOTIFICATION_LATE_THRESHOLD_MS;
   return {
-    title: late ? "WorkflowY — late reminder" : "WorkflowY — task due",
+    title: late ? "WorkflowY — late reminder" : notification.paymentId ? "WorkflowY — payment reminder" : "WorkflowY — task due",
     body: late ? `Late by ${formatNotificationDelay(lateByMs)} — ${notification.text}` : notification.text,
   };
 }
@@ -512,78 +512,6 @@ function getProgress(startDate, deadline) {
   const end = parseDate(deadline)?.getTime();
   if (!start || !end || end <= start) return 0;
   return Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
-}
-
-function parsePrice(value) {
-  const numeric = String(value || "").replace(/[^0-9.-]/g, "");
-  const amount = Number.parseFloat(numeric);
-  return Number.isFinite(amount) ? amount : 0;
-}
-
-function detectPriceCurrency(value) {
-  const normalized = String(value || "").trim().toUpperCase();
-  if (!normalized) return null;
-  if (normalized.includes("E£") || normalized.includes("EGP")) return "EGP";
-  if (normalized.includes("$") || normalized.includes("USD")) return "USD";
-  return null;
-}
-
-function normalizeCurrency(currency, price = "") {
-  if (currency === "USD" || currency === "EGP") return currency;
-  return detectPriceCurrency(price) || "USD";
-}
-
-function formatMoney(value, currency = "USD") {
-  const safeCurrency = normalizeCurrency(currency);
-  const formattedValue = new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  }).format(value);
-
-  return `${CURRENCIES[safeCurrency].symbol}${formattedValue}`;
-}
-
-function maskMoney(currency = "USD") {
-  return `${CURRENCIES[normalizeCurrency(currency)].symbol}******`;
-}
-
-function convertMoney(value, fromCurrency, toCurrency, usdEgpRate) {
-  const from = normalizeCurrency(fromCurrency);
-  const to = normalizeCurrency(toCurrency);
-  const rate = Number.isFinite(usdEgpRate) && usdEgpRate > 0 ? usdEgpRate : FALLBACK_USD_EGP_RATE;
-
-  if (from === to) return value;
-  if (from === "USD" && to === "EGP") return value * rate;
-  if (from === "EGP" && to === "USD") return value / rate;
-  return value;
-}
-
-// ----- installment payments (partial client payments, EGP + USD) -----
-function normalizePayments(payments) {
-  if (!Array.isArray(payments)) return [];
-  return payments
-    .map((payment, index) => ({
-      id: payment?.id || `pay-${index}`,
-      amount: Number(payment?.amount),
-      currency: normalizeCurrency(payment?.currency),
-      label: String(payment?.label || ""),
-      date: String(payment?.date || ""),
-    }))
-    .filter((payment) => Number.isFinite(payment.amount) && payment.amount > 0);
-}
-
-function getPaymentSummary(site, usdEgpRate) {
-  const currency = normalizeCurrency(site?.currency, site?.price);
-  const priceValue = parsePrice(site?.price);
-  const payments = normalizePayments(site?.payments);
-  const paidTotal = payments.reduce(
-    (sum, payment) => sum + convertMoney(payment.amount, payment.currency, currency, usdEgpRate),
-    0
-  );
-  const remaining = Math.max(0, priceValue - paidTotal);
-  const percentPaid = priceValue > 0 ? Math.min(100, Math.max(0, (paidTotal / priceValue) * 100)) : 0;
-  const effectivePaid = Boolean(site?.paid) || (priceValue > 0 && remaining <= 0.005);
-  const status = effectivePaid ? "paid" : paidTotal > 0 ? "partial" : "unpaid";
-  return { currency, priceValue, payments, paidTotal, remaining, percentPaid, effectivePaid, status };
 }
 
 function getInitialTheme() {
@@ -892,6 +820,7 @@ export default function App() {
   const [todoEditText, setTodoEditText] = useState("");
   const [draggingTodoId, setDraggingTodoId] = useState(null);
   const [todoDueId, setTodoDueId] = useState(null);
+  const paymentReminderCallback = useRef(null);
   const [todoDueText, setTodoDueText] = useState("");
   const [todoDueDraft, setTodoDueDraft] = useState("");
   const [dueRepeat, setDueRepeat] = useState("");
@@ -1489,8 +1418,8 @@ export default function App() {
             priceValue: summary.priceValue,
             paymentsList: summary.payments,
             paidTotal: summary.paidTotal,
-            remainingValue: summary.remaining,
-            paymentPercent: summary.percentPaid,
+            remainingValue: summary.effectivePaid ? 0 : summary.remaining,
+            paymentPercent: summary.effectivePaid ? 100 : summary.percentPaid,
             paymentStatus: summary.status,
             effectivePaid: summary.effectivePaid,
             daysLeft: getDaysLeft(site.deadline),
@@ -1662,6 +1591,17 @@ export default function App() {
 
   // Sentinel id used while picking a reminder for the item being typed.
   const NEW_TODO_DUE_ID = "__new__";
+  const PAYMENT_DUE_ID = "__payment__";
+
+  function openPaymentReminder(entry, onChange) {
+    paymentReminderCallback.current = onChange;
+    openTodoDue({
+      id: PAYMENT_DUE_ID,
+      text: entry.text || "New payment",
+      dueAt: entry.dueAt || new Date(Date.now() + 3600000),
+      repeat: entry.repeat,
+    });
+  }
 
   function openNewTodoDue() {
     const initial = newTodoDueAt ? new Date(newTodoDueAt) : new Date();
@@ -1674,6 +1614,7 @@ export default function App() {
   }
 
   function closeTodoDue() {
+    paymentReminderCallback.current = null;
     setTodoDueId(null);
     setTodoDueText("");
     setTodoDueDraft("");
@@ -1684,7 +1625,9 @@ export default function App() {
     if (!todoDueId || !todoDueDraft) return;
     const due = new Date(todoDueDraft);
     if (Number.isNaN(due.getTime())) return;
-    if (todoDueId === NEW_TODO_DUE_ID) {
+    if (todoDueId === PAYMENT_DUE_ID) {
+      paymentReminderCallback.current({ dueAt: due.toISOString(), repeat: dueRepeat });
+    } else if (todoDueId === NEW_TODO_DUE_ID) {
       setNewTodoDueAt(due.toISOString());
       setNewTodoRepeat(dueRepeat);
     } else {
@@ -1692,13 +1635,15 @@ export default function App() {
     }
     // Natural moment to ask for notification permission (first deadline only).
     if (!isElectron() && typeof Notification !== "undefined" && Notification.permission === "default") {
-      Notification.requestPermission();
+      enableNotifications();
     }
     closeTodoDue();
   }
 
   function removeTodoDue() {
-    if (todoDueId === NEW_TODO_DUE_ID) {
+    if (todoDueId === PAYMENT_DUE_ID) {
+      paymentReminderCallback.current({ dueAt: "", repeat: "" });
+    } else if (todoDueId === NEW_TODO_DUE_ID) {
       setNewTodoDueAt("");
       setNewTodoRepeat("");
     } else if (todoDueId) {
@@ -1913,7 +1858,12 @@ export default function App() {
   }
 
   function commitSites(nextSitesOrUpdater) {
-    const nextSites = typeof nextSitesOrUpdater === "function" ? nextSitesOrUpdater(sitesRef.current) : nextSitesOrUpdater;
+    const updated = typeof nextSitesOrUpdater === "function" ? nextSitesOrUpdater(sitesRef.current) : nextSitesOrUpdater;
+    const nextSites = updated.map((site) => {
+      if (!site.paymentReminder) return site;
+      const summary = getPaymentSummary(site, usdEgpRate);
+      return summary.effectivePaid || summary.priceValue <= 0 ? { ...site, paymentReminder: null } : site;
+    });
     sitesRef.current = nextSites;
     setSites(nextSites);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSites));
@@ -2510,6 +2460,7 @@ export default function App() {
 
   function describeBackup(data) {
     const parts = [];
+    try { const v = JSON.parse(data[PAYMENTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} payment entr${v.length === 1 ? "y" : "ies"}`); } catch {}
     try { const v = JSON.parse(data[STORAGE_KEY] || "[]"); if (v.length) parts.push(`${v.length} project${v.length > 1 ? "s" : ""}`); } catch {}
     try { const v = JSON.parse(data[CLIENTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} client${v.length > 1 ? "s" : ""}`); } catch {}
     try { const v = JSON.parse(data[TODO_ITEMS_KEY] || "[]"); if (v.length) parts.push(`${v.length} to-do item${v.length > 1 ? "s" : ""}`); } catch {}
@@ -2525,7 +2476,7 @@ export default function App() {
     }
 
     const keysToBackup = [
-      STORAGE_KEY, LEGACY_STORAGE_KEY, CLIENTS_KEY, PROJECT_NOTES_KEY, TODO_ITEMS_KEY,
+      STORAGE_KEY, LEGACY_STORAGE_KEY, CLIENTS_KEY, PROJECT_NOTES_KEY, TODO_ITEMS_KEY, PAYMENTS_KEY,
       SNIPPETS_KEY, THEME_KEY, LEGACY_THEME_KEY, UNPAID_CURRENCY_KEY,
       MONEY_VISIBILITY_KEY, USD_EGP_RATE_KEY, PROJECT_FORM_DRAFT_KEY,
     ];
@@ -2949,6 +2900,19 @@ export default function App() {
         )}
       </section>
       </>
+      ) : activeTab === "payments" ? (
+        <Payments
+          projects={enrichedSites}
+          clients={clients}
+          moneyVisible={moneyVisible}
+          toggleMoney={() => setMoneyVisible((visible) => !visible)}
+          openProject={setNotesProjectId}
+          openReminder={openPaymentReminder}
+          formatDueLabel={formatDueLabel}
+          setProjectReminder={(id, reminder) => commitSites((current) => current.map((site) =>
+            site.id === id ? { ...site, paymentReminder: reminder.dueAt ? reminder : null } : site
+          ))}
+        />
       ) : activeTab === "snippets" ? (
         <section className={`snippets-view snippets-${snippetView}`} aria-label="Code snippets">
           <div className="snippet-library-heading">
@@ -3778,10 +3742,11 @@ export default function App() {
               <div className="payment-panel" aria-label={`Payments for ${notesProject.name}`}>
                 <div className="payment-panel-head">
                   <span>Payments</span>
+                  {notesProject.paid && <span>Marked paid</span>}
                 </div>
                 <div className="payment-totals">
                   <div>
-                    <small>Paid</small>
+                    <small>{notesProject.paid ? "Logged" : "Paid"}</small>
                     <strong>{moneyVisible ? formatMoney(notesProject.paidTotal, notesProject.currency) : maskMoney(notesProject.currency)}</strong>
                   </div>
                   <div>
@@ -4269,7 +4234,7 @@ export default function App() {
           <WorkspaceDialog className="modal todo-due-modal" onDismiss={closeTodoDue} onClick={(event) => { event.stopPropagation(); setDueTimeMenu(null); }} aria-label="Set due date and time">
             <div className="modal-header">
               <div>
-                <p className="card-kicker">To-Do Reminder</p>
+                <p className="card-kicker">{todoDueId === PAYMENT_DUE_ID ? "Payment reminder" : "To-Do reminder"}</p>
                 <h2>Due date &amp; time</h2>
               </div>
               <button className="icon-action" type="button" aria-label="Close reminder settings" onClick={closeTodoDue}>
@@ -4505,7 +4470,7 @@ export default function App() {
             </div>
             <div className="notifications-list">
               {notifications.length === 0 ? (
-                <div className="notifications-empty"><WorkspaceIcon name="bell" /><strong>No notifications yet</strong><p className="muted">Reminders you set on to-do items will appear here.</p><button className="workspace-back" type="button" onClick={() => { setNotificationsOpen(false); setActiveTab("todos"); }}>Go to To-Do <WorkspaceIcon name="arrow" /></button></div>
+                <div className="notifications-empty"><WorkspaceIcon name="bell" /><strong>No notifications yet</strong><p className="muted">Reminders from To-Do and Payments will appear here.</p><button className="workspace-back" type="button" onClick={() => { setNotificationsOpen(false); setActiveTab("todos"); }}>Go to To-Do <WorkspaceIcon name="arrow" /></button></div>
               ) : (
                 notifications.map((notification) => (
                   <div className={notification.read ? "notification-row" : "notification-row notification-unread"} key={notification.id}>
@@ -4515,6 +4480,7 @@ export default function App() {
                       <p className="notification-meta">
                         Sent {formatDueLabel(notification.sentAt)} · {notification.category || "General"}
                       </p>
+                      {notification.paymentId && <button className="workspace-back" type="button" onClick={() => { setNotificationsOpen(false); setActiveTab("payments"); }}>Go to Payments <WorkspaceIcon name="arrow" /></button>}
                     </div>
                     <button className="icon-action danger-action notification-delete-action" type="button" aria-label="Delete notification" onClick={() => deleteNotificationById(notification.id)}>
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

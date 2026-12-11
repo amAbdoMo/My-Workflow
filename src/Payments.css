@@ -1,0 +1,365 @@
+.ledger, .ledger-drawer {
+  font-variant-numeric: tabular-nums;
+  --flow: var(--accent-strong);
+}
+.ledger-out {
+  --flow: var(--warning);
+}
+.ledger-actions, .ledger-total-head, .ledger-type, .ledger-reminder {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ledger-actions .icon-action, .ledger-open, .ledger-history .icon-action {
+  flex: none;
+  width: var(--control-height);
+  min-height: var(--control-height);
+}
+.ledger-totals, .ledger-form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ledger-total, .ledger-list, .ledger-breakdown, .ledger-record {
+  background: var(--card-fill);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.ledger-total {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 15px 17px;
+  overflow: hidden;
+}
+.ledger-total-head {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+.ledger-summary {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  overflow-wrap: anywhere;
+}
+.ledger-total-head .workspace-icon, .ledger-type .workspace-icon {
+  color: var(--flow);
+  background: color-mix(in srgb, var(--flow) 10%, var(--panel));
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 7px;
+}
+.ledger-amounts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  color: var(--flow);
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.ledger small, .ledger-type, .ledger-title span, .ledger-no-reminder,
+.ledger-info span, .ledger-history small, .ledger-breakdown dt {
+  font-size: 0.79rem;
+  color: var(--muted);
+}
+.ledger-list {
+  margin-top: 12px;
+  overflow: hidden;
+}
+.ledger-filters {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(105px, 16%) minmax(105px, 16%) minmax(104px, 14%);
+  gap: 8px;
+  padding: 10px 12px;
+}
+.ledger-filters .search-input, .ledger-filters select {
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
+.ledger-filters select {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--input);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  padding-inline: 9px;
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+.ledger-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.82fr) var(--control-height);
+  align-items: center;
+  padding: 9px 12px;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ledger-head {
+  background: var(--bg-soft);
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+}
+.ledger-head span:nth-child(4), .ledger-balance {
+  text-align: end;
+}
+.ledger-title, .ledger-reminder {
+  min-height: var(--control-height);
+  padding: 3px 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: start;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ledger-title, .ledger-balance {
+  display: grid;
+  gap: 2px;
+}
+.ledger-title strong {
+  font-size: 0.94rem;
+}
+.ledger-title:hover strong, .ledger-reminder:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ledger-row:hover {
+  background-color: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+.ledger-reminder {
+  color: var(--muted);
+  font-size: 0.81rem;
+  font-weight: 600;
+}
+.ledger-reminder .workspace-icon {
+  width: 16px;
+  height: 16px;
+}
+.ledger-reminder.ledger-late {
+  color: var(--danger);
+}
+.ledger-balance strong {
+  font-size: 0.95rem;
+}
+.ledger-balance small {
+  color: var(--flow);
+  font-weight: 620;
+}
+.ledger .empty-state {
+  padding: 38px 12px;
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+.ledger .empty-state .workspace-icon {
+  color: var(--accent);
+  height: 28px;
+  width: 28px;
+}
+.ledger .empty-state h2 {
+  margin: 8px 0;
+  font-size: 1.1rem;
+}
+.ledger-drawer {
+  z-index: 19;
+}
+.ledger-drawer .modal-header > div,
+.ledger-info, .ledger-breakdown, .ledger-history {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ledger-drawer .modal-header > div {
+  flex: 1;
+}
+.ledger-drawer .modal .modal-header h2 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+.ledger-form-pair {
+  align-items: end;
+  gap: 8px;
+}
+.ledger-form label, .ledger-form-pair > * {
+  min-width: 0;
+}
+.ledger-form :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.ledger-form :is(input, select) {
+  padding-inline: 9px;
+}
+.ledger-form textarea {
+  padding: 9px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.ledger-drawer .modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  justify-content: space-between;
+}
+.ledger-drawer .modal-actions button {
+  flex: 1;
+  padding: 4px 8px;
+}
+.ledger-drawer .ledger-reminder {
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-soft);
+}
+.ledger-info {
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  line-height: 1.45;
+}
+.ledger-info p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.ledger-record, .ledger-breakdown, .ledger-confirm {
+  padding: 10px;
+  margin: 10px 0 0;
+  background: var(--bg-soft);
+}
+.ledger-breakdown {
+  display: grid;
+  gap: 5px;
+}
+.ledger-breakdown > div, .ledger-history > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ledger-breakdown dd {
+  margin: 0;
+  font-weight: 650;
+}
+.ledger-breakdown > div:last-child {
+  color: var(--accent-strong);
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  font-size: 1.08rem;
+}
+.ledger-record .primary-action {
+  margin-top: 12px;
+  width: 100%;
+}
+.ledger-record .secondary-action {
+  padding: 0 6px;
+}
+.ledger-history h3 {
+  font-size: 0.95rem;
+  margin: 14px 0 6px;
+}
+.ledger-history > div {
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+}
+.ledger-history > div > div {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.ledger-history b {
+  max-width: 38%;
+}
+.ledger-error {
+  margin: 10px;
+  color: var(--danger);
+}
+@media (max-width: 1050px) {
+  .ledger-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ledger-filters .search-input {
+    grid-column: 1 / -1;
+  }
+  .ledger-head {
+    display: none;
+  }
+  .ledger-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) var(--control-height);
+    grid-template-areas: "title balance action" "type reminder reminder";
+    gap: 3px 6px;
+  }
+  .ledger-title { grid-area: title; }
+  .ledger-balance { grid-area: balance; }
+  .ledger-open { grid-area: action; }
+  .ledger-type { grid-area: type; }
+  .ledger-row .ledger-reminder { grid-area: reminder; justify-self: end; }
+  .ledger-no-reminder { display: none; }
+}
+@media (max-width: 760px) {
+  .ledger .workspace-heading > div:first-child {
+    min-width: 0;
+  }
+  .ledger-totals, .ledger-filters {
+    gap: 6px;
+  }
+  .ledger-total, .ledger-filters, .ledger-row {
+    padding: 9px;
+  }
+  .ledger-total-head, .ledger-filters select {
+    font-size: 0.72rem;
+    letter-spacing: 0;
+  }
+  .ledger-filters select {
+    padding-inline: 3px;
+  }
+  .ledger-amounts {
+    font-size: clamp(1rem, 4.3vw, 1.35rem);
+  }
+  .ledger-title strong {
+    font-size: 0.88rem;
+  }
+  .ledger-actions {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .ledger-drawer .modal {
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .ledger-drawer .ledger-form input {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 359px) {
+  .ledger .workspace-heading p {
+    display: none;
+  }
+  .ledger .workspace-heading {
+    align-items: center;
+  }
+  .ledger .workspace-heading h2 {
+    font-size: 1.3rem;
+  }
+}

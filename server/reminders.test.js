@@ -53,10 +53,38 @@ const PUSH_SCENARIO = String.raw`
     updatedAt: Date.now(),
   }]);
 
-  const delivery = process.env.SCENARIO_MODE === "scheduled"
-    ? reminders.scanNow()
-    : reminders.sendTestNotification();
-  delivery.then((outcome) => console.log(JSON.stringify({ requests, outcome }))).catch((error) => {
+  if (process.env.SCENARIO_MODE === "payments") {
+    const dueAt = new Date(Date.now() - 1000).toISOString();
+    const refund = {
+      id: "refund", kind: "refund", person: "Shop", text: "Keyboard",
+      cents: 10000, history: [{ cents: 2500 }], dueAt, repeat: "daily",
+    };
+    const project = { id: 42, name: "Website", price: "50", currency: "USD", paymentReminder: { dueAt, repeat: "weekly" } };
+    store.mergeEntries([
+      { key: "wizard-schedules-payments", value: JSON.stringify([
+        refund, { ...refund, id: "settled", history: [{ cents: 10000 }] },
+        { ...refund, id: "removed", dueAt: "" },
+      ]), updatedAt: Date.now() },
+      { key: "wizard-schedules", value: JSON.stringify([
+        project, { ...project, id: 43, paid: true },
+        { ...project, id: 44, payments: [{ amount: 50, currency: "USD" }] },
+      ]), updatedAt: Date.now() },
+    ]);
+  }
+  const delivery = process.env.SCENARIO_MODE === "test"
+    ? reminders.sendTestNotification()
+    : reminders.scanNow();
+  delivery.then(async (outcome) => {
+    if (process.env.SCENARIO_MODE === "payments") {
+      const secondScan = await reminders.scanNow();
+      const entries = JSON.parse(store.getAll()["wizard-schedules-payments"].value);
+      const projects = JSON.parse(store.getAll()["wizard-schedules"].value);
+      const notifications = reminders.listNotifications();
+      console.log(JSON.stringify({ requests, outcome, secondScan, entries, projects, notifications }));
+    } else {
+      console.log(JSON.stringify({ requests, outcome }));
+    }
+  }).catch((error) => {
     console.error(error);
     process.exitCode = 1;
   });
@@ -150,6 +178,20 @@ function runPushScenario(mode) {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 }
+
+test("payment reminders recur independently of tasks, skipping settled and cleared entries", () => {
+  const { outcome, secondScan, entries, projects, notifications, requests } = runPushScenario("payments");
+  assert.equal(outcome.notificationsCreated, 3);
+  assert.equal(secondScan.notificationsCreated, 0);
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every((request) => request.headers.Urgency === "high"));
+  assert.equal(notifications.filter((item) => item.category === "Payments").length, 2);
+  assert.match(notifications.find((item) => item.paymentId === "refund").text, /Keyboard/);
+  assert.ok(notifications.some((item) => item.paymentId === "project-payment-42"));
+  assert.ok(Date.parse(entries[0].dueAt) > Date.now());
+  assert.ok(Date.parse(projects[0].paymentReminder.dueAt) > Date.now());
+  assert.deepEqual(entries[0].history, [{ cents: 2500 }]);
+});
 
 for (const mode of ["scheduled", "test"]) {
   test(`${mode} reminders use high-priority HTTP delivery for sleeping phones`, () => {

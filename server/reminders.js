@@ -1,4 +1,4 @@
-// Deadline reminders: watches the synced to-do store for items whose due time
+// Deadline reminders: watches the synced stores for items whose due time
 // has arrived, records a notification per due item, fires Web Push to every
 // subscribed device (phones via the PWA service worker), and hands fresh
 // notifications to the caller so they can be broadcast over SSE to any open
@@ -7,9 +7,11 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const store = require("./store");
+const { PAYMENTS_KEY, PAYMENT_TYPES, balanceCents, getPaymentSummary } = require("../src/paymentModel");
 const { DATA_DIR } = require("./data-dir");
 
 const TODOS_KEY = "wizard-schedules-todo-items";
+const PROJECTS_KEY = "wizard-schedules";
 const NOTIFICATIONS_FILE = path.join(DATA_DIR, "notifications.json");
 const SENT_FILE = path.join(DATA_DIR, "reminders-sent.json");
 const SUBS_FILE = path.join(DATA_DIR, "push-subscriptions.json");
@@ -219,13 +221,35 @@ async function sendPush(payload) {
 
 const REPEAT_STEPS = new Set(["30min", "daily", "weekly", "monthly"]);
 
-function parseTodos() {
-  const raw = store.getAll()[TODOS_KEY]?.value;
-  let todos = [];
+function readItems(key) {
+  const raw = store.getAll()[key]?.value;
   try {
-    todos = JSON.parse(typeof raw === "string" ? raw : "[]");
-  } catch {}
-  return Array.isArray(todos) ? todos : [];
+    const items = JSON.parse(raw);
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
+  }
+}
+
+function* reminderItems(stores) {
+  for (const todo of stores[TODOS_KEY]) {
+    if (todo && !todo.done && todo.text) {
+      yield { key: TODOS_KEY, item: todo, id: todo.id, text: todo.text };
+    }
+  }
+  for (const entry of stores[PAYMENTS_KEY]) {
+    if (!entry?.dueAt || !Array.isArray(entry.history) || !(balanceCents(entry) > 0)) continue;
+    const type = PAYMENT_TYPES[entry.kind]?.label || "Payment";
+    yield { key: PAYMENTS_KEY, item: entry, id: entry.id, text: `${type} · ${entry.person} — ${entry.text}` };
+  }
+  const rate = Number(store.getAll()["wizard-schedules-usd-egp-rate"]?.value);
+  for (const site of stores[PROJECTS_KEY]) {
+    if (!site?.paymentReminder?.dueAt) continue;
+    const summary = getPaymentSummary(site, rate);
+    if (!summary.effectivePaid && summary.priceValue > 0) {
+      yield { key: PROJECTS_KEY, item: site.paymentReminder, id: `project-payment-${site.id}`, text: `Project payment · ${site.name}` };
+    }
+  }
 }
 
 // Server-side memory of each repeating todo's rule. A device that saves a
@@ -264,25 +288,26 @@ function advanceRepeat(iso, repeat, now) {
   return next;
 }
 
-// Returns { fresh, rescheduled } — rescheduled is true when at least one
-// repeating todo had its dueAt moved forward in the synced store.
 function collectDue() {
   const now = Date.now();
-  const todos = parseTodos();
+  const stores = {
+    [TODOS_KEY]: readItems(TODOS_KEY),
+    [PAYMENTS_KEY]: readItems(PAYMENTS_KEY),
+    [PROJECTS_KEY]: readItems(PROJECTS_KEY),
+  };
   const sent = readJson(SENT_FILE, {});
   const recorded = listNotifications();
   const rules = readRepeatRules();
   let rulesChanged = false;
   const sentNext = {};
   const fresh = [];
-  let todosChanged = false;
+  const changed = new Set();
 
-  for (const todo of todos) {
-    if (!todo || todo.done || !todo.dueAt || !todo.text) continue;
-
-    const todoId = String(todo.id);
-    const hasRepeatField = Object.prototype.hasOwnProperty.call(todo, "repeat");
-    const learned = rememberRepeatRule(todo);
+  for (const { key, item: todo, id, text } of reminderItems(stores)) {
+    if (!todo.dueAt) continue;
+    const todoId = String(id);
+    const hasRepeatField = key !== TODOS_KEY || Object.prototype.hasOwnProperty.call(todo, "repeat");
+    const learned = key === TODOS_KEY && rememberRepeatRule(todo);
     if (learned && rules[learned.todoId] !== learned.repeat) {
       rules[learned.todoId] = learned.repeat;
       rulesChanged = true;
@@ -304,43 +329,43 @@ function collectDue() {
         : null;
     if (repeat) {
       todo.repeat = repeat; // heal the synced store too
-      todosChanged = true;
+      changed.add(key);
     }
     // Re-arm when the due time was edited after a reminder already fired.
     // Repeating exception: a past-due match can also be a STALE CLIENT ECHO
     // (a device saved its old copy over the server's rolled-forward deadline).
     // Re-advance instead of going dormant so repeats self-heal.
-    if (sent[todo.id]?.dueAt === todo.dueAt) {
+    if (sent[todoId]?.dueAt === todo.dueAt) {
       if (REPEAT_STEPS.has(todo.repeat) && dueMs <= now) {
         const healed = advanceRepeat(todo.dueAt, todo.repeat, now);
         if (healed.getTime() > dueMs) {
           todo.dueAt = healed.toISOString();
-          todosChanged = true;
+          changed.add(key);
         }
       } else {
-        sentNext[todo.id] = sent[todo.id];
+        sentNext[todoId] = sent[todoId];
       }
       continue;
     }
     // Hard guard against repeat alerts: if a notification for this exact
     // deadline was already recorded, never fire it again (protects against
     // sent-file hiccups spamming devices every scan).
-    if (recorded.some((n) => n.todoId === todo.id && n.dueAt === todo.dueAt)) {
-      sentNext[todo.id] = { dueAt: todo.dueAt, sentAt: sent[todo.id]?.sentAt || new Date().toISOString() };
+    if (recorded.some((n) => (n.paymentId || n.todoId) === todoId && n.dueAt === todo.dueAt)) {
+      sentNext[todoId] = { dueAt: todo.dueAt, sentAt: sent[todoId]?.sentAt || new Date().toISOString() };
       continue;
     }
     const notification = {
-      id: createOccurrenceId(todo.id, todo.dueAt),
-      todoId: String(todo.id),
-      text: String(todo.text),
-      category: String(todo.category || "General"),
+      id: createOccurrenceId(todoId, todo.dueAt),
+      ...(key === TODOS_KEY ? { todoId } : { paymentId: todoId }),
+      text: String(text),
+      category: key === TODOS_KEY ? String(todo.category || "General") : "Payments",
       dueAt: todo.dueAt,
       sentAt: new Date().toISOString(),
       lateByMs: Math.max(0, now - dueMs),
       late: now - dueMs >= LATE_THRESHOLD_MS,
       read: false,
     };
-    sentNext[todo.id] = { dueAt: todo.dueAt, sentAt: notification.sentAt };
+    sentNext[todoId] = { dueAt: todo.dueAt, sentAt: notification.sentAt };
     addNotification(notification);
     fresh.push(notification);
 
@@ -350,28 +375,28 @@ function collectDue() {
       const next = advanceRepeat(todo.dueAt, todo.repeat, now);
       if (next.getTime() > dueMs) {
         todo.dueAt = next.toISOString();
-        todosChanged = true;
+        changed.add(key);
       }
     }
   }
 
-  if (todosChanged) {
+  let rescheduled = false;
+  for (const key of changed) {
     try {
-      const currentUpdatedAt = Number(store.getAll()[TODOS_KEY]?.updatedAt) || 0;
+      const currentUpdatedAt = Number(store.getAll()[key]?.updatedAt) || 0;
       const results = store.mergeEntries([{
-        key: TODOS_KEY,
-        value: JSON.stringify(todos),
+        key,
+        value: JSON.stringify(stores[key]),
         updatedAt: Math.max(Date.now(), currentUpdatedAt + 1),
       }]);
-      todosChanged = results[TODOS_KEY]?.accepted !== false;
+      if (results[key]?.accepted) rescheduled = true;
     } catch (error) {
-      console.error("[reminders] failed to reschedule repeating todo:", error.message);
-      todosChanged = false;
+      console.error("[reminders] failed to reschedule reminder:", error.message);
     }
   }
   if (rulesChanged) writeJson(REPEAT_RULES_FILE, rules);
   if (JSON.stringify(sent) !== JSON.stringify(sentNext)) writeJson(SENT_FILE, sentNext);
-  return { fresh, rescheduled: todosChanged };
+  return { fresh, rescheduled };
 }
 
 let activeScan = null;
@@ -402,7 +427,7 @@ async function runScan(broadcast) {
   // recycled still resolves instead of being cut off.
   for (const notification of result.fresh) {
     deliveries.push(...await sendPush({
-      title: notification.late ? "WorkflowY — late reminder" : "WorkflowY — task due",
+      title: notification.late ? "WorkflowY — late reminder" : notification.paymentId ? "WorkflowY — payment reminder" : "WorkflowY — task due",
       body: notification.text,
       tag: notification.id,
       notification,

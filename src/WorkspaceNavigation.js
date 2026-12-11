@@ -2,12 +2,18 @@ import { useEffect, useRef } from "react";
 
 const SECTIONS = [
   ["schedule", "Schedule", "schedule"],
+  ["payments", "Payments", "wallet"],
   ["snippets", "Snippets", "code"],
   ["email", "Email Migration", "mail"],
   ["todos", "To-Do", "checklist"],
 ];
 
 const ICON_PATHS = {
+  wallet: "M20 8V6H5a2 2 0 0 1 0-4h12v4M3 4v15a2 2 0 0 0 2 2h15v-5m1-6h-5a3 3 0 0 0 0 6h5zm-5 3h.1",
+  incoming: "M18 6 6 18M6 7v11h11",
+  outgoing: "M6 18 18 6M7 6h11v11",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0",
+  hidden: "M3 3l18 18M9 5.5Q16 3 22 12l-3 4M5 8l-3 4q6 9 14 6",
   schedule: "M7 2v4m10-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 11 2 2 5-5",
   code: "M8 7l-5 5 5 5m8-10 5 5-5 5m-2-13-4 16",
   mail: "M3 5h18v14H3zM3 6l9 7 9-7",
@@ -42,7 +48,7 @@ export function WorkspaceNavigation({ activeTab, onSelect }) {
       <span className="workspace-nav-label">Workspace</span>
       {SECTIONS.map(([tab, label, icon]) => (
         <button key={tab} type="button" className={`tab-button${activeTab === tab ? " tab-button-active" : ""}`} aria-current={activeTab === tab ? "page" : undefined} onClick={() => onSelect(tab)}>
-          <WorkspaceIcon name={icon} /><span>{label}</span>
+          <WorkspaceIcon name={icon} /><span>{tab === "email" ? <>Email<span className="nav-migration"> Migration</span></> : label}</span>
         </button>
       ))}
     </nav>

@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useSyncExternalStore } from "react";
 
 const FEATURE_SEEDS = {
   schedule: 311,
+  payments: 1270,
   snippets: 448,
   email: 585,
   todos: 722,
@@ -48,7 +49,7 @@ function scatterStars(count, seed, aspect) {
 const RAIL_STARS = scatterStars(25, 96, 0.29);
 const WORKSPACE_STARS = scatterStars(60, 460, 1.6);
 const FEATURE_STARS = Object.fromEntries(Object.entries(FEATURE_SEEDS).map(([scene, seed]) => [scene, scatterStars(9, seed, 1.6)]));
-const DRAWER_STARS = Object.fromEntries(["clients", "notifications"].map((scene) => [scene, scatterStars(14, FEATURE_SEEDS[scene] + 283, 0.9)]));
+const DRAWER_STARS = Object.fromEntries(["clients", "notifications", "payments"].map((scene) => [scene, scatterStars(14, FEATURE_SEEDS[scene] + 283, 0.9)]));
 
 export const MintSky = memo(function MintSky({ layer, scene }) {
   const stars = layer === "rail" ? RAIL_STARS : layer === "workspace" ? WORKSPACE_STARS

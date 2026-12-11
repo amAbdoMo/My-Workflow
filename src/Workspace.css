@@ -1486,7 +1486,7 @@
   }
   .workspace-nav {
     grid-row: 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
     padding: 7px max(6px, env(safe-area-inset-right, 0px))
       calc(7px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
@@ -1511,6 +1511,9 @@
   }
   .workspace-nav .tab-button:not(.tab-button-active) {
     background-color: var(--panel-soft);
+  }
+  .workspace-nav .nav-migration {
+    display: none;
   }
   @media (hover: hover) {
     .workspace-nav .tab-button:hover {
@@ -2005,6 +2008,10 @@
 }
 
 @media (max-width: 359px) {
+  .workspace-nav .tab-button {
+    padding-inline: 0;
+    font-size: 0.64rem;
+  }
   .workspace-main .app-scroll {
     padding-inline: 8px;
   }

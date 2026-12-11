@@ -3,6 +3,7 @@
 // newer than our local record are pulled in on load, on focus, and on an interval.
 
 import { apiFetch, getApiBase, getAuthQuery } from "./api";
+import { PAYMENTS_KEY } from "./paymentModel";
 
 const META_KEY = "wizard-sync-meta";
 
@@ -13,6 +14,7 @@ export const SYNCED_KEYS = [
   "wizard-schedules-project-notes",
   "wizard-schedules-project-form-draft",
   "wizard-schedules-todo-items",
+  PAYMENTS_KEY,
   "wizard-schedule-snippets",
   "wizard-schedules-theme",
   "deadline-os-theme",
