@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import App from './App';
 
@@ -17,6 +17,8 @@ afterAll(() => {
 
 beforeEach(() => {
   localStorage.clear();
+  // Keep the dashboard on its saved exchange rate without contacting a live service.
+  jest.spyOn(window, 'fetch').mockResolvedValue({ ok: false });
 });
 
 afterEach(() => {
@@ -24,18 +26,24 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test('renders WorkflowY dashboard heading', () => {
-  render(<App />);
+async function renderWorkspace() {
+  await act(async () => {
+    render(<StrictMode><App /></StrictMode>);
+  });
+}
+
+test('renders WorkflowY dashboard heading', async () => {
+  await renderWorkspace();
   const heading = screen.getByRole('heading', { name: /workflow\s*y/i });
   expect(heading).toBeInTheDocument();
 });
 
-test('dashboard filters narrow the list and workspace search still opens a hidden project', () => {
+test('dashboard filters narrow the list and workspace search still opens a hidden project', async () => {
   localStorage.setItem('wizard-schedules', JSON.stringify([
     { id: 1, name: 'April', start: '01/03/2024', deadline: '01/04/2024', price: '100', paid: false },
     { id: 2, name: 'May', start: '01/03/2024', deadline: '01/05/2024', price: '200', paid: true },
   ]));
-  render(<App />);
+  await renderWorkspace();
   const filter = screen.getByRole('button', { name: /Unpaid 1/ });
   fireEvent.click(filter);
   expect(filter).toHaveAttribute('aria-pressed', 'true');
@@ -49,8 +57,8 @@ test('dashboard filters narrow the list and workspace search still opens a hidde
   expect(filter).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('workspace search supports arrow selection and Escape returns to the opener', () => {
-  render(<App />);
+test('workspace search supports arrow selection and Escape returns to the opener', async () => {
+  await renderWorkspace();
   const opener = screen.getByRole('button', { name: 'Search workspace' });
   opener.focus();
   fireEvent.click(opener);
@@ -61,7 +69,7 @@ test('workspace search supports arrow selection and Escape returns to the opener
   expect(opener).toHaveFocus();
 });
 
-test.each(['Cancel', 'Close', 'Escape', 'Delete project'])('in-app project deletion via %s preserves the correct data', (action) => {
+test.each(['Cancel', 'Close', 'Escape', 'Delete project'])('in-app project deletion via %s preserves the correct data', async (action) => {
   const confirmed = action === 'Delete project';
   const projects = [
     { id: 101, name: 'Alrudhaa', start: '20/03/2026', deadline: '09/04/2026', payments: [{ id: 'payment-1', amount: 500, currency: 'EGP' }] },
@@ -74,7 +82,7 @@ test.each(['Cancel', 'Close', 'Escape', 'Delete project'])('in-app project delet
   localStorage.setItem('wizard-schedules', JSON.stringify(projects));
   localStorage.setItem('wizard-schedules-project-notes', JSON.stringify(notes));
   const nativeConfirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
-  render(<StrictMode><App /></StrictMode>);
+  await renderWorkspace();
 
   const projectCard = screen.getByRole('heading', { name: 'Alrudhaa' }).closest('article');
   const actions = within(projectCard).getByLabelText('More actions for Alrudhaa');
