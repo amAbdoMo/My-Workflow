@@ -2834,6 +2834,7 @@ export default function App() {
           </article>
         ) : (
           filtered.map((site) => {
+            const progressPercent = Math.round(site.progress);
             const expanded = site.id === expandedProjectId;
             const collapsed = mobileSchedule && !expanded;
             const hasPaymentInfo = Boolean(site.price) || site.paid !== undefined;
@@ -2866,7 +2867,7 @@ export default function App() {
                         <div>
                           <h2>{site.name}</h2>
                           <div className="project-identity-row">
-                            {site.clientName ? <div className="project-client"><span className="badge-text">{site.clientName}</span></div> : null}
+                            {site.clientName ? <div className="project-client">{site.clientName}</div> : null}
                             {site.href ? (
                               <a href={site.href} target="_blank" rel="noreferrer" title={site.url}>
                                 {site.url}
@@ -2893,14 +2894,15 @@ export default function App() {
                       <div className="project-progress">
                         <div
                           className="project-progress-dial"
+                          data-tone={progressPercent >= 95 ? "critical" : progressPercent >= 85 ? "warning" : undefined}
                           role="progressbar"
                           aria-label="Schedule progress"
                           aria-valuemin={0}
                           aria-valuemax={100}
-                          aria-valuenow={Math.round(site.progress)}
+                          aria-valuenow={progressPercent}
                           style={{ "--project-progress": `${site.progress}%` }}
                         >
-                          <span aria-hidden="true">{Math.round(site.progress)}%</span>
+                          <span aria-hidden="true">{progressPercent}%</span>
                         </div>
                         <span className="project-progress-caption" aria-hidden="true">Progress</span>
                       </div>

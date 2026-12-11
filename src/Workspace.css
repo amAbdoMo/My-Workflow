@@ -29,6 +29,8 @@
   --selected-fill: #20373e;
   --warning: #f4cd8b;
   --danger: #ffb7a7;
+  --progress-orange: #ffad65;
+  --progress-red: #ff7c80;
   --input: #111d28;
 }
 
@@ -48,6 +50,8 @@
   --accent-ink: #ffffff;
   --warning: #7b4d12;
   --danger: #923d35;
+  --progress-orange: #ad530d;
+  --progress-red: #bf3644;
   --input: #f2f7f7;
   --selected-fill: #deeee8;
 }
@@ -509,6 +513,7 @@
   margin: 0 0 3px;
   color: var(--text);
   font-size: 0.94rem;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .project-card .project-identity-row {
@@ -516,6 +521,7 @@
   flex-flow: row wrap;
   align-items: baseline;
   gap: 2px 6px;
+  line-height: 1.45;
 }
 .project-card .project-identity-row > :is(a, .muted) {
   width: auto;
@@ -539,7 +545,7 @@
   text-decoration-thickness: 2px;
 }
 .project-card .project-client {
-  display: inline-flex;
+  display: block;
   padding: 0;
   min-height: 0;
   border: 0;
@@ -548,6 +554,9 @@
   color: var(--muted);
   font-size: 0.74rem;
   font-weight: 630;
+  line-height: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 .project-card .project-status {
   grid-area: status;
@@ -629,7 +638,13 @@
   aspect-ratio: 1;
   padding: 3px;
   border-radius: 50%;
-  background: conic-gradient(var(--accent) var(--project-progress), var(--line) 0);
+  background: conic-gradient(var(--ring-color, var(--accent)) var(--project-progress), var(--line) 0);
+}
+.project-progress-dial[data-tone="warning"] {
+  --ring-color: var(--progress-orange);
+}
+.project-progress-dial[data-tone="critical"] {
+  --ring-color: var(--progress-red);
 }
 .project-card .project-progress-dial > span {
   display: grid;
@@ -1722,13 +1737,6 @@
     max-width: 100%;
     height: auto;
     text-align: start;
-  }
-  .project-card .project-client .badge-text {
-    overflow: visible;
-    overflow-wrap: anywhere;
-    transform: none;
-    white-space: normal;
-    line-height: 1.35;
   }
   .project-card .project-status {
     justify-self: end;
