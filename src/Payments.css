@@ -10,7 +10,7 @@
   align-items: center;
   gap: 7px;
 }
-.ledger-actions .icon-action, .ledger-open, .ledger-history .icon-action {
+.ledger-actions .icon-action, .ledger-row-actions .icon-action, .ledger-history .icon-action {
   flex: none;
   width: var(--control-height);
   min-height: var(--control-height);
@@ -78,30 +78,32 @@
 }
 .ledger-filters {
   display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(105px, 16%) minmax(105px, 16%) minmax(104px, 14%);
+  grid-template-columns: minmax(100px, 1fr) minmax(138px, 16%) minmax(155px, 16%) minmax(164px, 14%);
   gap: 8px;
   padding: 10px 12px;
 }
-.ledger-filters .search-input, .ledger-filters select {
+.ledger-filters .search-input {
   max-width: none;
   min-width: 0;
   width: 100%;
 }
-.ledger-filters select {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--input);
-  color: var(--text);
-  font-size: 0.82rem;
-  font-weight: 620;
-  text-overflow: ellipsis;
-  padding-inline: 9px;
-  min-height: var(--control-height);
-  cursor: pointer;
+.ledger-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.ledger-row-actions .ledger-remove:is(:hover, :focus-visible) {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.ledger-row-actions .ledger-restore {
+  color: var(--accent-strong);
 }
 .ledger-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.82fr) var(--control-height);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.82fr) calc(2 * var(--control-height) + 6px);
   align-items: center;
   padding: 9px 12px;
   gap: 12px;
@@ -201,14 +203,14 @@
 .ledger-form label, .ledger-form-pair > * {
   min-width: 0;
 }
-.ledger-form :is(input, select, textarea) {
+.ledger-form :is(input, textarea) {
   min-width: 0;
   max-width: 100%;
   font: inherit;
   font-size: 0.85rem;
   font-weight: 500;
 }
-.ledger-form :is(input, select) {
+.ledger-form input {
   padding-inline: 9px;
 }
 .ledger-form textarea {
@@ -307,13 +309,13 @@
     display: none;
   }
   .ledger-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) var(--control-height);
-    grid-template-areas: "title balance action" "type reminder reminder";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) max-content;
+    grid-template-areas: "title balance action" "type reminder action";
     gap: 3px 6px;
   }
   .ledger-title { grid-area: title; }
   .ledger-balance { grid-area: balance; }
-  .ledger-open { grid-area: action; }
+  .ledger-row-actions { grid-area: action; }
   .ledger-type { grid-area: type; }
   .ledger-row .ledger-reminder { grid-area: reminder; justify-self: end; }
   .ledger-no-reminder { display: none; }
@@ -328,12 +330,9 @@
   .ledger-total, .ledger-filters, .ledger-row {
     padding: 9px;
   }
-  .ledger-total-head, .ledger-filters select {
+  .ledger-total-head {
     font-size: 0.72rem;
     letter-spacing: 0;
-  }
-  .ledger-filters select {
-    padding-inline: 3px;
   }
   .ledger-amounts {
     font-size: clamp(1rem, 4.3vw, 1.35rem);
@@ -351,6 +350,29 @@
   .ledger-drawer .ledger-form input {
     padding-inline: 6px;
   }
+}
+@media (max-width: 540px) {
+  .ledger-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ledger-filters .search-input {
+    grid-column: auto;
+    padding-inline: 12px 6px;
+  }
+  .ledger-filters .search-input::placeholder,
+  .ledger-filters .workspace-select .client-select-button {
+    font-size: 0.76rem;
+  }
+  .ledger-filters .client-select-button span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ledger-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(calc(2 * var(--control-height) + 6px), 32%);
+    grid-template-areas: "title title balance" "type reminder action";
+    gap: 6px;
+  }
+  .ledger-row .ledger-reminder { justify-self: start; }
 }
 @media (max-width: 359px) {
   .ledger .workspace-heading p {

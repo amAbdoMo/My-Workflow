@@ -2,6 +2,7 @@ import type { MailBackup, TransferEvent, TransferSummary } from "../platform/sha
 import { memo, useState } from "react";
 import { isElectron } from "./api";
 import { WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
+import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
 
 const EMPTY_IMAP_SHARED = { host: "", port: "993", secure: true, rejectUnauthorized: true };
@@ -324,9 +325,11 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
       {backups.length > 0 && (
         <div className="bento-card" role="group" aria-label="Choose server backup">
           <label>Server backup
-            <select value={backupId} onChange={event => setBackupId(event.target.value)}>
-              {backups.map(item => <option key={item.id} value={item.id}>{new Date(item.createdAt).toLocaleString()} ({item.total} messages)</option>)}
-            </select>
+            <WorkspaceSelect label="Server backup" value={backupId} onChange={setBackupId}
+              options={backups.map(item => ({
+                value: item.id,
+                label: new Date(item.createdAt).toLocaleString() + " (" + item.total + " messages)",
+              }))} />
           </label>
           <button type="button" className="primary-action" disabled={imapMigrating} onClick={handleImportBackup}>Restore backup</button>
           <button type="button" className="secondary-action" onClick={() => setBackups([])}>Cancel</button>

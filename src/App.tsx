@@ -17,7 +17,7 @@ import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, maskMoney, convertMoney, normalizePayments, getPaymentSummary,
 } from "../platform/shared/paymentModel";
-import ProjectDeleteDialog from "./ProjectDeleteDialog";
+import RemovalDialog from "./RemovalDialog";
 import SnippetList from "./SnippetList";
 
 function section<P extends object>(load: () => Promise<{ default: React.ComponentType<P> }>) {
@@ -2511,6 +2511,9 @@ export default function App() {
           openProject={setNotesProjectId}
           openReminder={openPaymentReminder}
           formatDueLabel={formatDueLabel}
+          setProjectRemoved={(id, removed) => commitSites(current => current.map(site =>
+            site.id === id ? { ...site, removedFromPayments: removed, paymentReminder: removed ? null : site.paymentReminder } : site
+          ))}
           setProjectReminder={(id, reminder) => commitSites((current) => current.map((site) =>
             site.id === id ? { ...site, paymentReminder: reminder.dueAt ? reminder : null } : site
           ))}
@@ -3875,11 +3878,16 @@ export default function App() {
         </div>
       )}
       {projectToDelete && (
-        <ProjectDeleteDialog
-          project={projectToDelete}
+        <RemovalDialog
+          title="Delete project?"
+          context="Project deletion"
+          action="Delete project"
           onCancel={() => setProjectToDelete(null)}
           onConfirm={confirmDeleteProject}
-        />
+        >
+          <p>Delete <strong className="delete-project-name">{projectToDelete.name}</strong> and its notes and payment records?</p>
+          <p className="muted">This cannot be undone.</p>
+        </RemovalDialog>
       )}
     </main>
   );

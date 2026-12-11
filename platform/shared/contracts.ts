@@ -21,6 +21,7 @@ export interface Project extends ProjectFields {
   id: Id;
   notes?: Note[];
   paymentReminder?: Reminder | null;
+  removedFromPayments?: boolean;
   deadlineDays?: string;
 }
 export interface ProjectForm extends ProjectFields {

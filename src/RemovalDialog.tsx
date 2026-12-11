@@ -1,6 +1,15 @@
 import { useLayoutEffect, useRef } from "react";
 
-export default function ProjectDeleteDialog({ project, onCancel, onConfirm }: { project: { name: string }; onCancel(): void; onConfirm(): void }) {
+interface RemovalProps {
+  title: string;
+  context: string;
+  action: string;
+  children: React.ReactNode;
+  onCancel(): void;
+  onConfirm(): void;
+}
+
+export default function RemovalDialog({ title, context, action, children, onCancel, onConfirm }: RemovalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -20,8 +29,8 @@ export default function ProjectDeleteDialog({ project, onCancel, onConfirm }: { 
     <dialog
       ref={dialogRef}
       className="modal unsaved-modal project-delete-modal"
-      aria-labelledby="delete-project-title"
-      aria-describedby="delete-project-description"
+      aria-labelledby="removal-title"
+      aria-describedby="removal-description"
       onCancel={(event) => {
         event.preventDefault();
         dismiss(onCancel);
@@ -29,23 +38,22 @@ export default function ProjectDeleteDialog({ project, onCancel, onConfirm }: { 
     >
       <div className="modal-header">
         <div>
-          <p className="card-kicker">Project deletion</p>
-          <h2 id="delete-project-title">Delete project?</h2>
+          <p className="card-kicker">{context}</p>
+          <h2 id="removal-title">{title}</h2>
         </div>
-        <button className="icon-action" type="button" aria-label="Cancel project deletion" onClick={() => dismiss(onCancel)}>
+        <button className="icon-action" type="button" aria-label={"Cancel " + context.toLowerCase()} onClick={() => dismiss(onCancel)}>
           X
         </button>
       </div>
       <div className="unsaved-modal-body">
         <div className="unsaved-icon" aria-hidden="true">!</div>
-        <div className="unsaved-copy" id="delete-project-description">
-          <p>Delete <strong className="delete-project-name">{project.name}</strong> and its notes and payment records?</p>
-          <p className="muted">This cannot be undone.</p>
+        <div className="unsaved-copy" id="removal-description">
+          {children}
         </div>
       </div>
       <div className="modal-actions">
         <button ref={cancelButtonRef} type="button" onClick={() => dismiss(onCancel)}>Cancel</button>
-        <button className="delete-project-confirm" type="button" onClick={() => dismiss(onConfirm)}>Delete project</button>
+        <button className="delete-project-confirm" type="button" onClick={() => dismiss(onConfirm)}>{action}</button>
       </div>
     </dialog>
   );

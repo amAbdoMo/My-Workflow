@@ -115,7 +115,7 @@
   transform: translateY(1px);
   box-shadow: inset 0 2px 4px #15263422;
 }
-.app :is(.secondary-action, .icon-action, .search-input, .client-select-button, .ledger-filters select),
+.app :is(.secondary-action, .icon-action, .search-input, .client-select-button),
 .app .modal :is(input, select, textarea):not([type="checkbox"]) {
   border-radius: 9px;
 }

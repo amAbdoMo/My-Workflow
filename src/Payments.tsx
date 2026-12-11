@@ -3,7 +3,7 @@ import type { ProjectSummary, Id, LedgerEntry, Client, Reminder } from "../platf
 type Money = (cents: number, currency: string) => string;
 type ReminderTarget = Partial<Reminder> & { text: string };
 type ChangeReminder = (reminder: Reminder) => void;
-type LedgerRow = (LedgerEntry & { remaining: number }) | (ReturnType<typeof projectRow> & { history?: never; notes?: never });
+type LedgerRow = (LedgerEntry & { remaining: number; original: LedgerEntry }) | (ReturnType<typeof projectRow> & { history?: never; notes?: never });
 interface ReminderProps {
   openReminder(entry: ReminderTarget, change: ChangeReminder): void;
   formatDueLabel(date: string): string;
@@ -19,15 +19,18 @@ interface PaymentProps extends ReminderProps {
   moneyVisible: boolean;
   toggleMoney(): void;
   openProject(id: Id): void;
+  setProjectRemoved(id: Id, removed: boolean): void;
   setProjectReminder(id: Id, reminder: Reminder): void;
   selected: LedgerEntry | null;
   setSelected(entry: LedgerEntry | null): void;
 }
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
+import RemovalDialog from "./RemovalDialog";
+import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
-import { balanceCents, formatMoney, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
+import { CURRENCIES, balanceCents, formatMoney, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
 import { entryTypes, loadEntries, readEntries } from "./paymentEntries";
 
 const noReminder = { dueAt: "", repeat: "" };
@@ -49,6 +52,7 @@ function projectRow(site: ProjectSummary) {
   return {
     id: `project-payment-${site.id}`,
     projectId: site.id,
+    removed: Boolean(site.removedFromPayments),
     kind: "project" as const,
     person: site.clientName,
     text: site.name,
@@ -130,14 +134,15 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
   return (
     <form className="ledger-form" onSubmit={submit}>
       <label>Type
-        <select value={draft.kind} onChange={(event) => change({ kind: event.target.value as LedgerEntry["kind"] })}>
-          {entryTypes.map(([key, type]) => <option key={key} value={key}>{type.label} · {type.incoming ? "To receive" : "To pay"}</option>)}
-        </select>
+        <WorkspaceSelect label="Type" value={draft.kind} onChange={kind => change({ kind: kind as LedgerEntry["kind"] })}
+          options={entryTypes.map(([value, type]) => ({
+            value, label: type.label + " \u00b7 " + (type.incoming ? "To receive" : "To pay"),
+          }))} />
       </label>
       <label>Person or business
-        <input dir="auto" list="ledger-people" required value={draft.person} onChange={(event) => change({ person: event.target.value })} />
+        <WorkspaceSelect editable label="Person or business" value={draft.person}
+          onChange={person => change({ person })} options={people.map(name => ({ value: name, label: name }))} />
       </label>
-      <datalist id="ledger-people">{people.map((name) => <option key={name} value={name} />)}</datalist>
       <label>Description
         <input dir="auto" required value={draft.text} onChange={(event) => change({ text: event.target.value })} />
       </label>
@@ -146,9 +151,8 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
           <input inputMode="decimal" placeholder="0.00" required value={draft.amount} onChange={(event) => change({ amount: event.target.value })} />
         </label>
         <label>Currency
-          <select value={draft.currency} disabled={applied > 0} onChange={(event) => change({ currency: event.target.value })}>
-            <option>EGP</option><option>USD</option>
-          </select>
+          <WorkspaceSelect label="Currency" value={draft.currency} disabled={applied > 0}
+            onChange={currency => change({ currency })} options={Object.values(CURRENCIES).map(({ code, label }) => ({ value: code, label }))} />
         </label>
       </div>
       <label>Notes (optional)
@@ -227,10 +231,10 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
               <form className="ledger-form ledger-record" onSubmit={record}>
                 <div className="ledger-form-pair">
                   <label>Record
-                    <select value={kind} onChange={(event) => setKind(event.target.value)}>
-                      <option value="payment">{incoming ? "Received" : "Paid"}</option>
-                      <option value="discount">Discount</option>
-                    </select>
+                    <WorkspaceSelect label="Record" value={kind} onChange={setKind} options={[
+                      { value: "payment", label: incoming ? "Received" : "Paid" },
+                      { value: "discount", label: "Discount" },
+                    ]} />
                   </label>
                   <label>Date<input type="date" value={date} max={localDate()} required onChange={(event) => setDate(event.target.value)} /></label>
                 </div>
@@ -269,8 +273,10 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
   );
 }
 
-export default function Payments({ projects, clients, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectReminder, selected, setSelected }: PaymentProps) {
+export default function Payments({ projects, clients, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectRemoved, setProjectReminder, selected, setSelected }: PaymentProps) {
   const [entries, setEntries] = useState(loadEntries);
+  const [removing, setRemoving] = useState<ReturnType<typeof projectRow> | LedgerEntry | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
@@ -293,7 +299,7 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
   if (!entries) return <p role="alert">Couldn’t read your payment entries. Reload to try again.</p>;
 
   const rows: LedgerRow[] = [
-    ...entries.map((entry) => ({ ...entry, remaining: balanceCents(entry) })),
+    ...entries.map((entry) => ({ ...entry, original: entry, remaining: balanceCents(entry) })),
     ...projects.filter((site) => site.priceValue > 0).map(projectRow),
   ];
   const people = Array.from(new Set(rows.map((row) => row.person).filter(Boolean))).sort();
@@ -301,6 +307,7 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
   const contact = people.includes(person) ? person : "";
   const query = search.trim().toLowerCase();
   const filtered = rows.filter((row) => {
+    if ((status === "removed") !== (row.kind === "project" && row.removed)) return false;
     if (contact && row.person !== contact) return false;
     if (type && row.kind !== type) return false;
     if (status === "open" && !row.remaining) return false;
@@ -367,8 +374,18 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
 
   function changeReminder(row: LedgerRow, reminder: Reminder) {
     if (row.kind === "project") return setProjectReminder(row.projectId, reminder);
-    const entry = entries?.find((item) => item.id === row.id);
-    if (entry) save(entry, { ...entry, ...reminder });
+    save(row.original, { ...row.original, ...reminder });
+  }
+
+  function confirmRemoval() {
+    if (!removing) return;
+    if (removing.kind === "project") {
+      setProjectRemoved(removing.projectId, true);
+    } else {
+      save(removing, null);
+    }
+    setRemoving(null);
+    searchInput.current?.focus({ preventScroll: true });
   }
 
   const drawerTitle = editing ? selected?.id ? "Edit entry" : "Add entry" : selected?.text;
@@ -389,21 +406,22 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
       </div>
       <div className="ledger-list">
         <div className="ledger-filters">
-          <input type="search" className="search-input" aria-label="Search payments" placeholder="Search payments" value={search} onChange={(event) => setSearch(event.target.value)} />
-          <select aria-label="Filter by person" value={contact} onChange={(event) => setPerson(event.target.value)}>
-            <option value="">All people</option>
-            {people.map((name) => <option key={name}>{name}</option>)}
-          </select>
-          <select aria-label="Filter by type" value={type} onChange={(event) => setType(event.target.value)}>
-            <option value="">All types</option>
-            {Object.entries(PAYMENT_TYPES).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
-          </select>
-          <select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">All statuses</option>
-            <option value="open">Open</option>
-            <option value="settled">Settled</option>
-            <option value="reminders">Reminders</option>
-          </select>
+          <input ref={searchInput} type="search" className="search-input" aria-label="Search payments" placeholder="Search payments" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <WorkspaceSelect label="Filter by person" value={contact} onChange={setPerson} options={[
+            { value: "", label: "All people" },
+            ...people.map(name => ({ value: name, label: name })),
+          ]} />
+          <WorkspaceSelect label="Filter by type" value={type} onChange={setType} options={[
+            { value: "", label: "All types" },
+            ...Object.entries(PAYMENT_TYPES).map(([value, item]) => ({ value, label: item.label })),
+          ]} />
+          <WorkspaceSelect label="Filter by status" value={status} onChange={setStatus} options={[
+            { value: "", label: "All statuses" },
+            { value: "open", label: "Open" },
+            { value: "settled", label: "Settled" },
+            { value: "reminders", label: "Reminders" },
+            { value: "removed", label: "Removed projects" },
+          ]} />
         </div>
         {!selected && error && <p role="alert" className="ledger-error">{error}</p>}
         {filtered.length ? (
@@ -413,7 +431,9 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
             </div>
             {filtered.map((row) => {
               const category = PAYMENT_TYPES[row.kind];
-              const open = () => row.kind === "project" ? openProject(row.projectId) : setSelected(entries.find((entry) => entry.id === row.id) ?? null);
+              const entry = row.kind === "project" ? row : row.original;
+              const open = () => entry.kind === "project" ? openProject(entry.projectId) : setSelected(entry);
+              const removeLabel = entry.kind === "project" ? "Remove " + entry.text + " from Payments" : "Delete " + entry.text;
               return (
                 <article className={`ledger-columns ledger-row${category.incoming ? "" : " ledger-out"}`} key={row.id}>
                   <button type="button" className="ledger-title" onClick={open}>
@@ -424,16 +444,35 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
                     <WorkspaceIcon name={category.incoming ? "incoming" : "outgoing"} />
                     {category.label}
                   </span>
-                  {row.remaining ? (
+                  {row.kind === "project" && row.removed ? (
+                    <span className="ledger-no-reminder">Removed</span>
+                  ) : row.remaining ? (
                     <ReminderButton entry={row} onChange={(reminder) => changeReminder(row, reminder)} {...reminderProps} />
                   ) : <span className="ledger-no-reminder">—</span>}
                   <div className="ledger-balance">
                     <strong>{money(row.remaining || row.cents, row.currency)}</strong>
                     <small>{!row.remaining ? "Settled" : row.remaining < row.cents ? "Partial" : category.incoming ? "To receive" : "To pay"}</small>
                   </div>
-                  <button className="icon-action ledger-open" type="button" aria-label={`Manage ${row.text}`} onClick={open}>
-                    <WorkspaceIcon name="chevron" />
-                  </button>
+                  <div className="ledger-row-actions">
+                    {entry.kind === "project" && entry.removed ? (
+                      <button type="button" className="icon-action ledger-restore" title="Restore to Payments"
+                        aria-label={"Restore " + entry.text + " to Payments"} onClick={() => {
+                          setProjectRemoved(entry.projectId, false);
+                          setStatus("");
+                          searchInput.current?.focus({ preventScroll: true });
+                        }}>
+                        <WorkspaceIcon name="restore" />
+                      </button>
+                    ) : (
+                      <button type="button" className="icon-action ledger-remove" title={removeLabel}
+                        aria-label={removeLabel} onClick={() => setRemoving(entry)}>
+                        <WorkspaceIcon name="trash" />
+                      </button>
+                    )}
+                    <button className="icon-action ledger-open" type="button" aria-label={"Manage " + row.text} onClick={open}>
+                      <WorkspaceIcon name="chevron" />
+                    </button>
+                  </div>
                 </article>
               );
             })}
@@ -449,6 +488,26 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
         )}
       </div>
 
+      {removing && (
+        <RemovalDialog
+          title={removing.kind === "project" ? "Remove from Payments?" : "Delete entry?"}
+          context={removing.kind === "project" ? "Project balance" : "Payment entry"}
+          action={removing.kind === "project" ? "Remove from Payments" : "Delete entry"}
+          onConfirm={confirmRemoval}
+          onCancel={() => setRemoving(null)}
+        >
+          <p><strong className="delete-project-name" dir="auto">{removing.text}</strong>{removing.person && " (" + removing.person + ")"}</p>
+          {removing.kind === "project" ? (
+            <p className="muted">
+              The project and its payment history will stay in Projects.
+              {removing.dueAt && " This will also clear its payment reminder."}
+              {" "}You can restore the balance from the Removed projects filter.
+            </p>
+          ) : (
+            <p className="muted">This permanently deletes the entry, its history and any reminder.</p>
+          )}
+        </RemovalDialog>
+      )}
       {selected && createPortal(
         <div className="modal-backdrop workspace-drawer mint-drawer ledger-drawer" onClick={close}>
           <WorkspaceDialog className="modal" aria-label={drawerTitle} onDismiss={close} onClick={(event) => event.stopPropagation()}>

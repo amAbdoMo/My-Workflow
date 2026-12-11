@@ -120,3 +120,45 @@ test.each(['Cancel', 'Close', 'Escape', 'Delete project'])('in-app project delet
     expect(screen.getByRole('heading', { name: 'Alrudhaa' })).toBeInTheDocument();
   }
 });
+
+test('Payments cancels or deletes a manual entry and preserves linked projects for restore', async () => {
+  const project = {
+    id: 42, name: 'Sample project', price: '150', currency: 'USD', start: '01/01/2026', deadline: '01/01/2027',
+    payments: [{ id: 'deposit', amount: 25, currency: 'USD' }],
+    paymentReminder: { dueAt: '2035-01-01T07:00:00.000Z', repeat: '' },
+  };
+  localStorage.setItem('wizard-schedules', JSON.stringify([project]));
+  localStorage.setItem('wizard-schedules-payments', JSON.stringify([{
+    id: 'lent-1', kind: 'lent', text: 'Train fare', person: 'Ada', currency: 'USD', cents: 2000,
+    notes: '', history: [], dueAt: '', repeat: '',
+  }]));
+  localStorage.setItem('wizard-schedules-active-tab', 'payments');
+  await renderWorkspace();
+  const remove = await screen.findByRole('button', { name: 'Delete Train fare' });
+  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(remove).toBeInTheDocument();
+  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete entry' }));
+  expect(localStorage.getItem('wizard-schedules-payments')).toEqual('[]');
+  expect(remove).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Sample project from Payments' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('clear its payment reminder');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove from Payments' }));
+  expect(screen.queryByText('Sample project')).not.toBeInTheDocument();
+  const savedProject = () => JSON.parse(localStorage.getItem('wizard-schedules')!)[0];
+  expect(savedProject()).toMatchObject({ ...project, paymentReminder: null, removedFromPayments: true });
+
+  const status = screen.getByRole('combobox', { name: 'Filter by status' });
+  fireEvent.click(status);
+  fireEvent.keyDown(status, { key: 'Escape' });
+  expect(status).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.keyDown(status, { key: 'ArrowDown' });
+  fireEvent.keyDown(status, { key: 'End' });
+  fireEvent.keyDown(status, { key: 'Enter' });
+  expect(status).toHaveTextContent('Removed projects');
+  fireEvent.click(screen.getByRole('button', { name: 'Restore Sample project to Payments' }));
+  expect(savedProject()).toMatchObject({ payments: project.payments, removedFromPayments: false });
+  expect(screen.getByRole('button', { name: 'Manage Sample project' })).toBeInTheDocument();
+});
