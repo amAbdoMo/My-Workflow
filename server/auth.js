@@ -20,7 +20,12 @@ function ensureDataDir() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
+let secretCache;
 function getSecret() {
+  return secretCache ??= loadSecret();
+}
+
+function loadSecret() {
   try {
     const existing = fs.readFileSync(SECRET_FILE);
     if (existing.length >= 32) return existing;

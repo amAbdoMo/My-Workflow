@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ElectronDist = Join-Path $ProjectRoot "node_modules\electron\dist"
+$ElectronDist = Join-Path $ProjectRoot "src\node_modules\electron\dist"
 $OutputRoot = Join-Path $ProjectRoot "dist"
 $PortableDir = Join-Path $OutputRoot "WorkflowY"
 $LegacyPortableDir = Join-Path $OutputRoot "Wizard Schedules"
@@ -10,10 +10,10 @@ $AppDir = Join-Path $ResourcesDir "app"
 $PackagedBuildDir = Join-Path $AppDir "app-build"
 $ExePath = Join-Path $PortableDir "WorkflowY.exe"
 $IconPath = Join-Path $ProjectRoot "public\wizard-schedules-transparent.ico"
-$RceditPath = Join-Path $ProjectRoot "node_modules\rcedit\bin\rcedit-x64.exe"
+$RceditPath = Join-Path $ProjectRoot "src\node_modules\rcedit\bin\rcedit-x64.exe"
 
 if (-not (Test-Path -LiteralPath (Join-Path $ElectronDist "electron.exe"))) {
-  throw "Electron runtime was not found. Run npm install first."
+  throw "Electron runtime was not found. Run npm run setup:client first."
 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $ProjectRoot "app-build\index.html"))) {

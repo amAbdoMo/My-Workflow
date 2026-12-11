@@ -12,8 +12,6 @@ const { getReminderCronToken } = require("./reminder-cron-token");
 const PORT = Number(process.env.PORT || 3000);
 const APP_NAME_HEADER = "WorkflowY API";
 
-const snapshot = require("./workspace-backup").snapshotLegacyStore(store.DATA_DIR);
-const sqliteReady = require("node:module").isBuiltin("node:sqlite");
 const app = express();
 app.disable("x-powered-by");
 // Snippet libraries and full-store imports can be large.
@@ -56,8 +54,15 @@ function clientIp(req) {
 
 // ---------- auth ----------
 
+app.get("/api/bootstrap", (req, res) => {
+  res.setHeader("X-Workflow-Release", "sqlite-v1");
+  if (!auth.verifyRequest(req)) {
+    return res.json({ authenticated: false, needsSetup: !auth.credentialsExist() });
+  }
+  if (auth.requireAuth(req, res)) res.json({ authenticated: true, ...store.changesSince(req.query.since) });
+});
+
 app.get("/api/session", (req, res) => {
-  res.setHeader("X-Workflow-Release", `backup-${snapshot ? "verified" : "empty"}-${sqliteReady ? "native" : "portable"}`);
   res.json({ authenticated: auth.verifyRequest(req), needsSetup: !auth.credentialsExist() });
 });
 
@@ -97,18 +102,24 @@ app.post("/api/logout", (req, res) => {
 
 app.get("/api/data", (req, res) => {
   if (!auth.requireAuth(req, res)) return;
-  res.json(store.getAll());
+  res.json(typeof req.query.since === "string" ? store.changesSince(req.query.since) : store.getAll());
 });
 
 app.put("/api/data", (req, res) => {
   if (!auth.requireAuth(req, res)) return;
   const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
   if (!entries.length) return res.status(400).json({ error: "entries[] required" });
+  const before = store.cursor();
   const results = store.mergeEntries(entries);
-  // Nudge every other connected device to pull immediately (SSE).
-  const accepted = Object.values(results).some((r) => r && r.accepted !== false);
-  if (accepted) broadcastDataChanged();
-  res.json({ results });
+  const cursor = store.cursor();
+  const clientId = typeof req.body?.clientId === "string" ? req.body.clientId.slice(0, 64) : "";
+  if (cursor !== before) broadcastEvent("data-changed", { clientId, cursor });
+  if (clientId) {
+    for (const result of Object.values(results)) {
+      if (result.accepted) delete result.value;
+    }
+  }
+  res.json({ results, before, cursor });
 });
 
 // ---------- live updates (SSE) ----------
@@ -142,7 +153,7 @@ app.get("/api/events", (req, res) => {
     Connection: "keep-alive",
     "X-Accel-Buffering": "no",
   });
-  res.write(": connected\n\n");
+  res.write("event: revision\ndata: " + JSON.stringify({ cursor: store.cursor() }) + "\n\n");
   sseClients.add(res);
 
   // Comment ping keeps proxies from idling the connection out.
@@ -238,7 +249,7 @@ app.post("/api/internal/reminders/scan", async (req, res) => {
   }
 });
 
-reminders.startScheduler(broadcastEvent);
+
 
 app.get("/api/data/export", (req, res) => {
   if (!auth.requireAuth(req, res)) return;
@@ -253,6 +264,7 @@ app.post("/api/data/import", (req, res) => {
   try {
     const mode = req.body?.mode === "replace" ? "replace" : "merge";
     const imported = store.importStore(req.body?.keys || req.body, mode);
+    broadcastDataChanged();
     res.json({ ok: true, mode, keyCount: Object.keys(imported).length });
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -270,17 +282,36 @@ app.post("/api/imap/test", async (req, res) => {
   }
 });
 
-app.post("/api/imap/start", async (req, res) => {
+// Keep job receipts briefly so a proxy timeout or missed progress event cannot
+// turn a completed transfer into a second submission. Never retain the request.
+const jobs = new Map();
+for (const [route, run] of Object.entries({
+  start: imap.runMigration, export: imap.exportBackup, import: imap.importBackup,
+})) {
+  app.post("/api/imap/" + route, async (req, res) => {
+    if (!auth.requireAuth(req, res)) return;
+    if (req.query.async !== "1") {
+      try {
+        return res.json(await run(req.body));
+      } catch (error) {
+        return res.status(400).json({ error: error.message });
+      }
+    }
+    const jobId = crypto.randomUUID();
+    jobs.set(jobId, { running: true });
+    run(req.body).then(
+      result => jobs.set(jobId, { result }),
+      error => jobs.set(jobId, { error: error.message }),
+    ).finally(() => setTimeout(() => jobs.delete(jobId), 15 * 60000).unref());
+    res.status(202).json({ jobId });
+  });
+}
+
+app.get("/api/imap/jobs/:id", (req, res) => {
   if (!auth.requireAuth(req, res)) return;
-  try {
-    // Long-running; progress flows over /api/imap/progress (SSE).
-    imap.runMigration(req.body).then(
-      (result) => res.json(result),
-      (error) => res.status(400).json({ error: error.message }),
-    );
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
+  const job = jobs.get(req.params.id);
+  if (!job) return res.status(404).json({ error: "Transfer status expired. Check your mailbox before retrying." });
+  res.json(job);
 });
 
 app.post("/api/imap/pause", (req, res) => {
@@ -301,33 +332,9 @@ app.post("/api/imap/cancel", (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/imap/export", async (req, res) => {
-  if (!auth.requireAuth(req, res)) return;
-  try {
-    imap.exportBackup(req.body).then(
-      (result) => res.json(result),
-      (error) => res.status(400).json({ error: error.message }),
-    );
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-});
-
 app.get("/api/imap/backups", (req, res) => {
   if (!auth.requireAuth(req, res)) return;
   res.json(imap.listBackups());
-});
-
-app.post("/api/imap/import", async (req, res) => {
-  if (!auth.requireAuth(req, res)) return;
-  try {
-    imap.importBackup(req.body).then(
-      (result) => res.json(result),
-      (error) => res.status(400).json({ error: error.message }),
-    );
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
 });
 
 app.get("/api/imap/progress", (req, res) => {
@@ -336,6 +343,7 @@ app.get("/api/imap/progress", (req, res) => {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store",
     Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
   });
   res.write(": connected\n\n");
 
@@ -360,14 +368,20 @@ app.get("/api/imap/progress", (req, res) => {
 // ---------- static app + SPA fallback ----------
 
 const staticDir = process.env.WIZARD_STATIC_DIR
-  // Web build first (react-scripts outputs to build/); app-build is the Electron portable copy.
+  // Prefer the published web build over the portable copy.
   || ["build", "app-build"].map((dir) => path.join(__dirname, "..", dir)).find((dir) => fs.existsSync(path.join(dir, "index.html")))
   || path.join(__dirname, "..", "build");
 
-app.use(express.static(staticDir, { maxAge: "1h", index: "index.html" }));
+app.use(express.static(staticDir, {
+  setHeaders(res, file) {
+    const hashed = path.relative(staticDir, file).startsWith("assets" + path.sep);
+    res.setHeader("Cache-Control", hashed ? "public, max-age=31536000, immutable" : "no-cache");
+  },
+}));
 
 app.get("*", (req, res, next) => {
-  if (req.path.startsWith("/api/")) return next();
+  if (req.path.startsWith("/api/") || req.path.startsWith("/assets/")) return next();
+  res.setHeader("Cache-Control", "no-cache");
   res.sendFile(path.join(staticDir, "index.html"));
 });
 
@@ -382,7 +396,13 @@ app.use((error, req, res, next) => {
   res.status(error?.type === "entity.too.large" ? 413 : 500).json({ error: "Server error" });
 });
 
-app.listen(PORT, () => {
-  console.log(`${APP_NAME_HEADER} listening on port ${PORT}`);
-  console.log(`Serving static build from ${staticDir}`);
-});
+function start() {
+  reminders.startScheduler(broadcastEvent);
+  return app.listen(PORT, () => {
+    console.log(`${APP_NAME_HEADER} listening on port ${PORT}`);
+    console.log(`Serving static build from ${staticDir}`);
+  });
+}
+
+module.exports = { app, start };
+if (process.env.WIZARD_TEST_APP !== "1") start();

@@ -2,9 +2,49 @@
   "version": 1,
   "files": [
     {
-      "name": "asset-manifest.json",
-      "size": 676,
-      "hash": "9b29cac139e82f7a9e66947ff69e78135ef1a86cbe05d26d60577471eab6c645"
+      "name": "assets/chunk-06539beb.js",
+      "size": 2209,
+      "hash": "573f9aa92d1bd591cd9e2f32409842bccf550cd6239d24d573b23ef225b24d3e"
+    },
+    {
+      "name": "assets/chunk-11d034b5.js",
+      "size": 133214,
+      "hash": "e56e0fded4be70fa9f9f1d5fc9f1b78b46eae18746627edaeef66ef152b406ac"
+    },
+    {
+      "name": "assets/chunk-42607dbf.js",
+      "size": 22250,
+      "hash": "575762101b51194f086095e780ce2133ca6873d54a151acd8bd547eb1ca718ce"
+    },
+    {
+      "name": "assets/chunk-78112d07.js",
+      "size": 14873,
+      "hash": "62c47e11e805d025e94782b883b209331d556db116a333f59c2143a0ed18acbe"
+    },
+    {
+      "name": "assets/chunk-e3421d1d.js",
+      "size": 1998,
+      "hash": "0a986ba00f0f39505127b81e96ca6bb5453aee647f993787a7260ed8523421df"
+    },
+    {
+      "name": "assets/dm-sans-latin-wght-normal-17cf5219.woff2",
+      "size": 36932,
+      "hash": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543"
+    },
+    {
+      "name": "assets/index-e914fbe2.css",
+      "size": 147777,
+      "hash": "1f3f87a7cc4c303d980227f31e9c77c2df39f5c1a2b05f14b182155050bbb4ac"
+    },
+    {
+      "name": "assets/main-86c37a12.js",
+      "size": 332380,
+      "hash": "102fd772cf1f2f4818cbac5e4d211d0f154c267944f0769a9e2c1fb602277a40"
+    },
+    {
+      "name": "assets/space-grotesk-latin-wght-normal-6153d417.woff2",
+      "size": 22288,
+      "hash": "0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d"
     },
     {
       "name": "favicon.ico",
@@ -13,18 +53,8 @@
     },
     {
       "name": "index.html",
-      "size": 1048,
-      "hash": "b32bddccb43480c14b711d095af2778ecd861fb18ff10232d9abc201800eabb7"
-    },
-    {
-      "name": "logo192.png",
-      "size": 36858,
-      "hash": "75e9b73f62a5ff015b9cd6da3f9706bb8dacce3dec605b7abac1a5b035e7580a"
-    },
-    {
-      "name": "logo512.png",
-      "size": 221928,
-      "hash": "7f9dbceac50deb377148e35314f7d0cf48b34b79dc4035ef598f3046e00f1b86"
+      "size": 771,
+      "hash": "bdd2dba05b0108de5f3e85420c6a81174aff97c3c3ebbad9df913cbe78d300ae"
     },
     {
       "name": "manifest.json",
@@ -38,43 +68,8 @@
     },
     {
       "name": "service-worker.js",
-      "size": 5410,
-      "hash": "908f5179f3568fab17de89bd12f72a1865504e56c57ed2201bb4ab7a7c3af1b7"
-    },
-    {
-      "name": "static/css/main.c7495062.css",
-      "size": 149650,
-      "hash": "151c428448c8da43aedee35b404fe453f895e3c12d50656561e0780ca76ae6e0"
-    },
-    {
-      "name": "static/js/206.36342502.chunk.js",
-      "size": 4463,
-      "hash": "868a371580b4a19df19e0d2f3afbfb1842f398fba81f920f63feba56a272aa7b"
-    },
-    {
-      "name": "static/js/main.44fcde22.js",
-      "size": 525096,
-      "hash": "f7c49cb6d15faba65fca35101debd27d45488e8b90d90e4be4139a491ede4ffc"
-    },
-    {
-      "name": "static/js/main.44fcde22.js.LICENSE.txt",
-      "size": 1210,
-      "hash": "fcd44eaa24992e4f238a50dc8ab77d8b2052e6c8006c8aef3187f764cf55406d"
-    },
-    {
-      "name": "static/media/dm-sans-latin-wght-normal.09cead2724b8d8c7e453.woff2",
-      "size": 36932,
-      "hash": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543"
-    },
-    {
-      "name": "static/media/space-grotesk-latin-wght-normal.689e6485b7e1094b1b7d.woff2",
-      "size": 22288,
-      "hash": "0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d"
-    },
-    {
-      "name": "static/media/spacewalk.b05dac4b39ad810653b379e071616979.svg",
-      "size": 8876,
-      "hash": "08489661a2a1258c0214e18a34ac99803297bc71d241d9636f176f013eef6342"
+      "size": 5497,
+      "hash": "b55ade75fb3248158c5882d4d3640aa08effd8bc6ac58583fe0881bcbd979512"
     },
     {
       "name": "third-party-licenses.txt",
@@ -82,39 +77,9 @@
       "hash": "b3c7dc0964fb2f85e74b9b2e35d76dcb41369bfd563fe699a3202d648df4d4f8"
     },
     {
-      "name": "wizard-schedules-icon-preview.png",
-      "size": 284871,
-      "hash": "3713a9a86b61d468deb7b9a25101945d2305878f9282a281f013b241aa9bc843"
-    },
-    {
-      "name": "wizard-schedules-icon.png",
-      "size": 1347407,
-      "hash": "43305a8caeb92ff8ffa4474446ca1087bffbe98574dc8ecfc06e7cfad696a88e"
-    },
-    {
-      "name": "wizard-schedules-logo.png",
-      "size": 1922578,
-      "hash": "4d750ec22a2c8e228727ba979e6b306c4beee8813e561df9fbff92c7609b3a11"
-    },
-    {
       "name": "wizard-schedules-transparent.ico",
       "size": 114184,
       "hash": "b93d36a4eeec4ada69bddc069c8174de21f98e24cb1fd4883b8efe82838dba50"
-    },
-    {
-      "name": "wizard-schedules.ico",
-      "size": 114184,
-      "hash": "b93d36a4eeec4ada69bddc069c8174de21f98e24cb1fd4883b8efe82838dba50"
-    },
-    {
-      "name": "workflowy-badge-v2.png",
-      "size": 1929,
-      "hash": "9de0dac75331e40efa405a1c58efb61d2654a2b724370274499cd5fa5d228c41"
-    },
-    {
-      "name": "workflowy-badge-v3.png",
-      "size": 4896,
-      "hash": "94e0bd6f746cb84b311b2585d0df6ab4761858994309c5f32f326bee22c13da1"
     },
     {
       "name": "workflowy-badge-v4.png",

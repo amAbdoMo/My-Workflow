@@ -92,7 +92,7 @@ function balanceCents(entry) {
   return entry.cents - applied;
 }
 
-module.exports = {
+export {
   PAYMENTS_KEY, PAYMENT_TYPES, balanceCents,
   CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, maskMoney, convertMoney, normalizePayments, getPaymentSummary,

@@ -38,9 +38,19 @@ function getWebPush() {
   return webpush;
 }
 
+const cache = new Map();
 function readJson(file, fallback) {
   try {
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (!stat) return fallback;
+    const previous = cache.get(file);
+    if (previous && previous.mtime === stat.mtimeMs && previous.ino === stat.ino) {
+      return structuredClone(previous.data);
+    }
     const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (parsed && typeof parsed === "object") {
+      cache.set(file, { mtime: stat.mtimeMs, ino: stat.ino, data: structuredClone(parsed) });
+    }
     return parsed === null || typeof parsed !== "object" ? fallback : parsed;
   } catch {
     return fallback;
@@ -52,6 +62,7 @@ function writeJson(file, value) {
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2), "utf8");
   fs.renameSync(tmp, file);
+  cache.delete(file);
 }
 
 // ---------- VAPID keys ----------
@@ -222,7 +233,7 @@ async function sendPush(payload) {
 const REPEAT_STEPS = new Set(["30min", "daily", "weekly", "monthly"]);
 
 function readItems(key) {
-  const raw = store.getAll()[key]?.value;
+  const raw = store.get(key)?.value;
   try {
     const items = JSON.parse(raw);
     return Array.isArray(items) ? items : [];
@@ -242,7 +253,7 @@ function* reminderItems(stores) {
     const type = PAYMENT_TYPES[entry.kind]?.label || "Payment";
     yield { key: PAYMENTS_KEY, item: entry, id: entry.id, text: `${type} · ${entry.person} — ${entry.text}` };
   }
-  const rate = Number(store.getAll()["wizard-schedules-usd-egp-rate"]?.value);
+  const rate = Number(store.get("wizard-schedules-usd-egp-rate")?.value);
   for (const site of stores[PROJECTS_KEY]) {
     if (!site?.paymentReminder?.dueAt) continue;
     const summary = getPaymentSummary(site, rate);
@@ -383,7 +394,7 @@ function collectDue() {
   let rescheduled = false;
   for (const key of changed) {
     try {
-      const currentUpdatedAt = Number(store.getAll()[key]?.updatedAt) || 0;
+      const currentUpdatedAt = Number(store.get(key)?.updatedAt) || 0;
       const results = store.mergeEntries([{
         key,
         value: JSON.stringify(stores[key]),

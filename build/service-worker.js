@@ -2,7 +2,7 @@
 // Static shell: cache-first. Navigations: network-first with cache fallback (offline).
 // API requests: never cached.
 
-const CACHE = "workflowy-shell-v9";
+const CACHE = "workflowy-shell-v10";
 const BADGE = "/workflowy-badge-v4.png?v=2"; // solid logo-tile glyph (knocked-out check + sparkle); omitting it makes Android show a generic bell
 const LATE_THRESHOLD_MS = 90_000;
 const NETWORK_FIRST_ASSETS = new Set([
@@ -24,7 +24,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
-      await Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
+      await Promise.all(names.filter((name) => name.startsWith("workflowy-shell-") && name !== CACHE).map((name) => caches.delete(name)));
       await self.clients.claim();
     })()
   );
@@ -111,7 +111,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // cross-origin: leave to the browser
-  if (url.pathname.startsWith("/api/")) return; // live data only
+  if (url.pathname.startsWith("/api/") || url.pathname === "/desktop-renderer.json") return; // live data only
 
   if (request.mode === "navigate") {
     event.respondWith(
@@ -129,7 +129,7 @@ self.addEventListener("fetch", (event) => {
   // Branding metadata must not remain stuck behind a previous installed-PWA cache.
   if (NETWORK_FIRST_ASSETS.has(url.pathname)) {
     event.respondWith(
-      fetch(request, { cache: "reload" })
+      fetch(request, { cache: "no-cache" })
         .then((response) => {
           if (response.ok && response.type === "basic") {
             const copy = response.clone();

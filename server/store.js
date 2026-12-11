@@ -1,117 +1,137 @@
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
+const { randomUUID } = require("node:crypto");
+const { isDeepStrictEqual } = require("node:util");
+const { DatabaseSync } = require("node:sqlite");
 const { DATA_DIR } = require("./data-dir");
-const STORE_FILE = path.join(DATA_DIR, "store.json");
+const { snapshotLegacyStore } = require("./workspace-backup");
 
-let cache = null;
-let flushTimer = null;
+fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+const db = new DatabaseSync(path.join(DATA_DIR, "workspace.sqlite"));
+db.exec("PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL;");
 
-function ensureDataDir() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
-
-function load() {
-  if (cache) return cache;
+function transaction(work) {
+  db.exec("BEGIN IMMEDIATE");
   try {
-    const parsed = JSON.parse(fs.readFileSync(STORE_FILE, "utf8"));
-    cache = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    cache = {};
+    const result = work();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
   }
-  return cache;
 }
 
-function flushNow() {
-  if (!cache) return;
-  ensureDataDir();
-  const tmp = STORE_FILE + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(cache, null, 2), "utf8");
-  fs.renameSync(tmp, STORE_FILE);
-}
-
-function scheduleFlush() {
-  if (flushTimer) return;
-  flushTimer = setTimeout(() => {
-    flushTimer = null;
-    try {
-      flushNow();
-    } catch (error) {
-      console.error("[store] flush failed:", error.message);
+// One row per existing sync key keeps older clients and backups compatible.
+// The revision is independent of device clocks and survives a server restart.
+transaction(() => {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS workspace (
+      key TEXT PRIMARY KEY, payload TEXT NOT NULL, revision INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS sync_state (
+      id INTEGER PRIMARY KEY CHECK (id = 1), epoch TEXT NOT NULL, revision INTEGER NOT NULL
+    ) STRICT;
+  `);
+  if (db.prepare("SELECT id FROM sync_state").get()) return;
+  const legacy = snapshotLegacyStore(DATA_DIR)?.entries ?? {};
+  const insert = db.prepare("INSERT INTO workspace VALUES (?, ?, 1)");
+  for (const [key, entry] of Object.entries(legacy)) {
+    if (!entry || typeof entry !== "object" || !("value" in entry)) {
+      throw new Error("Unexpected legacy entry. Migration stopped.");
     }
-  }, 300);
-  if (flushTimer.unref) flushTimer.unref();
-}
-
-// Last-write-wins merge. Returns the final state for every submitted key so the
-// client can adopt the winning values.
-function mergeEntries(entries) {
-  const store = load();
-  const result = {};
-
-  for (const entry of entries) {
-    const key = String(entry?.key || "");
-    if (!key) continue;
-
-    const incomingUpdatedAt = Number(entry?.updatedAt) || 0;
-    const existing = store[key];
-    const existingUpdatedAt = Number(existing?.updatedAt) || 0;
-
-    if (!existing || incomingUpdatedAt >= existingUpdatedAt) {
-      store[key] = {
-        value: entry?.value === undefined ? null : entry.value,
-        // Server receive time is the authoritative tiebreaker so device clock
-        // skew cannot make an older write win forever.
-        updatedAt: Math.max(incomingUpdatedAt, Date.now()),
-        clientUpdatedAt: incomingUpdatedAt,
-      };
-      result[key] = { accepted: true, ...store[key] };
-      scheduleFlush();
-    } else {
-      result[key] = { accepted: false, value: existing.value, updatedAt: existing.updatedAt };
-    }
+    insert.run(key, JSON.stringify(entry));
   }
+  if (!isDeepStrictEqual(getAll(), legacy)) throw new Error("Workspace migration verification failed");
+  db.prepare("INSERT INTO sync_state VALUES (1, ?, 1)").run(randomUUID());
+});
 
-  return result;
+const readState = db.prepare("SELECT epoch, revision FROM sync_state WHERE id=1");
+const selectEntry = db.prepare("SELECT payload FROM workspace WHERE key=?");
+const changed = db.prepare("SELECT key, payload FROM workspace WHERE revision > ?");
+const advance = db.prepare("UPDATE sync_state SET revision=revision+1 WHERE id=1 RETURNING revision");
+const put = db.prepare(`
+  INSERT INTO workspace VALUES (?, ?, ?)
+  ON CONFLICT(key) DO UPDATE SET payload=excluded.payload, revision=excluded.revision
+`);
+
+function get(key) {
+  const row = selectEntry.get(key);
+  return row && JSON.parse(row.payload);
+}
+
+function decode(rows) {
+  return Object.fromEntries(rows.map(({ key, payload }) => [key, JSON.parse(payload)]));
 }
 
 function getAll() {
-  return load();
+  return decode(db.prepare("SELECT key, payload FROM workspace").all());
 }
 
-// Full-store import used by initial migration. "replace" overwrites everything,
-// "merge" applies last-write-wins per key.
+function cursor() {
+  const { epoch, revision } = readState.get();
+  return epoch + ":" + revision;
+}
+
+function changesSince(since) {
+  const { epoch, revision } = readState.get();
+  const [base, id] = String(since || "").split(":");
+  const from = Number(id);
+  const full = base !== epoch || !Number.isSafeInteger(from) || from < 1 || from > revision;
+  const entries = full ? getAll() : decode(changed.all(from));
+  return { cursor: epoch + ":" + revision, full, entries };
+}
+
+function mergeEntries(entries) {
+  return transaction(() => {
+    const results = Object.create(null);
+    let revision;
+    for (const entry of entries) {
+      const key = String(entry?.key || "");
+      if (!key) continue;
+      const incoming = Number(entry.updatedAt) || 0;
+      if (!Number.isFinite(incoming)) throw new Error("Invalid timestamp");
+      const existing = get(key);
+      const previous = Number(existing?.updatedAt) || 0;
+      if (existing && incoming < previous) {
+        results[key] = { accepted: false, ...existing };
+        continue;
+      }
+      const value = entry.value ?? null;
+      if (existing && isDeepStrictEqual(value, existing.value)) {
+        results[key] = { accepted: true, ...existing };
+        continue;
+      }
+      const next = { value, updatedAt: Math.max(incoming, Date.now(), previous + 1), clientUpdatedAt: incoming };
+      revision ??= advance.get().revision;
+      put.run(key, JSON.stringify(next), revision);
+      results[key] = { accepted: true, ...next };
+    }
+    return results;
+  });
+}
+
 function importStore(payload, mode) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new Error("Import payload must be an object keyed by storage key.");
   }
-
-  const normalized = {};
-  for (const [key, raw] of Object.entries(payload)) {
-    if (!key) continue;
-    if (raw && typeof raw === "object" && !Array.isArray(raw) && "value" in raw) {
-      normalized[key] = {
-        value: raw.value === undefined ? null : raw.value,
-        updatedAt: Number(raw.updatedAt) || Date.now(),
-      };
-    } else {
-      normalized[key] = { value: raw === undefined ? null : raw, updatedAt: Date.now() };
+  return transaction(() => {
+    if (mode === "replace") {
+      db.exec("DELETE FROM workspace");
+      db.prepare("UPDATE sync_state SET epoch=? WHERE id=1").run(randomUUID());
     }
-  }
-
-  if (mode === "replace") {
-    cache = normalized;
-  } else {
-    const store = load();
-    for (const [key, entry] of Object.entries(normalized)) {
-      const existing = store[key];
-      if (!existing || entry.updatedAt >= (Number(existing.updatedAt) || 0)) {
-        store[key] = entry;
+    const { revision } = advance.get();
+    for (const [key, raw] of Object.entries(payload)) {
+      if (!key) continue;
+      const wrapped = raw && typeof raw === "object" && "value" in raw;
+      const value = wrapped ? raw.value : raw;
+      const updatedAt = (wrapped && Number(raw.updatedAt)) || Date.now();
+      if (updatedAt >= (get(key)?.updatedAt ?? 0)) {
+        put.run(key, JSON.stringify({ value: value ?? null, updatedAt }), revision);
       }
     }
-  }
-
-  flushNow();
-  return load();
+    return getAll();
+  });
 }
 
-module.exports = { DATA_DIR, getAll, mergeEntries, importStore, flushNow, load };
+module.exports = { close: () => db.close(), DATA_DIR, get, getAll, changesSince, cursor, mergeEntries, importStore };

@@ -5,7 +5,7 @@
 The same React app you run in Electron, served from a small Node.js backend:
 
 - **Login**: first visit asks you to create the login (username + password, min 8 chars). Session cookie lasts 30 days and slides while you use the app — active months never log you out.
-- **Data sync**: every schedule/client/todo/snippet/note/settings key syncs with last-write-wins per key. Change data on any device; other devices pick it up on load/focus/20 s interval.
+- **Data sync**: every schedule/client/todo/snippet/note/settings key syncs with last-write-wins per key. Change data on any device; signed-in devices fetch only changed keys on startup, focus and server events. A visible page checks every 30 seconds if disconnected and every five minutes on a healthy stream.
 - **IMAP migration/backups**: runs server-side now, so web and mobile get the same features as desktop (no folder picker — backup sets live on the server).
 - **PWA**: installable on Android/iOS (Add to Home Screen), works offline for the shell.
 
@@ -13,12 +13,13 @@ The same React app you run in Electron, served from a small Node.js backend:
 
 1. Push this project to GitHub (the repo root is this folder).
 2. In hPanel → Websites → **Add Website → Deploy Web App**, connect the GitHub repo.
-   - Runtime: **Node.js**
+   - Runtime: **Node.js 22.13+ with native SQLite**
    - Start command: `npm start` (runs `node server/index.js`)
    - Domain: `workflow.abdom.me`
 3. Set environment variables:
-   - `WIZARD_DATA_DIR` — a persistent path outside deploys if possible (defaults to `server/data`, which holds your login hash, store, and secret key).
+   - `WIZARD_DATA_DIR` — a persistent path outside deploys if possible (defaults to `~/wizard-data`, which holds your login hash, store, and secret key).
    - `WIZARD_CRON_SECRET` — optional override for the reminder cron credential. Never commit it.
+   - `WIZARD_IMAP_MAX_BYTES` optionally limits total server mailbox backup storage. Unset or zero leaves it uncapped. Reaching the limit stops the export without deleting existing files.
    - `PORT` — usually injected by Hostinger automatically.
 4. Build with `npm run build` locally or in CI, then commit the built `build/` folder. The server serves `build/` (falls back to `app-build/`).
 5. Enable SSL (Let's Encrypt) so cookies are marked Secure.
@@ -27,7 +28,7 @@ The same React app you run in Electron, served from a small Node.js backend:
 
 In Hostinger's dashboard for `workflow.abdom.me`, open **Advanced → Cron Jobs**. Schedule `scripts/scan-reminders.js` from the current Node.js deployment every minute (`* * * * *`). Use the Node version and deployment path shown in Hostinger. If you override `WIZARD_CRON_SECRET`, load the same value for the cron job as for the web app.
 
-The command calls the live app so scans use the same store and duplicate protection as the in-process scheduler. It creates a cron-only key in the deployment's private `server/data` directory on its first run unless an override is configured. Its output lists notifications created and push requests accepted or failed. A successful run with no reminders due reports zero for each count.
+The command calls the live app so scans use the same store and duplicate protection as the in-process scheduler. It creates a cron-only key in the deployment's persistent data directory on its first run unless an override is configured. Its output lists notifications created and push requests accepted or failed. A successful run with no reminders due reports zero for each count.
 
 ### Updating code
 
@@ -39,7 +40,7 @@ Project owner preference: deploy completed, tested WorkflowY changes by default 
 
 The portable Windows app checks for the website's renderer build at startup and every five minutes while running. It verifies the deployed manifest against `main` on GitHub and downloads changed assets to the local installation. The app opens the downloaded build on the next launch or when reopened from the tray with no edit or migration in progress. It keeps the current build available offline.
 
-Commit `build/desktop-renderer.json` along with the assets from `npm run build`. Generate and stage it before restoring old hashed assets to the local build folder. Hosting serves the release manifest, and the Windows app downloads the matching original assets from GitHub. Verify that `/desktop-renderer.json` is live and matches GitHub.
+Commit `build/desktop-renderer.json` along with the assets from `npm run build`. Publish only the current build. Run `npm ci` and `npm run setup:client` locally first. On the host install only the root package. There, `npm run build` checks all published hashes without rebuilding the client. Hosting serves the release manifest, and the Windows app downloads the matching original assets from GitHub. Verify that `/desktop-renderer.json` is live and matches GitHub.
 
 The Windows executable, Electron main process, and native bridges use the portable packaging flow. Quit the app before running `npm run build:desktop` for those changes. Save your work before using **tray → Reload** to open a downloaded renderer build immediately.
 
@@ -61,11 +62,20 @@ The desktop app now syncs too:
 
 Server requirement for this to work: set `WIZARD_ALLOWED_ORIGIN=*` in the Hostinger environment variables (the desktop page is a `file://` origin, so its `Origin` header is `null`; `*` covers it — fine for a single-user API protected by your login).
 
+## Storage and rollback
+
+On first startup the server verifies a byte-for-byte copy of store.json under backups/before-sqlite-<digest>.json in the private data directory. It imports and compares every entry inside one transaction. workspace.sqlite then owns the workspace. Keep the entire private directory backed up, including credentials, subscriptions and reminder state. The old JSON stays frozen.
+
+To roll back, stop writes and pause cron first. Save a separate backup of the current private directory. While the new code is still present, run `node scripts/export-legacy-store.js /private/path/current.json` with the same WIZARD_DATA_DIR and a new output filename. Verify that export and use it as store.json before starting the old server from tag workflowy-before-platform-70754e5. For an intentional pre-migration restore, use the verified pre-migration snapshot instead. Archive workspace.sqlite while stopped before upgrading again so later JSON edits are imported. Roll back the Windows renderer from the matching saved copy as well.
+
 ## Local test
 
 ```
+npm ci
+npm run setup:client
 npm run build
-npm start            # http://localhost:3001
+# Set WIZARD_DATA_DIR to an isolated folder before testing
+npm start            # http://localhost:3000
 ```
 
 ## Files added for web/PWA
@@ -74,12 +84,12 @@ npm start            # http://localhost:3001
 | --- | --- |
 | `server/index.js` | Express API: auth, LWW data store, IMAP, SSE progress |
 | `server/auth.js` | scrypt credentials, HMAC 30-day sliding session, bearer tokens |
-| `server/store.js` | JSON store, atomic writes, last-write-wins merge |
+| `server/store.js` | SQLite workspace, transactional migration, last-write-wins merge |
 | `server/imap-service.js` | IMAP engine ported from Electron |
-| `src/api.js` | API base + fetch helper (cookie on web, token in Electron) |
-| `src/sync.js` | localStorage interceptor + LWW pull/push engine |
+| `src/api.ts` | API base + fetch helper (cookie on web, token in Electron) |
+| `src/sync.ts` | localStorage interceptor + LWW pull/push engine |
 | `src/webShim.js` | Web implementations of wizardStorage/wizardApp/wizardImap |
-| `src/LoginGate.js/.css` | Setup + login screen |
+| `src/LoginGate.jsx/.css` | Setup + login screen |
 | `public/service-worker.js` | App-shell caching for offline PWA |
 
 Desktop behavior is unchanged: Electron keeps its real bridges and never loads these shims.

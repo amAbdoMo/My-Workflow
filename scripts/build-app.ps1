@@ -4,6 +4,5 @@ $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Pa
 Set-Location -LiteralPath $ProjectRoot
 
 $env:BUILD_PATH = "app-build"
-$env:GENERATE_SOURCEMAP = "false"
-
-& node ".\node_modules\react-scripts\bin\react-scripts.js" build
+& npm.cmd --prefix src run build
+exit $LASTEXITCODE

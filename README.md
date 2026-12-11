@@ -2,6 +2,15 @@
 
 WorkflowY is a small Windows desktop dashboard for tracking website project deadlines and managing WordPress code snippets.
 
+## Setup
+
+Use Node 22.13 or newer with built-in SQLite and npm. Install the runtime at the root and the React, Vite, TypeScript, test and Electron tooling separately.
+
+```powershell
+npm ci
+npm run setup:client
+```
+
 ## Run The Desktop App
 
 Use the desktop shortcut named `WorkflowY`, or run:
@@ -15,10 +24,13 @@ This builds the React app into `app-build` and creates a portable Windows app at
 
 ## Development
 
-Start the React dev server without opening a browser:
+For development set WIZARD_DATA_DIR to a disposable private directory before starting the API. In separate terminals run the API and Vite.
 
 ```powershell
+$env:PORT = "3001"
 npm start
+# Second terminal
+npm --prefix src run dev
 ```
 
 Then open the Electron shell against the dev server:
@@ -42,6 +54,7 @@ The startup shortcut launches WorkflowY hidden in the system tray. Closing the w
 
 ```powershell
 npm run build
-npm test -- --watchAll=false --runInBand
-npm run test:notifications
+npm run typecheck
+npm test
+npm run test:server
 ```

@@ -1,8 +1,8 @@
 Add-Type -AssemblyName System.Drawing
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$InputPath = Join-Path $ProjectRoot "public\wizard-schedules-icon.png"
-$OutputPath = Join-Path $ProjectRoot "public\wizard-schedules-logo.png"
+$InputPath = Join-Path $ProjectRoot "artwork\wizard-schedules-icon.png"
+$OutputPath = Join-Path $ProjectRoot "artwork\wizard-schedules-logo.png"
 
 $source = [System.Drawing.Image]::FromFile($InputPath)
 $bitmap = New-Object System.Drawing.Bitmap $source.Width, $source.Height, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)

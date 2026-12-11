@@ -1,11 +1,11 @@
 Add-Type -AssemblyName System.Drawing
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$InputPath = Join-Path $ProjectRoot "public\wizard-schedules-icon.png"
-$LogoPath = Join-Path $ProjectRoot "public\wizard-schedules-logo.png"
+$InputPath = Join-Path $ProjectRoot "artwork\wizard-schedules-icon.png"
+$LogoPath = Join-Path $ProjectRoot "artwork\wizard-schedules-logo.png"
 $IconPath = Join-Path $ProjectRoot "public\wizard-schedules-transparent.ico"
-$LegacyIconPath = Join-Path $ProjectRoot "public\wizard-schedules.ico"
-$PreviewPath = Join-Path $ProjectRoot "public\wizard-schedules-icon-preview.png"
+$LegacyIconPath = Join-Path $ProjectRoot "artwork\wizard-schedules.ico"
+$PreviewPath = Join-Path $ProjectRoot "artwork\wizard-schedules-icon-preview.png"
 
 function Convert-BlackBackgroundToTransparency($inputPath) {
   $source = [System.Drawing.Image]::FromFile($inputPath)

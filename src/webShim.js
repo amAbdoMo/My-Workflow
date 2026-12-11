@@ -1,7 +1,7 @@
 // Web/PWA stand-ins for the Electron preload bridges so App.js runs unmodified.
 // In Electron the real bridges already exist and every installer below no-ops.
 
-import { apiFetch, isElectron } from "./api";
+import { apiFetch, getApiBase, isElectron } from "./api";
 
 const NOTES_KEY = "wizard-schedules-project-notes";
 
@@ -64,7 +64,6 @@ function installAppShim() {
 
 function installImapShim() {
   if (window.wizardImap) return;
-  let progressSource = null;
   const progressListeners = new Set();
 
   function emit(update) {
@@ -75,44 +74,33 @@ function installImapShim() {
     }
   }
 
-  function ensureProgressStream() {
-    if (progressSource) return;
-    progressSource = true; // stream opens async; block duplicates immediately
-    connectProgressStream();
-  }
-
-  async function connectProgressStream() {
+  async function runJob(operation, payload) {
+    const source = new EventSource(getApiBase() + "/api/imap/progress", { withCredentials: true });
+    source.onmessage = event => emit(JSON.parse(event.data));
     try {
-      const { getApiBase } = await import("./api");
-      const source = new EventSource(`${getApiBase()}/api/imap/progress`, { withCredentials: true });
-      source.onmessage = (event) => {
-        try {
-          emit(JSON.parse(event.data));
-        } catch {}
-      };
-      source.onerror = () => {
-        // EventSource retries on its own; nothing to do.
-      };
-      progressSource = source;
-    } catch {
-      progressSource = null;
+      const { jobId } = await apiFetch("/api/imap/" + operation + "?async=1", { method: "POST", body: payload });
+      let failures = 0;
+      while (true) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const status = await apiFetch("/api/imap/jobs/" + jobId).catch(error => {
+          if (++failures >= 3) throw error;
+        });
+        if (!status) continue;
+        failures = 0;
+        if (status.error) throw new Error(status.error);
+        if (!status.running) return status.result;
+      }
+    } finally {
+      source.close();
     }
   }
 
   window.wizardImap = {
     testConnection: (account) => apiFetch("/api/imap/test", { method: "POST", body: account }),
-    startMigration: (payload) => {
-      ensureProgressStream();
-      return apiFetch("/api/imap/start", { method: "POST", body: payload });
-    },
-    exportBackup: (payload) => {
-      ensureProgressStream();
-      return apiFetch("/api/imap/export", { method: "POST", body: payload });
-    },
-    importBackup: (payload) => {
-      ensureProgressStream();
-      return apiFetch("/api/imap/import", { method: "POST", body: payload });
-    },
+    listBackups: () => apiFetch("/api/imap/backups"),
+    startMigration: payload => runJob("start", payload),
+    exportBackup: payload => runJob("export", payload),
+    importBackup: payload => runJob("import", payload),
     pauseMigration: () => apiFetch("/api/imap/pause", { method: "POST" }).catch(() => {}),
     resumeMigration: () => apiFetch("/api/imap/resume", { method: "POST" }).catch(() => {}),
     cancelMigration: () => apiFetch("/api/imap/cancel", { method: "POST" }).catch(() => {}),

@@ -346,6 +346,17 @@ async function runMigration(payload) {
 }
 
 // Export messages into a server-side backup set (replaces the desktop folder picker).
+async function remainingBackupBytes() {
+  const limit = Number(process.env.WIZARD_IMAP_MAX_BYTES);
+  if (!Number.isFinite(limit) || limit <= 0) return Infinity;
+  let available = limit;
+  const files = await fs.promises.opendir(BACKUPS_DIR, { recursive: true });
+  for await (const file of files) {
+    if (file.isFile()) available -= (await fs.promises.stat(path.join(file.parentPath, file.name))).size;
+  }
+  return available;
+}
+
 async function exportBackup(payload) {
   assertIdle();
   const pairs = Array.isArray(payload?.pairs) ? payload.pairs : [];
@@ -360,6 +371,7 @@ async function exportBackup(payload) {
   let totalExported = 0;
 
   try {
+    let available = await remainingBackupBytes();
     for (let i = 0; i < pairs.length; i++) {
       await checkPauseAndCancel();
       const pair = pairs[i];
@@ -415,6 +427,8 @@ async function exportBackup(payload) {
               checkCancel();
               downloaded++;
               const fileNum = existing + downloaded;
+              available -= message.source.length;
+              if (available < 0) throw new Error("Server backup storage limit reached. Existing files are preserved.");
               fs.writeFileSync(path.join(folderDir, `${fileNum}.eml`), message.source);
               totalExported++;
               folderCount++;
@@ -476,7 +490,7 @@ async function importBackup(payload) {
 
   const backupId = String(payload?.backupId || "");
   const backupRoot = path.join(BACKUPS_DIR, sanitizeFolderName(backupId));
-  if (!backupId || !fs.existsSync(backupRoot)) throw new Error(`Backup "${backupId}" was not found on the server.`);
+  if (!listBackups().some(item => item.id === backupId && item.createdAt) || !fs.existsSync(backupRoot)) throw new Error(`Backup "${backupId}" was not found on the server.`);
 
   const accountDirs = fs.readdirSync(backupRoot, { withFileTypes: true })
     .filter((d) => d.isDirectory())
