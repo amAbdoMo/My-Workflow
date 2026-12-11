@@ -1,0 +1,7 @@
+# Published runtime output. Edit the TypeScript under platform/ and worker/.
+/*.js linguist-generated=true
+/server/*.js linguist-generated=true
+/shared/*.js linguist-generated=true
+/scripts/*.js linguist-generated=true
+/public/service-worker.js linguist-generated=true
+/build/** linguist-generated=true

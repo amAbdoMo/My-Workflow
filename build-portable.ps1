@@ -66,6 +66,9 @@ if ($NeedsRuntime) {
 New-Item -ItemType Directory -Path $AppDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "electron.js") -Destination (Join-Path $AppDir "electron.js") -Force
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "renderer-update.js") -Destination (Join-Path $AppDir "renderer-update.js") -Force
+$SharedDir = Join-Path $AppDir "shared"
+New-Item -ItemType Directory -Path $SharedDir -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $ProjectRoot "shared/mail.js") -Destination $SharedDir -Force
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "preload.js") -Destination (Join-Path $AppDir "preload.js") -Force
 New-Item -ItemType Directory -Path $PackagedBuildDir -Force | Out-Null
 Copy-Item -Path (Join-Path $ProjectRoot "app-build\*") -Destination $PackagedBuildDir -Recurse -Force

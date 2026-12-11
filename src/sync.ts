@@ -1,5 +1,5 @@
 import { apiFetch, getApiBase, getAuthQuery } from "./api";
-import { PAYMENTS_KEY } from "./paymentModel";
+import { PAYMENTS_KEY } from "../platform/shared/paymentModel";
 
 const META_KEY = "wizard-sync-meta";
 

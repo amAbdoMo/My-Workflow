@@ -4,11 +4,12 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "electron": "electron .."
+    "typecheck": "tsc --noEmit && tsc -p ../platform --noEmit && tsc -p ../worker --noEmit",
+    "electron": "electron ..",
+    "compile": "tsc -p ../platform && tsc -p ../worker"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
@@ -21,14 +22,17 @@
     "@testing-library/dom": "10.4.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",
-    "electron": "41.0.0",
-    "rcedit": "5.0.2",
-    "vite": "^7.3.0",
-    "vitest": "^4.0.0",
-    "jsdom": "^26.1.0",
-    "vite-plugin-svgr": "^4.5.0",
-    "typescript": "^5.9.3",
+    "@types/express": "^4.17.25",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0"
+    "@types/react-dom": "^19.2.0",
+    "@types/web-push": "^3.6.4",
+    "electron": "41.0.0",
+    "jsdom": "^26.1.0",
+    "rcedit": "5.0.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0",
+    "vite-plugin-svgr": "^4.5.0",
+    "vitest": "^4.0.0"
   }
 }

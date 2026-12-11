@@ -21,7 +21,7 @@ The same React app you run in Electron, served from a small Node.js backend:
    - `WIZARD_CRON_SECRET` — optional override for the reminder cron credential. Never commit it.
    - `WIZARD_IMAP_MAX_BYTES` optionally limits total server mailbox backup storage. Unset or zero leaves it uncapped. Reaching the limit stops the export without deleting existing files.
    - `PORT` — usually injected by Hostinger automatically.
-4. Build with `npm run build` locally or in CI, then commit the built `build/` folder. The server serves `build/` (falls back to `app-build/`).
+4. Build with `npm run build` locally or in CI. Publish the generated JavaScript in the root, `server/`, `scripts/`, `shared/` and `public/` along with `build/`. Keep `platform/` and `worker/` as the sources. The server serves `build/` (falls back to `app-build/`).
 5. Enable SSL (Let's Encrypt) so cookies are marked Secure.
 
 ### Required reminder cron
@@ -78,18 +78,18 @@ npm run build
 npm start            # http://localhost:3000
 ```
 
-## Files added for web/PWA
+## TypeScript sources for web/PWA
 
 | File | Purpose |
 | --- | --- |
-| `server/index.js` | Express API: auth, LWW data store, IMAP, SSE progress |
-| `server/auth.js` | scrypt credentials, HMAC 30-day sliding session, bearer tokens |
-| `server/store.js` | SQLite workspace, transactional migration, last-write-wins merge |
-| `server/imap-service.js` | IMAP engine ported from Electron |
+| `platform/server/index.ts` | Express API: auth, LWW data store, IMAP, SSE progress |
+| `platform/server/auth.ts` | scrypt credentials, HMAC 30-day sliding session, bearer tokens |
+| `platform/server/store.ts` | SQLite workspace, transactional migration, last-write-wins merge |
+| `platform/server/imap-service.ts` | IMAP engine ported from Electron |
 | `src/api.ts` | API base + fetch helper (cookie on web, token in Electron) |
 | `src/sync.ts` | localStorage interceptor + LWW pull/push engine |
-| `src/webShim.js` | Web implementations of wizardStorage/wizardApp/wizardImap |
-| `src/LoginGate.jsx/.css` | Setup + login screen |
-| `public/service-worker.js` | App-shell caching for offline PWA |
+| `src/webShim.ts` | Web implementations of wizardStorage/wizardApp/wizardImap |
+| `src/LoginGate.tsx/.css` | Setup + login screen |
+| `worker/service-worker.ts` | App-shell caching for offline PWA |
 
 Desktop behavior is unchanged: Electron keeps its real bridges and never loads these shims.

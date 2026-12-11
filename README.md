@@ -22,13 +22,17 @@ npm run package:portable
 
 This builds the React app into `app-build` and creates a portable Windows app at `dist\WorkflowY\WorkflowY.exe`.
 
+## TypeScript sources
+
+Edit the React workspace in `src/`, the service worker in `worker/`, and the server, Windows shell, shared models and tools in `platform/`. Run `npm run typecheck` to check all three. Run `npm run compile` after changing platform or worker code. The compiler emits the JavaScript entry points used by Hostinger, scheduled reminders and Electron. Include generated files in release commits so production needs only the three server dependencies.
+
 ## Development
 
 For development set WIZARD_DATA_DIR to a disposable private directory before starting the API. In separate terminals run the API and Vite.
 
 ```powershell
 $env:PORT = "3001"
-npm start
+npm run server:dev
 # Second terminal
 npm --prefix src run dev
 ```

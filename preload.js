@@ -1,27 +1,26 @@
-const { contextBridge, ipcRenderer } = require("electron");
-
-contextBridge.exposeInMainWorld("wizardStorage", {
-  readProjectNotes: () => ipcRenderer.invoke("wizard-project-notes:read"),
-  writeProjectNotes: (notes) => ipcRenderer.invoke("wizard-project-notes:write", notes),
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const electron_1 = require("electron");
+electron_1.contextBridge.exposeInMainWorld("wizardStorage", {
+    readProjectNotes: () => electron_1.ipcRenderer.invoke("wizard-project-notes:read"),
+    writeProjectNotes: (notes) => electron_1.ipcRenderer.invoke("wizard-project-notes:write", notes),
 });
-
-contextBridge.exposeInMainWorld("wizardApp", {
-  backup: (data) => ipcRenderer.invoke("wizard-app:backup", data),
-  restore: () => ipcRenderer.invoke("wizard-app:restore"),
-  notify: (payload) => ipcRenderer.invoke("wizard-app:notify", payload),
+electron_1.contextBridge.exposeInMainWorld("wizardApp", {
+    backup: (data) => electron_1.ipcRenderer.invoke("wizard-app:backup", data),
+    restore: () => electron_1.ipcRenderer.invoke("wizard-app:restore"),
+    notify: (payload) => electron_1.ipcRenderer.invoke("wizard-app:notify", payload),
 });
-
-contextBridge.exposeInMainWorld("wizardImap", {
-  testConnection: (account) => ipcRenderer.invoke("wizard-imap:test", account),
-  startMigration: (payload) => ipcRenderer.invoke("wizard-imap:start", payload),
-  exportBackup: (payload) => ipcRenderer.invoke("wizard-imap:export-backup", payload),
-  importBackup: (payload) => ipcRenderer.invoke("wizard-imap:import-backup", payload),
-  pauseMigration: () => ipcRenderer.send("wizard-imap:pause"),
-  resumeMigration: () => ipcRenderer.send("wizard-imap:resume"),
-  cancelMigration: () => ipcRenderer.send("wizard-imap:cancel"),
-  onProgress: (callback) => {
-    const listener = (_event, update) => callback(update);
-    ipcRenderer.on("wizard-imap:progress", listener);
-    return () => ipcRenderer.removeListener("wizard-imap:progress", listener);
-  },
+electron_1.contextBridge.exposeInMainWorld("wizardImap", {
+    testConnection: (account) => electron_1.ipcRenderer.invoke("wizard-imap:test", account),
+    startMigration: (payload) => electron_1.ipcRenderer.invoke("wizard-imap:start", payload),
+    exportBackup: (payload) => electron_1.ipcRenderer.invoke("wizard-imap:export-backup", payload),
+    importBackup: (payload) => electron_1.ipcRenderer.invoke("wizard-imap:import-backup", payload),
+    pauseMigration: () => electron_1.ipcRenderer.send("wizard-imap:pause"),
+    resumeMigration: () => electron_1.ipcRenderer.send("wizard-imap:resume"),
+    cancelMigration: () => electron_1.ipcRenderer.send("wizard-imap:cancel"),
+    onProgress: (callback) => {
+        const listener = (_event, update) => callback(update);
+        electron_1.ipcRenderer.on("wizard-imap:progress", listener);
+        return () => electron_1.ipcRenderer.removeListener("wizard-imap:progress", listener);
+    },
 });

@@ -2,29 +2,29 @@
   "version": 1,
   "files": [
     {
-      "name": "assets/chunk-06539beb.js",
-      "size": 2209,
-      "hash": "573f9aa92d1bd591cd9e2f32409842bccf550cd6239d24d573b23ef225b24d3e"
-    },
-    {
-      "name": "assets/chunk-11d034b5.js",
-      "size": 133214,
-      "hash": "e56e0fded4be70fa9f9f1d5fc9f1b78b46eae18746627edaeef66ef152b406ac"
-    },
-    {
-      "name": "assets/chunk-42607dbf.js",
-      "size": 22250,
-      "hash": "575762101b51194f086095e780ce2133ca6873d54a151acd8bd547eb1ca718ce"
-    },
-    {
-      "name": "assets/chunk-78112d07.js",
-      "size": 14873,
-      "hash": "62c47e11e805d025e94782b883b209331d556db116a333f59c2143a0ed18acbe"
-    },
-    {
-      "name": "assets/chunk-e3421d1d.js",
+      "name": "assets/chunk-5ce8aaf1.js",
       "size": 1998,
-      "hash": "0a986ba00f0f39505127b81e96ca6bb5453aee647f993787a7260ed8523421df"
+      "hash": "d4fd9c567ebeccd875d249ffe5859b6a20e16677dff7d9c6a61029c568be61a0"
+    },
+    {
+      "name": "assets/chunk-a35dd1ea.js",
+      "size": 14907,
+      "hash": "14a57bcb29ed90b74ac50daeb33edee4c58b6ad7370c848af18fba8abdafe854"
+    },
+    {
+      "name": "assets/chunk-b7b45b8e.js",
+      "size": 2209,
+      "hash": "a98095e289b6edd52893ca70c0ff6a4d7ad55c83e2b3e04fd24c033af8148fd9"
+    },
+    {
+      "name": "assets/chunk-f3e08f89.js",
+      "size": 22324,
+      "hash": "c85b8e31fd6340f6239309a6d79467e076e966d5f42e19fcffffcc4be99ba62a"
+    },
+    {
+      "name": "assets/chunk-f6262c6f.js",
+      "size": 133218,
+      "hash": "8313e405cbbac518af5eb31afc14bbdf3765938c0d44f570a54c8769699a0403"
     },
     {
       "name": "assets/dm-sans-latin-wght-normal-17cf5219.woff2",
@@ -37,9 +37,9 @@
       "hash": "1f3f87a7cc4c303d980227f31e9c77c2df39f5c1a2b05f14b182155050bbb4ac"
     },
     {
-      "name": "assets/main-86c37a12.js",
-      "size": 332380,
-      "hash": "102fd772cf1f2f4818cbac5e4d211d0f154c267944f0769a9e2c1fb602277a40"
+      "name": "assets/main-84c2bcb4.js",
+      "size": 332827,
+      "hash": "1e940d071534d859e71a2b25bd8abef4bc49d7df2d2b3afa05f8b08a75f3f861"
     },
     {
       "name": "assets/space-grotesk-latin-wght-normal-6153d417.woff2",
@@ -54,7 +54,7 @@
     {
       "name": "index.html",
       "size": 771,
-      "hash": "bdd2dba05b0108de5f3e85420c6a81174aff97c3c3ebbad9df913cbe78d300ae"
+      "hash": "fbab949ba057566bb202b854beb583f4dbb505110e95eaa7c687da92eb47ab56"
     },
     {
       "name": "manifest.json",
@@ -68,8 +68,8 @@
     },
     {
       "name": "service-worker.js",
-      "size": 5497,
-      "hash": "b55ade75fb3248158c5882d4d3640aa08effd8bc6ac58583fe0881bcbd979512"
+      "size": 6098,
+      "hash": "fcf71a9d80247e7ab20dc21a058da00251891baf0f287d113aa1345302072ccf"
     },
     {
       "name": "third-party-licenses.txt",

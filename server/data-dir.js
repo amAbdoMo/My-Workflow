@@ -1,3 +1,6 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.DATA_DIR = void 0;
 // Resolves the persistent data directory.
 //
 // Priority:
@@ -12,31 +15,30 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-
 const LEGACY_DIR = path.join(__dirname, "data");
 const PERSISTENT_FILES = ["auth.json", "secret.key", "store.json"];
-
 function migrateLegacyFiles(targetDir) {
-  try {
-    if (!fs.existsSync(LEGACY_DIR)) return;
-    fs.mkdirSync(targetDir, { recursive: true });
-    for (const name of PERSISTENT_FILES) {
-      const from = path.join(LEGACY_DIR, name);
-      const to = path.join(targetDir, name);
-      if (fs.existsSync(from) && !fs.existsSync(to)) {
-        fs.copyFileSync(from, to);
-      }
+    try {
+        if (!fs.existsSync(LEGACY_DIR))
+            return;
+        fs.mkdirSync(targetDir, { recursive: true });
+        for (const name of PERSISTENT_FILES) {
+            const from = path.join(LEGACY_DIR, name);
+            const to = path.join(targetDir, name);
+            if (fs.existsSync(from) && !fs.existsSync(to)) {
+                fs.copyFileSync(from, to);
+            }
+        }
     }
-  } catch (error) {
-    console.error("[data-dir] legacy migration failed:", error.message);
-  }
+    catch (error) {
+        console.error("[data-dir] legacy migration failed:", String(error));
+    }
 }
-
 function resolveDataDir() {
-  if (process.env.WIZARD_DATA_DIR) return process.env.WIZARD_DATA_DIR;
-  const homeDataDir = path.join(os.homedir(), "wizard-data");
-  migrateLegacyFiles(homeDataDir);
-  return homeDataDir;
+    if (process.env.WIZARD_DATA_DIR)
+        return process.env.WIZARD_DATA_DIR;
+    const homeDataDir = path.join(os.homedir(), "wizard-data");
+    migrateLegacyFiles(homeDataDir);
+    return homeDataDir;
 }
-
-module.exports = { DATA_DIR: resolveDataDir() };
+exports.DATA_DIR = resolveDataDir();

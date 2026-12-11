@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022"
+    ],
+    "module": "CommonJS",
+    "moduleDetection": "force",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmitOnError": true,
+    "rootDir": ".",
+    "outDir": "..",
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "../src/node_modules/@types"
+    ],
+    "paths": {
+      "electron": [
+        "../src/node_modules/electron"
+      ],
+      "express": [
+        "../src/node_modules/@types/express"
+      ],
+      "web-push": [
+        "../src/node_modules/@types/web-push"
+      ]
+    },
+    "noUnusedLocals": true
+  },
+  "include": [
+    "**/*.ts"
+  ],
+  "exclude": []
+}

@@ -1,0 +1,109 @@
+import test = require("node:test");
+import assert = require("node:assert/strict");
+import fs = require("node:fs");
+import path = require("node:path");
+import os = require("node:os");
+const { execFileSync, spawnSync } = require("node:child_process") as typeof import("node:child_process");
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-test-"));
+process.env.WIZARD_DATA_DIR = dir;
+process.env.WIZARD_TEST_APP = "1";
+const legacy = {
+  "wizard-schedules": { value: "[]", updatedAt: 10 },
+  "wizard-schedule-snippets": { value: JSON.stringify([{ title: "My snippet", content: "سلام" }]), updatedAt: 20 },
+  "removed": { value: null, updatedAt: 30 },
+};
+const original = path.join(dir, "store.json");
+fs.writeFileSync(original, JSON.stringify(legacy));
+const store = require("./store") as typeof import("./store");
+
+test.after(() => {
+  store.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("verified migration, atomic writes, deltas, stale edits and recovery", () => {
+  const { file } = require("./workspace-backup").snapshotLegacyStore(dir);
+  assert.deepEqual(fs.readFileSync(file), fs.readFileSync(original));
+  assert.deepEqual(store.getAll(), legacy);
+  const start = store.cursor();
+  assert.deepEqual(store.changesSince(start).entries, {});
+  const key = "wizard-schedules";
+  assert.equal(store.mergeEntries([{ key, value: "[]", updatedAt: 99 }])[key].accepted, true);
+  assert.equal(store.cursor(), start);
+  assert.throws(() => store.mergeEntries([{ key, value: "oops" , updatedAt: 45 }, { key: "bad", value: null, updatedAt: Infinity }]));
+  assert.equal(store.cursor(), start);
+  const next = store.mergeEntries([{ key, value: "[1]", updatedAt: 100 }])[key];
+  assert.equal(store.mergeEntries([{ key, value: "[2]", updatedAt: 5 }])[key].accepted, false);
+  assert.deepEqual(store.changesSince(start).entries, { [key]: store.get(key) });
+  assert.equal(store.get(key)?.value, "[1]");
+  const before = store.cursor();
+  store.mergeEntries([{ key, value: null, updatedAt: next.updatedAt + 1 }]);
+  assert.equal(store.changesSince(before).entries[key].value, null);
+  const restart = execFileSync(process.execPath, ["-e", 'console.log(JSON.stringify(require("./server/store").getAll()))']);
+  assert.deepEqual(JSON.parse(String(restart)), store.getAll());
+  const output = path.join(dir, "rollback.json");
+  execFileSync(process.execPath, ["scripts/export-legacy-store.js", output]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(output, "utf8")), store.getAll());
+  assert.deepEqual(JSON.parse(fs.readFileSync(original, "utf8")), legacy);
+  store.importStore(legacy, "replace");
+  assert.equal(store.changesSince(before).full, true);
+  assert.deepEqual(store.getAll(), legacy);
+});
+
+test("damaged backup aborts migration before any rows are published", () => {
+  const temp = fs.mkdtempSync(path.join(dir, "damaged-"));
+  fs.copyFileSync(original, path.join(temp, "store.json"));
+  const { file } = require("./workspace-backup").snapshotLegacyStore(temp);
+  fs.writeFileSync(file, "{}");
+  const run = () => spawnSync(process.execPath, ["-e", 'require("./server/store")'], {
+    env: { ...process.env, WIZARD_DATA_DIR: temp }, encoding: "utf8",
+  });
+  assert.match(run().stderr, /backup verification failed/);
+  fs.copyFileSync(original, file);
+  assert.equal(run().status, 0);
+});
+
+test("bootstrap, old clients, cache policy and deferred IMAP result", async t => {
+  const imap = require("./imap-service");
+  let finish!: (value: { ok: boolean }) => void;
+  imap.runMigration = () => new Promise(resolve => { finish = resolve; });
+  const server = (require("./index") as typeof import("./index")).app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await require("node:events").once(server, "listening");
+  const root = "http://127.0.0.1:" + (server.address() as import("node:net").AddressInfo).port;
+  const call = (url: string, options?: RequestInit) => fetch(root + url, options);
+  assert.equal((await (await call("/api/bootstrap")).json() as { authenticated: boolean }).authenticated, false);
+  assert.equal((await call("/api/data?since=")).status, 401);
+  const headers = { Authorization: "Bearer " + require("./auth").issueToken(), "Content-Type": "application/json" };
+  const { entries, cursor } = await (await call("/api/bootstrap", { headers })).json() as ReturnType<typeof store.changesSince>;
+  assert.deepEqual(entries, legacy);
+  assert.deepEqual(await (await call("/api/data", { headers })).json(), legacy);
+  const key = "wizard-schedules";
+  const response = await call("/api/data", { method: "PUT", headers,
+    body: JSON.stringify({ clientId: "test", entries: [{ key, updatedAt: 123, value: "[7]" }] }) });
+  const receipt = await response.json() as { before: string; results: ReturnType<typeof store.mergeEntries> };
+  assert.equal(receipt.before, cursor);
+  assert.equal(receipt.results[key].value, undefined);
+  const delta = await (await call("/api/data?since=" + cursor, { headers })).json() as ReturnType<typeof store.changesSince>;
+  assert.equal(delta.full, false);
+  assert.deepEqual(Object.keys(delta.entries), [key]);
+  const job = await call("/api/imap/start?async=1", { method: "POST", headers, body: "{}" });
+  assert.equal(job.status, 202);
+  const path = "/api/imap/jobs/" + (await job.json() as { jobId: string }).jobId;
+  assert.equal((await call(path)).status, 401);
+  assert.equal((await (await call(path, { headers })).json() as { running?: boolean; result?: unknown }).running, true);
+  finish({ ok: true });
+  assert.deepEqual((await (await call(path, { headers })).json() as { running?: boolean; result?: unknown }).result, { ok: true });
+  for (const file of ["/", "/desktop-renderer.json", "/service-worker.js"]) {
+    assert.equal((await call(file)).headers.get("cache-control"), "no-cache");
+  }
+  assert.equal((await call("/assets/missing.js")).status, 404);
+  const asset = (await (await call("/")).text()).match(/assets\/main-[\w-]+\.js/)![0];
+  assert.match((await call("/" + asset)).headers.get("cache-control") || "", /immutable/);
+});
+
+test("mail restoration orders numbered messages numerically", () => {
+  const { compareMessageFiles } = require("../shared/mail") as typeof import("../shared/mail");
+  assert.deepEqual(["10.eml", "2.eml", "1.eml"].sort(compareMessageFiles), ["1.eml", "2.eml", "10.eml"]);
+});

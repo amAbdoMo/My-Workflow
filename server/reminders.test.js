@@ -1,13 +1,13 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const test = require("node:test");
-
 const PROJECT_ROOT = path.join(__dirname, "..");
-
-const PUSH_SCENARIO = String.raw`
+const PUSH_SCENARIO = String.raw `
   const crypto = require("node:crypto");
   const https = require("node:https");
   const path = require("node:path");
@@ -89,10 +89,9 @@ const PUSH_SCENARIO = String.raw`
     process.exitCode = 1;
   });
 `;
-
 function runRepeatScenario(mode) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-reminder-test-"));
-  const scenario = String.raw`
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-reminder-test-"));
+    const scenario = String.raw `
     const path = require("node:path");
     const store = require(path.join(process.env.PROJECT_ROOT, "server", "store.js"));
     const reminders = require(path.join(process.env.PROJECT_ROOT, "server", "reminders.js"));
@@ -125,84 +124,78 @@ function runRepeatScenario(mode) {
       nextOccurrenceId: reminders._createOccurrenceId(todoId, savedTodo.dueAt),
     }));
   `;
-
-  const execution = spawnSync(process.execPath, ["-e", scenario], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PROJECT_ROOT,
-      SCENARIO_MODE: mode,
-      WIZARD_DATA_DIR: dataDir,
-    },
-  });
-  fs.rmSync(dataDir, { recursive: true, force: true });
-  assert.equal(execution.status, 0, execution.stderr);
-  return JSON.parse(execution.stdout);
-}
-
-test("missing repeat field heals one late occurrence without duplicate replay", () => {
-  const outcome = runRepeatScenario("missing-field");
-  const notification = outcome.firstScan.fresh[0];
-
-  assert.equal(outcome.firstScan.fresh.length, 1);
-  assert.equal(outcome.firstScan.rescheduled, true);
-  assert.equal(notification.id, outcome.expectedId);
-  assert.notEqual(notification.id, outcome.nextOccurrenceId);
-  assert.equal(notification.late, true);
-  assert.ok(notification.lateByMs >= 10_700_000);
-  assert.equal(outcome.savedTodo.repeat, "daily");
-  assert.ok(Date.parse(outcome.savedTodo.dueAt) > Date.now());
-  assert.equal(outcome.secondScan.fresh.length, 0);
-});
-
-test("explicit no-repeat choice sends once and remains disabled", () => {
-  const outcome = runRepeatScenario("explicit-none");
-
-  assert.equal(outcome.firstScan.fresh.length, 1);
-  assert.equal(outcome.firstScan.rescheduled, false);
-  assert.equal(outcome.savedTodo.repeat, "");
-  assert.equal(outcome.secondScan.fresh.length, 0);
-});
-
-function runPushScenario(mode) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-push-test-"));
-  try {
-    const execution = spawnSync(process.execPath, ["-e", PUSH_SCENARIO], {
-      encoding: "utf8",
-      timeout: 10_000,
-      env: { ...process.env, PROJECT_ROOT, SCENARIO_MODE: mode, WIZARD_DATA_DIR: dataDir },
+    const execution = spawnSync(process.execPath, ["-e", scenario], {
+        encoding: "utf8",
+        env: {
+            ...process.env,
+            PROJECT_ROOT,
+            SCENARIO_MODE: mode,
+            WIZARD_DATA_DIR: dataDir,
+        },
     });
-    assert.equal(execution.status, 0, execution.error?.message || execution.stderr);
-    return JSON.parse(execution.stdout);
-  } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
-  }
+    assert.equal(execution.status, 0, execution.stderr);
+    return JSON.parse(execution.stdout);
 }
-
-test("payment reminders recur independently of tasks, skipping settled and cleared entries", () => {
-  const { outcome, secondScan, entries, projects, notifications, requests } = runPushScenario("payments");
-  assert.equal(outcome.notificationsCreated, 3);
-  assert.equal(secondScan.notificationsCreated, 0);
-  assert.equal(requests.length, 3);
-  assert.ok(requests.every((request) => request.headers.Urgency === "high"));
-  assert.equal(notifications.filter((item) => item.category === "Payments").length, 2);
-  assert.match(notifications.find((item) => item.paymentId === "refund").text, /Keyboard/);
-  assert.ok(notifications.some((item) => item.paymentId === "project-payment-42"));
-  assert.ok(Date.parse(entries[0].dueAt) > Date.now());
-  assert.ok(Date.parse(projects[0].paymentReminder.dueAt) > Date.now());
-  assert.deepEqual(entries[0].history, [{ cents: 2500 }]);
+test("missing repeat field heals one late occurrence without duplicate replay", () => {
+    const outcome = runRepeatScenario("missing-field");
+    const notification = outcome.firstScan.fresh[0];
+    assert.equal(outcome.firstScan.fresh.length, 1);
+    assert.equal(outcome.firstScan.rescheduled, true);
+    assert.equal(notification.id, outcome.expectedId);
+    assert.notEqual(notification.id, outcome.nextOccurrenceId);
+    assert.equal(notification.late, true);
+    assert.ok(notification.lateByMs >= 10_700_000);
+    assert.equal(outcome.savedTodo.repeat, "daily");
+    assert.ok(Date.parse(outcome.savedTodo.dueAt) > Date.now());
+    assert.equal(outcome.secondScan.fresh.length, 0);
 });
-
+test("explicit no-repeat choice sends once and remains disabled", () => {
+    const outcome = runRepeatScenario("explicit-none");
+    assert.equal(outcome.firstScan.fresh.length, 1);
+    assert.equal(outcome.firstScan.rescheduled, false);
+    assert.equal(outcome.savedTodo.repeat, "");
+    assert.equal(outcome.secondScan.fresh.length, 0);
+});
+function runPushScenario(mode) {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-push-test-"));
+    try {
+        const execution = spawnSync(process.execPath, ["-e", PUSH_SCENARIO], {
+            encoding: "utf8",
+            timeout: 10_000,
+            env: { ...process.env, PROJECT_ROOT, SCENARIO_MODE: mode, WIZARD_DATA_DIR: dataDir },
+        });
+        assert.equal(execution.status, 0, execution.error?.message || execution.stderr);
+        return JSON.parse(execution.stdout);
+    }
+    finally {
+        fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+}
+test("payment reminders recur independently of tasks, skipping settled and cleared entries", () => {
+    const { outcome, secondScan, entries, projects, notifications, requests } = runPushScenario("payments");
+    assert.equal(outcome.notificationsCreated, 3);
+    assert.equal(secondScan.notificationsCreated, 0);
+    assert.equal(requests.length, 3);
+    assert.ok(requests.every((request) => request.headers.Urgency === "high"));
+    assert.equal(notifications.filter((item) => item.category === "Payments").length, 2);
+    assert.match(notifications.find((item) => item.paymentId === "refund").text, /Keyboard/);
+    assert.ok(notifications.some((item) => item.paymentId === "project-payment-42"));
+    assert.ok(Date.parse(entries[0].dueAt) > Date.now());
+    assert.ok(Date.parse(projects[0].paymentReminder.dueAt) > Date.now());
+    assert.deepEqual(entries[0].history, [{ cents: 2500 }]);
+});
 for (const mode of ["scheduled", "test"]) {
-  test(`${mode} reminders use high-priority HTTP delivery for sleeping phones`, () => {
-    const { requests, outcome } = runPushScenario(mode);
-    assert.equal(requests.length, 1);
-    assert.equal(requests[0].headers.Urgency, "high");
-    assert.equal(requests[0].headers.TTL, 43200);
-    assert.equal(requests[0].headers["Content-Encoding"], "aes128gcm");
-    assert.ok(requests[0].encryptedBytes > 0);
-    assert.equal(outcome.deliveries.length, 1);
-    assert.equal(outcome.deliveries[0].ok, true);
-    if (mode === "scheduled") assert.equal(outcome.notificationsCreated, 1);
-  });
+    test(`${mode} reminders use high-priority HTTP delivery for sleeping phones`, () => {
+        const { requests, outcome } = runPushScenario(mode);
+        assert.equal(requests.length, 1);
+        assert.equal(requests[0].headers.Urgency, "high");
+        assert.equal(requests[0].headers.TTL, 43200);
+        assert.equal(requests[0].headers["Content-Encoding"], "aes128gcm");
+        assert.ok(requests[0].encryptedBytes > 0);
+        assert.equal(outcome.deliveries.length, 1);
+        assert.equal(outcome.deliveries[0].ok, true);
+        if (mode === "scheduled")
+            assert.equal(outcome.notificationsCreated, 1);
+    });
 }
