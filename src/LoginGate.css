@@ -8,17 +8,17 @@
   background: radial-gradient(ellipse at 50% 0%, #1b383f, transparent 62%), #0e1620;
   color: #edf4f6;
   color-scheme: dark;
-  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  font: 14px/1.45 "DM Sans", "Segoe UI", system-ui, sans-serif;
 }
 
 .gate-frame {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   width: min(790px, 100%);
-  min-height: 430px;
-  border: 1px solid #476673;
+  min-height: 480px;
+  border: 1px solid #344661;
   border-radius: 14px;
-  background: #172634;
+  background: #152135;
   box-shadow: 0 18px 55px rgb(0 0 0 / 30%);
   overflow: hidden;
 }
@@ -28,7 +28,10 @@
   align-content: space-between;
   gap: 20px;
   padding: 32px;
-  background: linear-gradient(145deg, #244840, #142735 75%);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 65% 45%, #225568, transparent 62%), linear-gradient(145deg, #19384b, #111c35);
 }
 .gate-brand {
   display: flex;
@@ -58,37 +61,6 @@
   max-width: 30ch;
   margin: 9px 0 0;
 }
-.gate-decoration {
-  display: grid;
-  gap: 6px;
-  max-width: 255px;
-}
-.gate-decoration span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #83d0b6;
-}
-.gate-decoration span::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-}
-.gate-decoration span::after {
-  content: "";
-  width: 70%;
-  height: 2px;
-  background: #527c76;
-  border-radius: 2px;
-}
-.gate-decoration span:nth-child(2)::after {
-  width: 45%;
-}
-.gate-decoration span:nth-child(3)::after {
-  width: 55%;
-}
 .gate-card {
   display: grid;
   align-content: center;
@@ -117,7 +89,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid #40596b;
-  border-radius: 7px;
+  border-radius: 10px;
   background: #101c28;
   color: #edf4f6;
 }
@@ -127,7 +99,7 @@
 .gate-button, .gate-password-toggle {
   min-height: 44px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 10px;
   padding: 0 11px;
   font-weight: 680;
   cursor: pointer;
@@ -172,7 +144,7 @@
   padding: 8px 10px;
   color: #ffd2cc;
   border: 1px solid #80554f;
-  border-radius: 7px;
+  border-radius: 10px;
   background: #412c31;
 }
 .gate-splash {
@@ -195,7 +167,7 @@
   .gate-intro {
     padding: 16px 18px;
   }
-  .gate-intro-copy, .gate-decoration {
+  .gate-intro-copy, .gate-intro .orbit-art {
     display: none;
   }
   .gate-card {

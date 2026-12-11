@@ -3,12 +3,14 @@ import "./App.css";
 import "./Workspace.css";
 import "./MintStarfield.css";
 import { WorkspaceActions, WorkspaceBreadcrumb, WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceNavigation } from "./WorkspaceNavigation";
-import { MintMeteor, MintSky, useStarfieldPaused } from "./MintStarfield";
+import { MintMeteor, MintSky, Orbit, useStarfieldPaused } from "./MintStarfield";
 import seedSnippets from "./seedSnippets.json";
 import generalSnippets from "./generalSnippets.json";
 import { createZip, snippetFileName } from "./zipTools";
 import { apiFetch, isElectron } from "./api";
 import Payments from "./Payments";
+import WorkspaceSearch, { SearchButton } from "./WorkspaceSearch";
+import "./Orbit.css";
 import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, maskMoney, convertMoney, normalizePayments, getPaymentSummary,
@@ -546,10 +548,11 @@ function ThemeToggle({ theme, onToggle }) {
       aria-pressed={theme === "light"}
       onClick={onToggle}
     >
+      <WorkspaceIcon name={theme === "dark" ? "moon" : "sun"} />
       <span className="theme-toggle-track">
         <span className="theme-toggle-thumb" />
       </span>
-      <span>{theme === "dark" ? "Dark" : "Light"}</span>
+      <span>{theme === "dark" ? "Dark" : "Light"} mode</span>
     </button>
   );
 }
@@ -815,6 +818,11 @@ export default function App() {
   const [todoNewCategory, setTodoNewCategory] = useState("");
   const [todoCategoryMenuOpen, setTodoCategoryMenuOpen] = useState(false);
   const [todoFilter, setTodoFilter] = useState("all");
+  const [taskStatus, setTaskStatus] = useState("all");
+  const [projectStatus, setProjectStatus] = useState("all");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [jumpToTask, setJumpToTask] = useState(null);
   const [todoFilterMenuOpen, setTodoFilterMenuOpen] = useState(false);
   const [todoEditId, setTodoEditId] = useState(null);
   const [todoEditText, setTodoEditText] = useState("");
@@ -937,6 +945,14 @@ export default function App() {
       localStorage.setItem(ACTIVE_TAB_KEY, activeTab);
     } catch {}
   }, [activeTab]);
+
+  useEffect(() => {
+    if (jumpToTask === null || activeTab !== "todos") return;
+    const row = document.getElementById(`task-${jumpToTask}`);
+    row?.scrollIntoView({ block: "center" });
+    row?.querySelector("input")?.focus({ preventScroll: true });
+    setJumpToTask(null);
+  }, [activeTab, jumpToTask]);
 
   // ----- deadline notifications (server is the source of truth) -----
   useEffect(() => {
@@ -1432,8 +1448,12 @@ export default function App() {
   );
   const notesProject = enrichedSites.find((site) => String(site.id) === String(notesProjectId)) || null;
 
+  const urgent = enrichedSites.filter((site) => site.daysLeft >= 0 && site.daysLeft <= 4);
+  const overdue = enrichedSites.filter((site) => site.daysLeft < 0);
+  const unpaidProjects = enrichedSites.filter((site) => !site.effectivePaid && site.priceValue > 0 && site.remainingValue > 0.005);
+  const projectGroups = { all: enrichedSites, urgent, overdue, unpaid: unpaidProjects };
   const scheduleSearchQuery = search.toLowerCase().trim();
-  const searchMatchedSites = enrichedSites.filter((site) => {
+  const searchMatchedSites = projectGroups[projectStatus].filter((site) => {
     if (!scheduleSearchQuery) return true;
     return `${site.name} ${site.url} ${site.clientName} ${site.price || ""} ${site.effectivePaid ? "paid" : "unpaid"} ${site.paymentStatus} ${site.notesList
       .map((note) => note.text)
@@ -1454,9 +1474,6 @@ export default function App() {
     return matchesClient;
   });
 
-  const urgent = enrichedSites.filter((site) => site.daysLeft >= 0 && site.daysLeft <= 4);
-  const overdue = enrichedSites.filter((site) => site.daysLeft < 0);
-  const unpaidProjects = enrichedSites.filter((site) => !site.effectivePaid && site.priceValue > 0 && site.remainingValue > 0.005);
   const unpaidTotal = unpaidProjects.reduce((sum, site) => sum + convertMoney(site.remainingValue, site.currency, unpaidCurrency, usdEgpRate), 0);
   const nextProject = enrichedSites.find((site) => site.daysLeft >= 0);
   const selectedClient = clients.find((client) => String(client.id) === String(form.clientId));
@@ -1491,10 +1508,11 @@ export default function App() {
   const todoCategories = ["General", ...Array.from(new Set(todoItems.map((todo) => todo.category || "General"))).filter((category) => category !== "General").sort()];
   const unreadNotificationCount = notifications.filter((notification) => !notification.read).length;
   const activeTodoCategory = todoCategory === "__new__" ? todoNewCategory.trim() : todoCategory;
-  const filteredTodoItems = todoFilter === "all" ? todoItems : todoItems.filter((todo) => (todo.category || "General") === todoFilter);
-  const completedTodoCount = filteredTodoItems.filter((todo) => todo.done).length;
-  const openTodoCount = filteredTodoItems.length - completedTodoCount;
-  const todoCompletionPercent = filteredTodoItems.length > 0 ? Math.round((completedTodoCount / filteredTodoItems.length) * 100) : 0;
+  const categoryTasks = todoFilter === "all" ? todoItems : todoItems.filter((todo) => (todo.category || "General") === todoFilter);
+  const filteredTodoItems = categoryTasks.filter((todo) => taskStatus === "all" || todo.done === (taskStatus === "done"));
+  const completedTodoCount = categoryTasks.filter((todo) => todo.done).length;
+  const openTodoCount = categoryTasks.length - completedTodoCount;
+  const todoCompletionPercent = categoryTasks.length ? Math.round((completedTodoCount / categoryTasks.length) * 100) : 0;
   const totalCompletedTodoCount = todoItems.filter((todo) => todo.done).length;
   const todoFilterLabel = todoFilter === "all" ? "All categories" : todoFilter;
   const todoCategoryCounts = todoItems.reduce((counts, todo) => {
@@ -1548,6 +1566,7 @@ export default function App() {
       setTodoNewCategory("");
     }
     setTodoFilter("all");
+    setTaskStatus("all");
   }
 
   function startEditingTodo(todo) {
@@ -2536,6 +2555,42 @@ export default function App() {
     </div>
   );
 
+  function resetProjectFilters() {
+    setSearch("");
+    setProjectStatus("all");
+    setClientFilter("all");
+  }
+
+  function chooseResult({ tab, item }) {
+    setSearchOpen(false);
+    if (tab === "clients") {
+      setShowClients(true);
+      return;
+    }
+    if (tab === "client") {
+      resetProjectFilters();
+      setClientFilter(String(item.id));
+      setActiveTab("schedule");
+    } else {
+      setActiveTab(tab);
+    }
+    appScrollRef.current?.scrollTo?.(0, 0);
+    if (!item) return;
+    if (tab === "schedule") setNotesProjectId(item.id);
+    if (tab === "payments") setSelectedPayment(item);
+    if (tab === "snippets") {
+      setSnippetSearch("");
+      setSnippetCategory("All");
+      setSelectedSnippetId(item.id);
+      setSnippetView("preview");
+    }
+    if (tab === "todos") {
+      setTodoFilter("all");
+      setTaskStatus("all");
+      setJumpToTask(item.id);
+    }
+  }
+
   const showSnippetLibrarySky = mobileSchedule && snippetView === "browse";
 
   return (
@@ -2568,6 +2623,7 @@ export default function App() {
       <MintSky layer="workspace" />
       <header className="topbar">
         <WorkspaceBreadcrumb activeTab={activeTab} />
+        <SearchButton onOpen={() => { setTopbarMenuOpen(false); setSearchOpen(true); }} />
         <div className="topbar-actions" ref={topbarActionsRef}>
           <button
             className="topbar-menu-button"
@@ -2583,18 +2639,11 @@ export default function App() {
               setTopbarMenuOpen((open) => !open);
             }}
           >
-            <svg className="topbar-menu-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 6h16" />
-              <path d="M4 12h16" />
-              <path d="M4 18h16" />
-            </svg>
+            <WorkspaceIcon name="menu" />
           </button>
           <div id={TOPBAR_MENU_ID} className={`topbar-menu${topbarMenuOpen ? " topbar-menu-open" : ""}`} onClick={(event) => event.stopPropagation()}>
             <button className="icon-action topbar-settings-action" type="button" aria-label="Settings" title="Settings" onClick={() => { setTopbarMenuOpen(false); setActiveTab((current) => (current === "settings" ? "schedule" : "settings")); }}>
-              <svg className="topbar-settings-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
+              <WorkspaceIcon name="settings" />
               <span className="topbar-settings-label">Settings</span>
             </button>
             <div className="topbar-theme-row">
@@ -2605,10 +2654,7 @@ export default function App() {
             </button>
           </div>
           <button className="icon-action topbar-bell-action" type="button" aria-label={`Notifications${unreadNotificationCount ? ` (${unreadNotificationCount} unread)` : ""}`} title="Notifications" onClick={() => setNotificationsOpen(true)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-            </svg>
+            <WorkspaceIcon name="bell" />
             {unreadNotificationCount > 0 && <span className="bell-badge">{unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}</span>}
           </button>
         </div>
@@ -2618,25 +2664,30 @@ export default function App() {
       <div className="workspace-content">
       {activeTab === "schedule" ? (
       <>
-      <WorkspaceHeading title="Schedule" description="Track project deadlines, progress, and payments.">
+      <WorkspaceHeading title="Schedule" description={sites.length ? `${averageDays} days remaining on average across your projects.` : "Track your first project and its deadline."}>
         <button className="primary-action" type="button" onClick={openCreateForm}><WorkspaceIcon name="plus" />Add project</button>
       </WorkspaceHeading>
       <section className="bento-grid" aria-label="Project overview">
         <article className="bento-card bento-card-large overview-card mint-feature">
           <MintSky layer="feature" scene="schedule" />
+          <Orbit />
           <div>
-            <p className="card-kicker">Next deadline</p>
-            <h2>{nextProject ? nextProject.name : "No active deadlines"}</h2>
+            <p className="card-kicker"><WorkspaceIcon name="schedule" />Next deadline</p>
+            <h2>{nextProject ? (
+              <button className="deadline-link" type="button" onClick={() => setNotesProjectId(nextProject.id)}>
+                {nextProject.name} <WorkspaceIcon name="outgoing" />
+              </button>
+            ) : "No upcoming deadlines"}</h2>
             <p className="muted">
               {nextProject
-                ? `${nextProject.daysLeft === 0 ? "Due today" : `${nextProject.daysLeft} days remaining`} - ${nextProject.deadline}`
-                : "Add a project to start tracking delivery dates."}
+                ? `${nextProject.daysLeft === 0 ? "Due today" : nextProject.daysLeft === 1 ? "Due tomorrow" : `${nextProject.daysLeft} days left`} · ${nextProject.deadline}`
+                : overdue.length ? "Review overdue projects below." : "Add a project to start tracking delivery dates."}
             </p>
           </div>
           {nextProject && (
             <div className="deadline-timeline">
-              <div className="progress-track" aria-label={`${Math.round(nextProject.progress)} percent complete`}><span style={{ width: `${nextProject.progress}%` }} /></div>
-              <div className="deadline-timeline-labels"><span>Started {nextProject.start}</span><strong>{Math.round(nextProject.progress)}% complete</strong></div>
+              <div className="progress-track" aria-label={`${Math.round(nextProject.progress)} percent elapsed`}><span style={{ width: `${nextProject.progress}%` }} /></div>
+              <div className="deadline-timeline-labels"><span>Started {nextProject.start}</span><strong>{Math.round(nextProject.progress)}% elapsed</strong></div>
             </div>
           )}
         </article>
@@ -2644,7 +2695,7 @@ export default function App() {
         <article className="bento-card bento-card-large unpaid-card">
           <div className="unpaid-card-head">
             <div>
-              <p className="card-kicker">Unpaid projects</p>
+              <p className="card-kicker"><WorkspaceIcon name="wallet" />Unpaid projects</p>
               <h2>{moneyVisible ? formatMoney(unpaidTotal, unpaidCurrency) : maskMoney(unpaidCurrency)}</h2>
               <small>{currencyRateStatus}: 1 USD = {formatMoney(usdEgpRate, "EGP")}</small>
             </div>
@@ -2670,34 +2721,26 @@ export default function App() {
 
         </article>
 
-        <article className="bento-card metric-card">
-          <p className="card-kicker">Projects</p>
-          <strong>{sites.length}</strong>
-          <span>Total tracked</span>
-        </article>
-
-        <article className="bento-card metric-card">
-          <p className="card-kicker">Urgent</p>
-          <strong>{urgent.length}</strong>
-          <span>Due within 4 days</span>
-        </article>
-
-        <article className="bento-card metric-card">
-          <p className="card-kicker">Overdue</p>
-          <strong>{overdue.length}</strong>
-          <span>Needs attention</span>
-        </article>
-
-        <article className="bento-card metric-card">
-          <p className="card-kicker">Average</p>
-          <strong>{averageDays}</strong>
-          <span>Days remaining</span>
-            </article>
-          </section>
+        {[
+          ["all", "Projects", "projects", "All projects"],
+          ["urgent", "Urgent", "clock", "Due within four days"],
+          ["overdue", "Overdue", "overdue", "Past deadline"],
+          ["unpaid", "Unpaid", "wallet", "With a balance due"],
+        ].map(([value, label, icon, hint]) => (
+          <button className="bento-card metric-card" key={value} type="button" title={hint}
+            data-filter={value} aria-pressed={projectStatus === value}
+            onClick={() => setProjectStatus(projectStatus === value ? "all" : value)}>
+            <WorkspaceIcon name={icon} />
+            <span>{label}</span>
+            <strong>{projectGroups[value].length}</strong>
+          </button>
+        ))}
+      </section>
 
       <section className="toolbar" aria-label="Project filters">
         <input
           className="search-input"
+          type="search"
           placeholder="Search projects"
           aria-label="Search projects or URLs"
           value={search}
@@ -2718,7 +2761,7 @@ export default function App() {
             onClick={() => setClientFilterMenuOpen((open) => !open)}
           >
             <span>{selectedClientFilterLabel}</span>
-            <b aria-hidden="true">v</b>
+            <WorkspaceIcon name="down" />
           </button>
 
           {clientFilterMenuOpen && (
@@ -2778,9 +2821,9 @@ export default function App() {
         {filtered.length === 0 ? (
           <article className="empty-state">
             <h2>No projects found</h2>
-            <p>{sites.length === 0 ? "Create your first website deadline." : "Try a different search."}</p>
-            <button className="primary-action" type="button" onClick={openCreateForm}>
-              Add Project
+            <p>{sites.length === 0 ? "Create your first website deadline." : "Try a different search or filter."}</p>
+            <button className="primary-action" type="button" onClick={sites.length ? resetProjectFilters : openCreateForm}>
+              {sites.length ? "Clear filters" : "Add project"}
             </button>
           </article>
         ) : (
@@ -2815,8 +2858,8 @@ export default function App() {
                   <div className="project-details-content">
                     <div className="project-details-layout">
                       <div className="project-card-top">
-                        <div>
-                          <h2>{site.name}</h2>
+                        <div data-initial={Array.from(String(site.name || "").trim())[0]?.toUpperCase()}>
+                          <h2><button type="button" className="project-name" onClick={() => setNotesProjectId(site.id)}>{site.name}</button></h2>
                           <div className="project-identity-row">
                             {site.clientName ? <div className="project-client">{site.clientName}</div> : null}
                             {site.href ? (
@@ -2877,13 +2920,7 @@ export default function App() {
                             title="Notes and payments"
                             onClick={() => setNotesProjectId(site.id)}
                           >
-                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <rect x="5" y="3" width="14" height="18" rx="2" />
-                              <path d="M9 3.5h6" />
-                              <path d="M9 9h6" />
-                              <path d="M9 13h6" />
-                              <path d="M9 17h3" />
-                            </svg>
+                            <WorkspaceIcon name="notes" />
                             {site.notesList.length > 0 && <span className="project-notes-count" aria-hidden="true">{site.notesList.length}</span>}
                           </button>
                         <button type="button" aria-label="Edit" title="Edit project" onClick={() => handleEdit(site)}><WorkspaceIcon name="edit" /></button>
@@ -2902,6 +2939,8 @@ export default function App() {
       </>
       ) : activeTab === "payments" ? (
         <Payments
+          selected={selectedPayment}
+          setSelected={setSelectedPayment}
           projects={enrichedSites}
           clients={clients}
           moneyVisible={moneyVisible}
@@ -2923,6 +2962,7 @@ export default function App() {
           <section className="snippet-toolbar">
             <input
               className="search-input"
+              type="search"
               placeholder="Search snippets"
               aria-label="Search titles, categories, or code"
               value={snippetSearch}
@@ -2937,7 +2977,7 @@ export default function App() {
                 onClick={() => setSnippetFilterMenuOpen((open) => !open)}
               >
                 <span>{snippetCategory === "All" ? "All categories" : snippetCategory}</span>
-                <b aria-hidden="true">v</b>
+                <WorkspaceIcon name="down" />
               </button>
               {snippetFilterMenuOpen && (
                 <div className="client-select-menu" role="listbox">
@@ -3006,10 +3046,10 @@ export default function App() {
                     </div>
                     <div className="snippet-actions">
                       <button className="primary-action" type="button" onClick={() => handleCopySnippet(selectedSnippet)}>
-                        Copy code
+                        <WorkspaceIcon name="copy" />Copy code
                       </button>
                       <button type="button" onClick={() => handleEditSnippet(selectedSnippet)}>
-                        Edit
+                        <WorkspaceIcon name="edit" />Edit
                       </button>
                       <WorkspaceActions label="More snippet actions">
                         <button className="danger-action" type="button" onClick={() => handleDeleteSnippet(selectedSnippet.id)}><WorkspaceIcon name="trash" />Delete snippet</button>
@@ -3022,7 +3062,8 @@ export default function App() {
               ) : (
                 <div className="empty-inline mint-feature">
                   {!showSnippetLibrarySky && <MintSky layer="feature" scene="snippets" />}
-                  Choose a snippet to preview.
+                  <span className="code-emblem"><WorkspaceIcon name="terminal" /></span>
+                  <strong>Choose a snippet to preview.</strong>
                 </div>
               )}
             </article>
@@ -3056,7 +3097,7 @@ export default function App() {
                         <span>
                           {selectedEditorCategory === "__new__" ? snippetForm.category.trim() || "+ Add new category" : snippetForm.category}
                         </span>
-                        <b aria-hidden="true">v</b>
+                        <WorkspaceIcon name="down" />
                       </button>
 
                       {snippetCategoryMenuOpen && (
@@ -3135,8 +3176,11 @@ export default function App() {
         <section className="todo-view" aria-label="To-do list">
           <WorkspaceHeading title="To-Do" description="Capture tasks and set reminders." />
           <section className="todo-summary-strip" aria-label="Task summary">
-            <span><strong>{openTodoCount}</strong> open</span>
-            <span><strong>{completedTodoCount}</strong> done</span>
+            {[["all", "All", categoryTasks.length], ["open", "Open", openTodoCount], ["done", "Done", completedTodoCount]].map(([value, label, count]) => (
+              <button key={value} type="button" aria-pressed={taskStatus === value} onClick={() => setTaskStatus(value)}>
+                {label} <strong>{count}</strong>
+              </button>
+            ))}
             <div className="progress-track" aria-label={`${todoCompletionPercent} percent of visible tasks complete`}><span style={{ width: `${todoCompletionPercent}%` }} /></div>
           </section>
 
@@ -3162,10 +3206,7 @@ export default function App() {
                   title={newTodoDueAt ? `Reminder set for ${formatDueLabel(newTodoDueAt)} — edit` : "Set due date & time for the new item"}
                   onClick={openNewTodoDue}
                 >
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 2" />
-                  </svg>
+                  <WorkspaceIcon name="clock" />
                 </button>
                 <button className="primary-action" type="submit"><WorkspaceIcon name="plus" />Add task</button>
               <div className="client-select todo-category-select" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setTodoCategoryMenuOpen(false); }}>
@@ -3177,7 +3218,7 @@ export default function App() {
                   onClick={() => setTodoCategoryMenuOpen((open) => !open)}
                 >
                   <span>{todoCategory === "__new__" ? todoNewCategory.trim() || "+ New category" : todoCategory}</span>
-                  <b aria-hidden="true">v</b>
+                  <WorkspaceIcon name="down" />
                 </button>
 
                 {todoCategoryMenuOpen && (
@@ -3238,7 +3279,7 @@ export default function App() {
                   onClick={() => setTodoFilterMenuOpen((open) => !open)}
                 >
                   <span>{todoFilterLabel}</span>
-                  <b aria-hidden="true">v</b>
+                  <WorkspaceIcon name="down" />
                 </button>
 
                 {todoFilterMenuOpen && (
@@ -3283,13 +3324,7 @@ export default function App() {
                 disabled={todoFilter === "all" || todoFilter === "General" ? totalCompletedTodoCount === 0 : false}
                 title={todoFilter === "all" || todoFilter === "General" ? "Delete all checked items" : "Delete this category and its items"}
               >
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M3 6h18" />
-                  <path d="M8 6V4h8v2" />
-                  <path d="M19 6l-1 14H6L5 6" />
-                  <path d="M10 11v5" />
-                  <path d="M14 11v5" />
-                </svg>
+                <WorkspaceIcon name="trash" />
               </button>
               <span className="project-count">
                 {filteredTodoItems.length} item{filteredTodoItems.length === 1 ? "" : "s"}
@@ -3298,8 +3333,10 @@ export default function App() {
             </header>
             {filteredTodoItems.length === 0 ? (
               <article className="empty-state todo-empty-state">
-                <h2>{todoItems.length === 0 ? "No to-do items yet" : "No items in this category"}</h2>
-                <p>{todoItems.length === 0 ? "Add the next thing you need to finish." : "Choose another category or add a new item."}</p>
+                <h2>{todoItems.length === 0 ? "No to-do items yet" : "No matching tasks"}</h2>
+                {todoItems.length === 0 ? <p>Add the next thing you need to finish.</p> : (
+                  <button type="button" className="secondary-action" onClick={() => { setTodoFilter("all"); setTaskStatus("all"); }}>Show all tasks</button>
+                )}
               </article>
             ) : (
               <div className="todo-list">
@@ -3310,6 +3347,7 @@ export default function App() {
                       draggingTodoId === todo.id ? "todo-row-dragging" : "",
                     ].filter(Boolean).join(" ")}
                     key={todo.id}
+                    id={`task-${todo.id}`}
                     draggable={filteredTodoItems.length > 1}
                     onDragStart={(event) => handleTodoDragStart(event, todo.id)}
                     onDragEnd={() => setDraggingTodoId(null)}
@@ -3337,7 +3375,14 @@ export default function App() {
                         }}
                       />
                     ) : (
-                      <p className="todo-text-display" dir={getTextDirection(todo.text)}>{todo.text}</p>
+                      <div className="task-copy">
+                        <p className="todo-text-display" dir={getTextDirection(todo.text)}>{todo.text}</p>
+                        {todo.dueAt && !todo.done && (
+                          <span className={Date.parse(todo.dueAt) < Date.now() ? "task-due task-late" : "task-due"}>
+                            <WorkspaceIcon name="bell" />{formatDueLabel(todo.dueAt)}{todo.repeat && ` · ${todo.repeat}`}
+                          </span>
+                        )}
+                      </div>
                     )}
                     <span className="todo-category-badge">{todo.category || "General"}</span>
                     <button
@@ -3354,23 +3399,15 @@ export default function App() {
                         : "Set due date & time"}
                       onClick={() => openTodoDue(todo)}
                     >
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 7v5l3 2" />
-                      </svg>
+                      <WorkspaceIcon name="clock" />
                     </button>
                     {todoEditId === todo.id ? (
                       <button className="icon-action todo-save-action" type="button" aria-label={`Save to-do item ${index + 1}`} onClick={saveEditingTodo}>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M20 6 9 17l-5-5" />
-                        </svg>
+                        <WorkspaceIcon name="check" />
                       </button>
                     ) : (
                       <button className="icon-action todo-edit-action" type="button" aria-label={`Edit to-do item ${index + 1}`} onClick={() => startEditingTodo(todo)}>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                        </svg>
+                        <WorkspaceIcon name="edit" />
                       </button>
                     )}
                     <WorkspaceActions className="todo-row-menu" label={`More actions for to-do item ${index + 1}`}>
@@ -3389,7 +3426,7 @@ export default function App() {
             <h3>App data</h3>
             <article className="bento-card settings-row">
               <span className="settings-icon"><WorkspaceIcon name="download" /></span>
-              <div><h4>Back up app data</h4><p className="muted">Download one JSON file with your projects, snippets, clients, notes, and preferences.</p></div>
+              <div><h4>Back up app data</h4><p className="muted">Save your projects, payments, tasks, clients, notes, snippets and preferences in a JSON file.</p></div>
               <button className="primary-action" type="button" onClick={handleBackup}>Download backup</button>
             </article>
             <article className="bento-card settings-row">
@@ -3427,6 +3464,7 @@ export default function App() {
             ].map(([side, title, shared, accounts, setAccounts]) => (
               <article className="email-account-card" key={side}>
                 <div className="email-account-head">
+                  <WorkspaceIcon name={side === "source" ? "inbox" : "send"} />
                   <div>
                     <h2>{title}</h2>
                     <p className="muted">{side === "source" ? "Copy messages from this provider" : "Copy messages to this provider"}</p>
@@ -3439,7 +3477,7 @@ export default function App() {
                     <div className="client-select" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImapProviderOpen(""); }}>
                       <button className="client-select-button" type="button" aria-haspopup="listbox" aria-expanded={imapProviderOpen === side} onClick={() => { setImapProviderOpen((current) => (current === side ? "" : side)); setImapProviderSearch(""); }}>
                         <span>{PROVIDERS.find((p) => p.host === shared.host)?.name || "Select a provider"}</span>
-                        <b aria-hidden="true">v</b>
+                        <WorkspaceIcon name="down" />
                       </button>
                       {imapProviderOpen === side && (
                         <div className="client-select-menu" role="listbox">
@@ -3492,7 +3530,7 @@ export default function App() {
                       </button>
                       {side === "source" && accounts.length > 1 && (
                         <button className="icon-action" type="button" onClick={() => removeImapAccountPair(index)} disabled={imapMigrating} title="Remove">
-                          X
+                          <WorkspaceIcon name="close" />
                         </button>
                       )}
                     </div>
@@ -3734,7 +3772,7 @@ export default function App() {
                 <h2 id="project-notes-title">{notesProject.name}</h2>
               </div>
               <button className="icon-action" type="button" aria-label="Close notes" onClick={() => setNotesProjectId(null)}>
-                X
+                <WorkspaceIcon name="close" />
               </button>
             </div>
 
@@ -3779,7 +3817,7 @@ export default function App() {
                           title={`Delete payment ${index + 1}`}
                           onClick={() => handleDeleteSitePayment(notesProject.id, payment.id)}
                         >
-                          X
+                          <WorkspaceIcon name="close" />
                         </button>
                       </li>
                     ))}
@@ -3823,7 +3861,7 @@ export default function App() {
                   <input
                     className="payment-label-input"
                     value={modalPayLabel}
-                    placeholder="Note — e.g. deposit, 2nd payment… (optional)"
+                    placeholder="Note (optional)"
                     aria-label="Payment note"
                     onChange={(event) => setModalPayLabel(event.target.value)}
                     onKeyDown={(event) => {
@@ -3894,7 +3932,7 @@ export default function App() {
                 <p className="muted">{editId ? form.name : "Set up a project and its deadline."}</p>
               </div>
               <button className="icon-action" type="button" aria-label="Close modal" onClick={closeForm}>
-                X
+                <WorkspaceIcon name="close" />
               </button>
             </div>
 
@@ -3913,7 +3951,7 @@ export default function App() {
               URL
               <input
                 value={form.url}
-                placeholder="https://example.com"
+                placeholder="example.com"
                 onChange={(event) => setForm((current) => ({ ...current, url: event.target.value }))}
               />
             </label>
@@ -3929,7 +3967,7 @@ export default function App() {
                   onClick={() => setClientMenuOpen((open) => !open)}
                 >
                   <span>{selectedClient ? selectedClient.name : "No client selected"}</span>
-                  <b aria-hidden="true">v</b>
+                  <WorkspaceIcon name="down" />
                 </button>
 
                 {clientMenuOpen && (
@@ -4002,7 +4040,7 @@ export default function App() {
                 Project price
                 <input
                   value={form.price}
-                  placeholder={form.currency === "EGP" ? "E£ EGP — e.g. 50000" : "$ USD — e.g. 1500"}
+                  placeholder={form.currency === "EGP" ? "E£ 50000" : "$ 1500"}
                   inputMode="decimal"
                   onChange={(event) => handlePriceChange(event.target.value)}
                 />
@@ -4062,7 +4100,7 @@ export default function App() {
                         title={`Delete payment ${index + 1}`}
                         onClick={() => handleDeleteFormPayment(payment.id)}
                       >
-                        X
+                        <WorkspaceIcon name="close" />
                       </button>
                     </li>
                   ))}
@@ -4229,6 +4267,11 @@ export default function App() {
         </div>
       )}
 
+      {searchOpen && (
+        <WorkspaceSearch projects={enrichedSites} tasks={todoItems} clients={clients} snippets={snippets}
+          onChoose={chooseResult} onClose={() => setSearchOpen(false)} />
+      )}
+
       {todoDueId && (
         <div className="modal-backdrop" onClick={closeTodoDue}>
           <WorkspaceDialog className="modal todo-due-modal" onDismiss={closeTodoDue} onClick={(event) => { event.stopPropagation(); setDueTimeMenu(null); }} aria-label="Set due date and time">
@@ -4238,7 +4281,7 @@ export default function App() {
                 <h2>Due date &amp; time</h2>
               </div>
               <button className="icon-action" type="button" aria-label="Close reminder settings" onClick={closeTodoDue}>
-                X
+                <WorkspaceIcon name="close" />
               </button>
             </div>
             <p className="todo-due-task" dir={getTextDirection(todoDueText)}>{todoDueText}</p>
@@ -4298,7 +4341,7 @@ export default function App() {
                       }}
                     >
                       <span>{String(dueHour12).padStart(2, "0")}</span>
-                      <b aria-hidden="true">v</b>
+                      <WorkspaceIcon name="down" />
                     </button>
                     {dueTimeMenu === "hour" && (
                       <div className="client-select-menu due-time-menu" role="listbox">
@@ -4329,7 +4372,7 @@ export default function App() {
                       }}
                     >
                       <span>{String(dueSelected ? dueSelected.getMinutes() : 0).padStart(2, "0")}</span>
-                      <b aria-hidden="true">v</b>
+                      <WorkspaceIcon name="down" />
                     </button>
                     {dueTimeMenu === "minute" && (
                       <div className="client-select-menu due-time-menu" role="listbox">
@@ -4360,7 +4403,7 @@ export default function App() {
                       }}
                     >
                       <span>{dueAmPm}</span>
-                      <b aria-hidden="true">v</b>
+                      <WorkspaceIcon name="down" />
                     </button>
                     {dueTimeMenu === "ampm" && (
                       <div className="client-select-menu due-time-menu" role="listbox">
@@ -4392,7 +4435,7 @@ export default function App() {
                      }}
                    >
                      <span>{REPEAT_OPTIONS.find((option) => option.value === dueRepeat)?.label || "No repeat"}</span>
-                     <b aria-hidden="true">v</b>
+                     <WorkspaceIcon name="down" />
                    </button>
                    {dueTimeMenu === "repeat" && (
                      <div className="client-select-menu due-time-menu" role="listbox">
@@ -4512,7 +4555,7 @@ export default function App() {
                 <h2>{backupMessage.title}</h2>
               </div>
               <button className="icon-action" type="button" aria-label="Close" onClick={() => { if (backupMessage.reload) window.location.reload(); setBackupMessage(null); }}>
-                X
+                <WorkspaceIcon name="close" />
               </button>
             </div>
 
@@ -4550,7 +4593,7 @@ export default function App() {
                 <h2 id="unsaved-title">You have unsaved changes.</h2>
               </div>
               <button className="icon-action" type="button" aria-label="Cancel close" onClick={() => resolveClosePrompt("cancel")}>
-                X
+                <WorkspaceIcon name="close" />
               </button>
             </div>
 

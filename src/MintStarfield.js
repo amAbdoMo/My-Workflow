@@ -74,6 +74,17 @@ export function useStarfieldPaused() {
   return useSyncExternalStore(subscribeVisibility, isPageHidden);
 }
 
+export function Orbit() {
+  return (
+    <span className="orbit-art" aria-hidden="true">
+      <span className="orbit-ring" />
+      <span className="orbit-planet" />
+      <span className="orbit-ring orbit-front" />
+      <span className="orbit-moon" />
+    </span>
+  );
+}
+
 export function MintMeteor() {
   const track = useRef(null);
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { apiFetch, isElectron, storeToken } from "./api";
 import "./LoginGate.css";
+import { Orbit, MintSky } from "./MintStarfield";
 
 export default function LoginGate({ needsSetup, onAuthenticated }) {
   const [mode] = useState(needsSetup ? "setup" : "login");
@@ -36,9 +37,10 @@ export default function LoginGate({ needsSetup, onAuthenticated }) {
     <div className="gate gate-dark">
       <div className="gate-frame">
         <div className="gate-intro">
+          <MintSky layer="workspace" />
           <div className="gate-brand"><img className="gate-logo" src="./wizard-schedules-transparent.ico" alt="" /><span>Workflow<span className="name-accent">Y</span></span></div>
-          <div className="gate-intro-copy"><strong>Your projects and code, in one place.</strong><p>Open your schedules, snippets, and tasks from your workspace.</p></div>
-          <div className="gate-decoration" aria-hidden="true"><span /><span /><span /></div>
+          <Orbit />
+          <div className="gate-intro-copy"><strong>Your workspace, in sync.</strong><p>Stay on top of projects, payments, code and tasks across your devices.</p></div>
         </div>
         <form className="gate-card" onSubmit={handleSubmit}>
           <div>

@@ -255,7 +255,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps })
   );
 }
 
-function loadEntries() {
+export function loadEntries() {
   try {
     return readEntries();
   } catch {
@@ -263,13 +263,12 @@ function loadEntries() {
   }
 }
 
-export default function Payments({ projects, clients, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectReminder }) {
+export default function Payments({ projects, clients, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectReminder, selected, setSelected }) {
   const [entries, setEntries] = useState(loadEntries);
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
-  const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const reminderProps = { openReminder, formatDueLabel };

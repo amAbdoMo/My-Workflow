@@ -4,11 +4,13 @@ import App from './App';
 
 // jsdom does not implement the browser dialog API; real Electron checks cover modal behavior.
 beforeAll(() => {
+  HTMLElement.prototype.scrollIntoView = jest.fn();
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 });
 
 afterAll(() => {
+  delete HTMLElement.prototype.scrollIntoView;
   delete HTMLDialogElement.prototype.showModal;
   delete HTMLDialogElement.prototype.close;
 });
@@ -26,6 +28,37 @@ test('renders WorkflowY dashboard heading', () => {
   render(<App />);
   const heading = screen.getByRole('heading', { name: /workflow\s*y/i });
   expect(heading).toBeInTheDocument();
+});
+
+test('dashboard filters narrow the list and workspace search still opens a hidden project', () => {
+  localStorage.setItem('wizard-schedules', JSON.stringify([
+    { id: 1, name: 'April', start: '01/03/2024', deadline: '01/04/2024', price: '100', paid: false },
+    { id: 2, name: 'May', start: '01/03/2024', deadline: '01/05/2024', price: '200', paid: true },
+  ]));
+  render(<App />);
+  const filter = screen.getByRole('button', { name: /Unpaid 1/ });
+  fireEvent.click(filter);
+  expect(filter).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('heading', { name: 'May' })).not.toBeInTheDocument();
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+  const search = screen.getByRole('combobox', { name: 'Search workspace' });
+  expect(search).toHaveFocus();
+  fireEvent.change(search, { target: { value: 'May' } });
+  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(screen.getByRole('dialog', { name: 'May' })).toBeInTheDocument();
+  expect(filter).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('workspace search supports arrow selection and Escape returns to the opener', () => {
+  render(<App />);
+  const opener = screen.getByRole('button', { name: 'Search workspace' });
+  opener.focus();
+  fireEvent.click(opener);
+  const box = screen.getByRole('combobox', { name: 'Search workspace' });
+  fireEvent.keyDown(box, { key: 'ArrowDown' });
+  expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Payments');
+  fireEvent.keyDown(box, { key: 'Escape' });
+  expect(opener).toHaveFocus();
 });
 
 test.each(['Cancel', 'Close', 'Escape', 'Delete project'])('in-app project deletion via %s preserves the correct data', (action) => {

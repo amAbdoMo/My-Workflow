@@ -1,16 +1,16 @@
-.app {
+.app, .gate {
   --star-shape: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
   --card-fill: color-mix(in srgb, var(--panel) var(--card-opacity), transparent);
   --hero-fill: color-mix(in srgb, var(--hero) var(--card-opacity), transparent);
   --feature-fill: linear-gradient(104deg, var(--hero-fill), var(--card-fill) 69%);
 }
 
-.app-dark {
+.app-dark, .gate-dark {
   --star-mint: #a1e9d4;
   --star-ice: #b9cce9;
   --meteor-tip: #e5fff4;
-  --hero: #1c343c;
-  --card-opacity: 80%;
+  --hero: #183e48;
+  --card-opacity: 92%;
   --drawer-shadow: #070c12a6;
 }
 
@@ -19,7 +19,7 @@
   --star-ice: #536d8a;
   --meteor-tip: #175746;
   --hero: #e0eee9;
-  --card-opacity: 86%;
+  --card-opacity: 96%;
   --drawer-shadow: #22363e4f;
 }
 
@@ -281,21 +281,6 @@ html:not([data-web="1"]) .app .mint-drawer {
   .mint-drawer .modal-header .mint-sky-feature { width: min(130px, 38%); }
   .app .mint-drawer { padding: 5px 5px 0; }
   .app .mint-drawer > .modal { min-height: min(64dvh, 440px); }
-}
-
-@media (min-width: 375px) and (max-width: 760px) {
-  .workspace-content :is(.bento-card-large, .overview-card) { grid-column: span 2; }
-  .workspace-content .unpaid-card { justify-content: flex-start; }
-  .unpaid-card .unpaid-card-head { display: grid; justify-content: stretch; }
-  .unpaid-card .unpaid-card-tools { justify-content: flex-start; }
-  .workspace-content .metric-card { display: flex; justify-content: flex-start; gap: 4px; padding-inline: 5px; }
-}
-
-@media (min-width: 375px) and (max-width: 479px) {
-  .unpaid-card .unpaid-card-tools { display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)); }
-  .unpaid-card .currency-toggle { grid-column: 1 / -1; }
-  .unpaid-card .currency-toggle-button { flex: 1; }
-  .unpaid-card :is(.money-visibility-toggle, .unpaid-open) { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

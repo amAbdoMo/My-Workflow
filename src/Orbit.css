@@ -1,0 +1,841 @@
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
+}
+
+.app-dark, .gate-dark {
+  --iris: #b2b0ff;
+  --wash: #353875;
+  --surface-sheen: #ffffff08;
+  --depth: 0 5px 14px #03091624, inset 0 1px #ffffff06;
+  --focus-fill: #87edd4;
+  --focus-ink: #082829;
+  --hero-sky: #203462;
+}
+.app-light {
+  --iris: #5a4db5;
+  --wash: #a8c0ec;
+  --surface-sheen: #ffffffba;
+  --depth: 0 4px 12px #1a406509, inset 0 1px white;
+  --focus-fill: #0b6559;
+  --focus-ink: white;
+  --hero-sky: #c2daff;
+}
+
+.app, .gate {
+  --heading: "Space Grotesk", "DM Sans", "Segoe UI", sans-serif;
+}
+.workspace-brand h1, .workspace-heading h2, .gate-brand, .gate-title, .gate-intro-copy strong,
+.modal-header h2, .overview-card h2, .unpaid-card-head h2, .ledger-amounts,
+.metric-card strong, .snippet-detail-head h2, .settings-sections h3, .email-account-head h2 {
+  font-family: var(--heading);
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.workspace-main {
+  background:
+    radial-gradient(ellipse at 84% -18%, color-mix(in srgb, var(--wash) 36%, transparent), transparent 52%),
+    radial-gradient(ellipse at 3% 102%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 42%);
+}
+.workspace-rail {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--hero) 26%, var(--bg-soft)), var(--bg-soft) 36%);
+}
+.workspace-main .topbar {
+  background: color-mix(in srgb, var(--bg-soft) 66%, transparent);
+}
+.workspace-main .app-scroll {
+  scrollbar-gutter: auto;
+}
+.workspace-main .workspace-content {
+  max-width: 1340px;
+  width: 100%;
+}
+.workspace-rail .workspace-brand h1 {
+  font-size: 1.37rem;
+}
+.workspace-rail .workspace-brand img {
+  width: 35px;
+  height: 35px;
+}
+.workspace-rail .workspace-brand {
+  gap: 9px;
+}
+.workspace-rail .workspace-nav-label {
+  font-size: 0.665rem;
+  color: var(--text-dim);
+  letter-spacing: 0.14em;
+}
+.workspace-rail .workspace-icon {
+  stroke-width: 1.85;
+}
+.workspace-rail :is(.tab-button, .theme-toggle) {
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.workspace-rail .tab-button-active {
+  box-shadow: inset 0 1px var(--surface-sheen);
+}
+.workspace-rail .tab-button-active::after {
+  width: 8px;
+  height: 9px;
+  inset: calc(50% - 4px) 12px auto auto;
+  opacity: 0.9;
+}
+.theme-toggle .theme-toggle-track {
+  order: 1;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.settings-row .theme-toggle .workspace-icon, .topbar-theme-row .theme-toggle .workspace-icon {
+  display: none;
+}
+.settings-row .theme-toggle {
+  gap: 10px;
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+.app .primary-action, .gate-button {
+  box-shadow: inset 0 1px 0 #ffffff40, 0 2px 0 color-mix(in srgb, var(--accent, #68e6c1) 64%, #132e38), 0 5px 16px #13ac9220;
+  border-radius: 10px;
+  font-weight: 720;
+  transition: transform 160ms ease, box-shadow 160ms, filter 160ms;
+}
+.app .primary-action:active, .gate-button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px #15263422;
+}
+.app :is(.secondary-action, .icon-action, .search-input, .client-select-button, .ledger-filters select),
+.app .modal :is(input, select, textarea):not([type="checkbox"]) {
+  border-radius: 9px;
+}
+.app .client-select-button > .workspace-icon {
+  color: var(--accent);
+  width: 16px;
+  transition: transform 150ms;
+}
+.app .client-select-button[aria-expanded="true"] > .workspace-icon {
+  transform: rotate(180deg);
+}
+.workspace-content :is(.bento-card, .ledger-total, .ledger-list, .todo-summary-strip,
+  .todo-entry-card, .todo-list-card, .snippet-list, .snippet-detail, .snippet-editor,
+  .email-account-card, .email-summary-card, .email-log-card, .project-grid) {
+  box-shadow: var(--depth);
+}
+.workspace-content :is(.ledger-list, .ledger-total, .snippet-editor, .snippet-detail,
+  .snippet-list, .email-account-card, .email-summary-card, .email-log-card, .todo-entry-card, .todo-list-card) {
+  border-radius: var(--radius);
+}
+.workspace-content :is(.ledger-head, .project-list-heading, .snippet-list-label) {
+  background: color-mix(in srgb, var(--bg-soft) 68%, var(--panel));
+}
+.app .workspace-heading .muted {
+  color: var(--muted);
+  margin-top: 2px;
+}
+.workspace-main .workspace-heading {
+  align-items: center;
+}
+.workspace-heading .primary-action {
+  min-height: 41px;
+  font-size: 0.875rem;
+}
+.workspace-content :is(.project-card, .ledger-row, .snippet-list-item, .todo-row) {
+  transition: background-color 160ms ease;
+}
+.app .workspace-content .project-card {
+  box-shadow: none;
+}
+.todo-list-card .todo-list-heading {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.app .workspace-content .search-input {
+  max-width: none;
+}
+.app :is(input, select, textarea):not([type="checkbox"]):focus {
+  background-color: var(--selected-fill);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 53%, var(--line));
+}
+.app :is(button, summary, a):focus-visible {
+  background: var(--focus-fill);
+  color: var(--focus-ink);
+  text-underline-offset: 0.22em;
+}
+.app :is(button, summary):focus-visible :is(strong, span, small, .workspace-icon) {
+  color: inherit;
+}
+.app .workspace-drawer .modal {
+  box-shadow: -12px 0 50px #02091340;
+}
+.app .modal-header .icon-action {
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.app .modal-header h2 {
+  line-height: 1.3;
+}
+.workspace-drawer:not(.mint-drawer) .modal-header {
+  top: 0;
+  margin-inline: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-soft);
+}
+.workspace-content .snippet-list-label {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.app .modal :is(input, select, textarea) {
+  font-size: 0.875rem;
+}
+.app .modal .payment-totals strong {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+/* Glass planet, with the lower half of the ring passing in front. */
+.orbit-art {
+  position: absolute;
+  right: 5%;
+  top: 50%;
+  translate: 0 -50%;
+  width: min(31%, 195px);
+  aspect-ratio: 1.62;
+  pointer-events: none;
+  isolation: isolate;
+}
+.orbit-art::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(ellipse, #32dab852, #7093ff17 40%, transparent 70%);
+}
+.orbit-art::after {
+  content: "";
+  position: absolute;
+  inset: 7% -31%;
+  transform: rotate(-23deg);
+  border: 1px solid #a2f7ef36;
+  border-radius: 50%;
+}
+.orbit-planet, .orbit-moon {
+  position: absolute;
+  left: 27%;
+  top: 12.75%;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 2px 3px 5px #e1fffd8f, inset -2px -2px 8px #879bff80, 0 9px 23px #10153866;
+  background:
+    radial-gradient(ellipse at 26% 13%, #fff9, transparent 20%),
+    radial-gradient(circle at 69% 80%, #0c194c85 8%, transparent 48%),
+    linear-gradient(144deg, #defdf2 6%, #72efd3 24%, #39c5b9 41%, #4789ce 61%, #28357f 79%, #171f46);
+}
+.orbit-planet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-radial-gradient(ellipse 115% 65% at 63% -4%, transparent 0 6%, #c6fff32b 7%, transparent 8% 14%);
+  transform: rotate(-26deg);
+}
+.orbit-ring {
+  position: absolute;
+  inset: 31% 1%;
+  border: 3px solid #8bf7eb;
+  border-top-color: #7ba1ed;
+  border-bottom-color: #d7fff5;
+  border-radius: 50%;
+  transform: rotate(-23deg);
+  box-shadow: 0 0 0 2px #7ba9f85c, 0 0 13px #95ffe66b, inset 0 0 7px #8cf3f270;
+}
+.orbit-front {
+  clip-path: inset(49% -8% -38%);
+}
+.orbit-moon {
+  width: 9%;
+  top: 7%;
+  left: 9%;
+  background: radial-gradient(circle at 22% 20%, #f7daff, #a096fa 40%, #34487c 74%);
+  box-shadow: inset 0 1px 2px #fff9, 0 0 12px #a9ceff61;
+}
+.gate-intro .orbit-art {
+  position: relative;
+  width: min(80%, 226px);
+  right: auto;
+  top: auto;
+  translate: none;
+  justify-self: center;
+}
+.gate-dark .gate-intro-copy strong {
+  font-family: "Space Grotesk", sans-serif;
+  line-height: 1.16;
+}
+.workspace-content .overview-card.mint-feature {
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  padding-right: min(38%, 240px);
+  background:
+    radial-gradient(ellipse at 91% -16%, var(--hero-sky), transparent 67%),
+    linear-gradient(111deg, var(--hero), var(--panel));
+}
+.app .bento-card-large .card-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-strong);
+  font-size: 0.7rem;
+}
+.app .bento-card-large .card-kicker .workspace-icon {
+  width: 16px;
+}
+.app .unpaid-card .card-kicker {
+  color: var(--iris);
+}
+.workspace-content .unpaid-card {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--wash) 29%, var(--panel)), var(--card-fill) 82%);
+}
+.workspace-content .unpaid-card .unpaid-card-head {
+  gap: 12px;
+}
+.unpaid-card .unpaid-card-head h2 {
+  color: var(--text);
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.unpaid-card .unpaid-card-head small {
+  color: var(--muted);
+}
+.deadline-link, .project-name {
+  text-align: start;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.deadline-link .workspace-icon {
+  color: var(--accent);
+}
+.deadline-timeline-labels {
+  font-variant-numeric: tabular-nums;
+}
+.workspace-content .metric-card {
+  --tint: var(--accent);
+  gap: 10px;
+  font: inherit;
+  min-height: 62px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 180ms, transform 180ms, background-color 180ms;
+}
+.metric-card[data-filter="urgent"] { --tint: var(--warning); }
+.metric-card[data-filter="overdue"] { --tint: var(--progress-red); }
+.metric-card[data-filter="unpaid"] { --tint: var(--iris); }
+.workspace-content .metric-card[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tint) 10%, var(--panel));
+  border-color: color-mix(in srgb, var(--tint) 54%, var(--line));
+}
+.metric-card .workspace-icon, .email-account-head > .workspace-icon {
+  width: 33px;
+  height: 33px;
+  color: var(--tint, var(--accent-strong));
+  background: color-mix(in srgb, currentColor 11%, var(--panel));
+  padding: 7px;
+  border-radius: 10px;
+}
+.metric-card span {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.metric-card strong {
+  font-size: 1.35rem;
+  margin: 0 0 0 auto;
+}
+.project-card .project-meta-row {
+  background-color: var(--panel-soft);
+  border-color: transparent;
+}
+.app .project-card .project-identity-row > a {
+  color: var(--accent-strong);
+  text-decoration-color: color-mix(in srgb, currentColor 52%, transparent);
+}
+.workspace-content .project-progress-dial {
+  transition: transform 180ms ease;
+}
+.workspace-content .ledger-total-head {
+  gap: 8px;
+}
+.ledger-total-head .workspace-icon, .ledger-row .ledger-type .workspace-icon {
+  box-shadow: inset 0 1px var(--surface-sheen);
+}
+.ledger-total.ledger-out {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--warning) 8%, var(--panel)), var(--card-fill));
+}
+.ledger-total .ledger-amounts {
+  line-height: 1.35;
+}
+
+/* The search stays in the shared header even on narrow layouts. */
+.find-button, .find-box, .find-results [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.find-button {
+  margin-inline-start: auto;
+  padding: 0 10px;
+  width: clamp(220px, 24vw, 340px);
+  min-height: var(--control-height);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.815rem;
+  color: var(--muted);
+  background: var(--input);
+  border: 1px solid var(--line);
+}
+.find-button kbd {
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 650;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.app .find-backdrop {
+  padding-block-start: min(13vh, 120px);
+  z-index: 22;
+}
+.app .find-backdrop .find-dialog {
+  width: min(100%, 570px);
+  padding: 10px;
+  margin: 0;
+  border-radius: 15px;
+  max-height: 80dvh;
+  overflow: auto;
+}
+.find-box {
+  padding: 0 0 10px 7px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+}
+.app .modal .find-box input {
+  min-width: 0;
+  font-size: 1rem;
+  padding: 5px 10px;
+}
+.find-box .icon-action {
+  flex: none;
+}
+.find-results {
+  margin-top: 7px;
+  max-height: min(440px, 53dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.find-results [role="option"] {
+  cursor: pointer;
+  padding: 10px 11px;
+  min-height: 49px;
+  border-radius: 9px;
+}
+.find-results [role="option"] > span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.find-results strong {
+  font-weight: 650;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+}
+.find-results :is(small, .workspace-icon) {
+  color: var(--muted);
+}
+.find-results .workspace-icon:last-child {
+  margin-inline-start: auto;
+}
+.find-results [aria-selected="true"] {
+  background: var(--selected-fill);
+  color: var(--accent-strong);
+}
+.find-dialog p {
+  padding: 14px;
+}
+.workspace-content .todo-summary-strip {
+  padding: 7px;
+  gap: 5px;
+}
+.todo-summary-strip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  color: var(--muted);
+  background: transparent;
+  font-weight: 600;
+  padding-inline: 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.todo-summary-strip button[aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--selected-fill);
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+}
+.todo-summary-strip button strong {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+.todo-summary-strip .progress-track {
+  margin-inline: auto 12px;
+}
+.task-copy {
+  grid-area: todo-text;
+  min-width: 0;
+}
+.task-copy .todo-text-display {
+  margin: 0;
+  line-height: 1.45;
+}
+.task-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-strong);
+  font-size: 0.76rem;
+  margin-top: 3px;
+}
+.task-due .workspace-icon {
+  width: 13px;
+  height: 13px;
+}
+.task-late { color: var(--danger); }
+.todo-row:focus-within { background-color: var(--selected-fill); }
+.workspace-content .todo-check {
+  width: 19px;
+  height: 19px;
+  cursor: pointer;
+}
+.workspace-content .email-account-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.email-account-card:last-child .email-account-head > .workspace-icon {
+  --tint: var(--iris);
+}
+.email-account-head h2 {
+  font-size: 1.08rem;
+}
+.workspace-content .email-fields input {
+  min-height: var(--control-height);
+  border-radius: 9px;
+}
+.workspace-content .snippet-detail-head {
+  align-items: center;
+  border-radius: 10px;
+}
+.snippet-detail-head h2 {
+  font-size: 1.1rem;
+  letter-spacing: -0.025em;
+}
+.workspace-content .snippet-actions > button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+}
+.snippet-detail > .empty-inline.mint-feature {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 34px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  max-width: 100%;
+  line-height: 1.5;
+}
+.code-emblem {
+  display: grid;
+  place-items: center;
+  width: 63px;
+  height: 58px;
+  rotate: -8deg;
+  background: linear-gradient(150deg, #9ff5de, #46c7bb);
+  color: #112e43;
+  box-shadow: inset 0 2px 1px #fff8, 0 4px #279a98, 0 6px #195667, 0 12px 24px #04182636;
+  border-radius: 17px;
+}
+.code-emblem .workspace-icon {
+  width: 34px;
+  height: 34px;
+  stroke-width: 2.3;
+}
+.settings-view .settings-sections {
+  max-width: 100%;
+  gap: 9px;
+}
+.settings-view .settings-sections h3 {
+  margin: 12px 0 2px;
+  letter-spacing: -0.025em;
+}
+.settings-row .settings-icon {
+  border-radius: 11px;
+  box-shadow: inset 0 1px var(--surface-sheen);
+}
+.app .settings-row .muted {
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+.app .mint-drawer .modal-header {
+  border-radius: 10px;
+  align-items: center;
+}
+.app .mint-drawer .modal-header > div {
+  min-width: 0;
+}
+.app .mint-drawer .modal-header .card-kicker {
+  color: var(--accent-strong);
+}
+.app .modal-actions > button {
+  border-radius: 9px;
+}
+
+@media (hover: hover) {
+  .workspace-content .metric-card:hover {
+    border-color: var(--tint);
+    transform: translateY(-2px);
+  }
+  .app .primary-action:hover, .gate-button:hover {
+    filter: brightness(1.055);
+  }
+  .app .workspace-content :is(.project-card, .todo-row, .ledger-row):hover {
+    background-color: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
+  .app .project-card:hover .project-progress-dial {
+    transform: scale(1.04);
+  }
+  .find-button:hover, .todo-summary-strip button:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .find-results [role="option"]:hover {
+    background-color: var(--panel-soft);
+  }
+  .deadline-link:hover, .project-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: var(--accent-strong);
+  }
+}
+
+@media (min-width: 761px) {
+  .workspace-rail .tab-button, .workspace-rail .theme-toggle {
+    font-size: 0.875rem;
+    border-radius: 10px;
+    min-height: 44px;
+    gap: 11px;
+  }
+  .workspace-rail .theme-toggle { padding-inline: 7px; }
+  .workspace-content .bento-grid { gap: 12px; }
+  .workspace-content .bento-card-large {
+    min-height: 162px;
+    padding: 18px 20px;
+  }
+  .workspace-content .overview-card.mint-feature {
+    padding-inline-end: min(38%, 240px);
+  }
+  .workspace-content .toolbar { margin-top: 18px; }
+  .workspace-content .project-card { padding-block: 12px; }
+  .workspace-content .project-list-heading { padding-block: 10px; }
+  .app .workspace-content .project-grid {
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+}
+@media (min-width: 1051px) {
+  .workspace-main .app-scroll { padding: 26px 34px 32px; }
+  .workspace-main .topbar { padding-inline: 34px; }
+  .workspace-rail { padding: 19px 14px 16px; }
+  .workspace-heading { margin-bottom: 21px; }
+  .workspace-content .project-list-heading, .workspace-content .project-card {
+    padding-inline: 17px;
+  }
+  .project-card .project-card-top > div {
+    position: relative;
+    padding-inline-start: 45px;
+  }
+  .project-card .project-card-top > div::before {
+    content: attr(data-initial);
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    translate: 0 -50%;
+    border-radius: 11px;
+    font-size: 0.91rem;
+    font-weight: 750;
+    color: var(--initial, var(--accent));
+    background: color-mix(in srgb, currentColor 11%, var(--panel));
+    border: 1px solid color-mix(in srgb, currentColor 17%, var(--line));
+    box-shadow: inset 0 1px var(--surface-sheen);
+  }
+  .project-card:nth-child(3n) { --initial: var(--iris); }
+  .project-card:nth-child(3n + 1) { --initial: var(--warning); }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .app .workspace-rail .tab-button { font-size: 0.8rem; padding-inline: 7px; gap: 8px; }
+  .workspace-rail .theme-toggle { font-size: 0.78rem; gap: 5px; }
+  .workspace-content .metric-card { gap: 6px; padding-inline: 8px; }
+  .metric-card .workspace-icon { width: 25px; height: 25px; padding: 5px; }
+  .metric-card span { font-size: 0.77rem; }
+  .metric-card strong { font-size: 1.05rem; }
+  .workspace-content .snippet-detail-head { flex-wrap: wrap; }
+  .workspace-content .unpaid-card .unpaid-card-head { display: grid; }
+  .workspace-content .unpaid-card { padding-inline: 12px; }
+  .unpaid-card .unpaid-card-tools { justify-content: flex-start; }
+  .workspace-content .overview-card.mint-feature { padding-inline-end: 32%; }
+  .overview-card .orbit-art { width: 27%; right: 3%; }
+  .workspace-content .project-list-heading, .workspace-content .project-card { gap: 6px; padding-inline: 7px; }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .workspace-content .project-grid {
+    --project-columns: minmax(0, 1fr) 98px 69px minmax(86px, 0.55fr) 107px;
+  }
+  .workspace-content .project-list-heading {
+    grid-template-areas: "project date progress payment actions";
+  }
+  .workspace-content .project-list-heading span:nth-child(3) { display: none; }
+  .workspace-content .project-card {
+    grid-template-areas: "project date progress payment actions"
+                         "project status progress payment actions";
+    row-gap: 4px;
+  }
+  .project-card .date-list { align-self: end; }
+  .project-card .project-status { align-self: start; }
+}
+@media (max-width: 760px) {
+  .app .workspace-rail .workspace-brand { gap: 5px; }
+  .app .workspace-rail .workspace-brand h1 { font-size: 1.13rem; }
+  .workspace-rail .workspace-brand img { width: 30px; height: 30px; }
+  .app .workspace-main .topbar { gap: 6px; }
+  .workspace-main .topbar-actions { gap: 6px; }
+  .find-button {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 9px;
+    background: var(--panel-soft);
+    color: var(--text);
+  }
+  .find-button span, .find-button kbd, .workspace-rail .tab-button-active::after,
+  .workspace-content .metric-card .workspace-icon { display: none; }
+  .workspace-heading .primary-action {
+    min-height: 44px;
+    font-size: 0.79rem;
+  }
+  .workspace-content .bento-card-large { padding: 13px; }
+  .workspace-content .overview-card.mint-feature { padding-inline-end: 33%; min-height: 112px; }
+  .overview-card .orbit-art { width: min(27%, 127px); }
+  .overview-card h2 { font-size: 1.14rem; }
+  .deadline-timeline-labels { font-size: 0.66rem; }
+  .workspace-content .unpaid-card .unpaid-card-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .unpaid-card .unpaid-card-head h2 { font-size: 1.3rem; }
+  .app .unpaid-card .unpaid-card-tools { flex-wrap: nowrap; gap: 5px; }
+  .app .unpaid-card .currency-toggle-button { min-width: 44px; padding-inline: 5px; }
+  .app .workspace-content .metric-card {
+    display: flex;
+    justify-content: center;
+    flex-direction: column-reverse;
+    gap: 1px;
+    min-height: 54px;
+    padding: 5px 1px;
+  }
+  .metric-card strong { font-size: 1.05rem; margin: 0; }
+  .metric-card span { font-size: 0.68rem; }
+  .app .workspace-content .project-grid { box-shadow: none; background: transparent; }
+  .workspace-content .todo-summary-strip { flex-wrap: wrap; }
+  .todo-summary-strip button { padding-inline: 9px; flex: 1; gap: 5px; font-size: 0.79rem; }
+  .todo-summary-strip .progress-track { margin: 1px 4px; width: 100%; height: 4px; }
+  .app .workspace-content .snippet-detail-head { align-items: stretch; }
+  .workspace-content .snippet-actions > button { gap: 4px; padding-inline: 9px; }
+  .workspace-content .settings-row .theme-toggle { justify-self: start; }
+  .workspace-rail .workspace-nav .tab-button {
+    align-content: center;
+    padding: 7px 0;
+    border-radius: 10px;
+    font-size: clamp(0.625rem, 2.9vw, 0.725rem);
+  }
+  .workspace-nav .tab-button .workspace-icon { width: 19px; height: 19px; }
+  .workspace-content .toolbar .search-input { padding-inline: 8px; }
+  .app .modal :is(input, textarea):not([type="checkbox"]) { font-size: 1rem; }
+}
+
+@media (max-width: 374px) {
+  .workspace-content .snippet-toolbar { grid-template-columns: 1fr; }
+  .workspace-content .snippet-toolbar .snippet-category-filter-mobile { width: 100%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-heading, .orbit-art, .code-emblem {
+    animation: orbit-arrive 450ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  .app .modal, .gate-frame {
+    animation: panel-arrive 200ms cubic-bezier(.2,.75,.25,1);
+  }
+  .workspace-drawer .modal { animation-name: drawer-arrive; }
+  .workspace-rail .tab-button .workspace-icon { transition: transform 200ms ease; }
+  .workspace-rail .tab-button:hover .workspace-icon { transform: translateY(-1px) rotate(-6deg); }
+  .orbit-art > span { transition: translate 550ms cubic-bezier(.2,.7,.25,1); }
+  .overview-card:hover .orbit-moon { translate: 65% -24%; }
+  .overview-card:hover .orbit-planet, .overview-card:hover .orbit-ring { translate: 0 -4px; }
+}
+@keyframes orbit-arrive {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes panel-arrive {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+}
+@keyframes drawer-arrive {
+  from { opacity: 0; transform: translateX(20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *, .gate * { transition: none !important; animation: none !important; }
+}
