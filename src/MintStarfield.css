@@ -105,7 +105,7 @@
 
 .mint-meteor {
   --meteor-angle: 30deg;
-  --flight-period: 10s;
+  --flight-period: 20s;
   position: absolute;
   inset: 29px 18px 18px 33px;
 }
@@ -120,37 +120,23 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: clamp(158px, 22vw, 264px);
+  width: clamp(120px, 16vw, 198px);
   /* Anchor the flight at the star's center (252, 40) in the 288 × 80 viewBox. */
   transform-origin: 87.5% 50%;
   transform: translate(-87.5%, -50%) rotate(var(--meteor-angle));
 }
 
-.mint-meteor-gem {
-  animation: mint-meteor-glint var(--flight-period) ease-in-out infinite;
-}
-
 .mint-meteor-dust {
-  animation: mint-meteor-sparks var(--flight-period) ease-out infinite;
+  opacity: .48;
 }
 
 @keyframes mint-meteor-flight {
   0% { transform: translate(0, 0); opacity: 0; }
-  2.2%, 23% { opacity: .6; }
-  28%, 100% { transform: translate(100%, 100%); opacity: 0; }
+  3%, 12% { opacity: .26; }
+  16%, 100% { transform: translate(100%, 100%); opacity: 0; }
 }
 
-@keyframes mint-meteor-glint {
-  0%, 14%, 28%, 100% { transform: rotate(-13deg) scale(.78); }
-  7%, 21% { transform: rotate(11deg) scale(1.08); }
-}
-
-@keyframes mint-meteor-sparks {
-  0%, 14%, 28%, 100% { transform: translateX(0); opacity: .45; }
-  7%, 21% { transform: translateX(-26px); opacity: 1; }
-}
-
-[data-mint-paused] :is(.mint-star-twinkle, .mint-meteor-flight, .mint-meteor-gem, .mint-meteor-dust) {
+[data-mint-paused] :is(.mint-star-twinkle, .mint-meteor-flight) {
   animation-play-state: paused;
 }
 

@@ -135,11 +135,9 @@ export function MintMeteor() {
             </g>
             <g transform="translate(252 40)">
               <circle r="36" fill="url(#meteor-glow)" />
-              <g className="mint-meteor-gem">
-                <path fill="var(--meteor-mint)" d="M0-21L6-6 19 0 6 6 0 21-6 6-19 0-6-6Z" />
-                <path fill="var(--iris)" d="M0 0L19 0 6 6 0 21ZM0 0L-19 0-6-6 0-21Z" />
-                <use href="#meteor-spark" transform="scale(1.82)" fill="var(--meteor-tip)" />
-              </g>
+              <path fill="var(--meteor-mint)" d="M0-21L6-6 19 0 6 6 0 21-6 6-19 0-6-6Z" />
+              <path fill="var(--iris)" d="M0 0L19 0 6 6 0 21ZM0 0L-19 0-6-6 0-21Z" />
+              <use href="#meteor-spark" transform="scale(1.82)" fill="var(--meteor-tip)" />
             </g>
           </svg>
         </span>
