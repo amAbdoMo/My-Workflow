@@ -12,6 +12,8 @@ const { getReminderCronToken } = require("./reminder-cron-token");
 const PORT = Number(process.env.PORT || 3000);
 const APP_NAME_HEADER = "WorkflowY API";
 
+const snapshot = require("./workspace-backup").snapshotLegacyStore(store.DATA_DIR);
+const sqliteReady = require("node:module").isBuiltin("node:sqlite");
 const app = express();
 app.disable("x-powered-by");
 // Snippet libraries and full-store imports can be large.
@@ -55,6 +57,7 @@ function clientIp(req) {
 // ---------- auth ----------
 
 app.get("/api/session", (req, res) => {
+  res.setHeader("X-Workflow-Release", `backup-${snapshot ? "verified" : "empty"}-${sqliteReady ? "native" : "portable"}`);
   res.json({ authenticated: auth.verifyRequest(req), needsSetup: !auth.credentialsExist() });
 });
 
