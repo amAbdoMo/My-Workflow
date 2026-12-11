@@ -102,7 +102,47 @@ export function MintMeteor() {
   return (
     <span className="mint-meteor-layer" aria-hidden="true">
       <span ref={track} className="mint-meteor">
-        <span className="mint-meteor-x"><span className="mint-meteor-y"><span className="mint-meteor-tail" /></span></span>
+        <span className="mint-meteor-flight">
+          <svg className="mint-meteor-art" viewBox="0 0 288 80" fill="none" focusable="false">
+            <defs>
+              <linearGradient id="meteor-wake">
+                <stop stopColor="var(--iris)" stopOpacity="0" />
+                <stop offset=".42" stopColor="var(--iris)" stopOpacity=".54" />
+                <stop offset=".8" stopColor="var(--meteor-mint)" />
+                <stop offset="1" stopColor="var(--meteor-tip)" />
+              </linearGradient>
+              <radialGradient id="meteor-glow">
+                <stop stopColor="var(--meteor-tip)" />
+                <stop offset=".37" stopColor="var(--meteor-mint)" stopOpacity=".54" />
+                <stop offset="1" stopColor="var(--meteor-mint)" stopOpacity="0" />
+              </radialGradient>
+              <path id="meteor-spark" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10" />
+            </defs>
+            <g fill="url(#meteor-wake)">
+              <path d="M0 33C104 20 170 50 252 28V52C174 32 110 55 0 33Z" opacity=".35" />
+              <path d="M2 39C100 29 180 48 250 35L250 45C189 37 106 48 2 39Z" />
+              <path d="M58 18Q154 31 236 31Q156 34 58 18Z" />
+              <path d="M30 63Q150 44 232 49Q132 49 30 63Z" />
+            </g>
+            <path d="M134 39L247 40L214 42Z" fill="var(--meteor-tip)" />
+            <g className="mint-meteor-dust" fill="var(--meteor-tip)">
+              <use href="#meteor-spark" transform="translate(200 19) scale(.82)" />
+              <use href="#meteor-spark" transform="translate(153 56) scale(.59)" />
+              <use href="#meteor-spark" transform="translate(94 25) scale(.38)" />
+              <circle cx="177" cy="27" r="1.5" />
+              <circle cx="216" cy="58" r="2" />
+              <circle cx="122" cy="51" r="1.4" />
+            </g>
+            <g transform="translate(252 40)">
+              <circle r="36" fill="url(#meteor-glow)" />
+              <g className="mint-meteor-gem">
+                <path fill="var(--meteor-mint)" d="M0-21L6-6 19 0 6 6 0 21-6 6-19 0-6-6Z" />
+                <path fill="var(--iris)" d="M0 0L19 0 6 6 0 21ZM0 0L-19 0-6-6 0-21Z" />
+                <use href="#meteor-spark" transform="scale(1.82)" fill="var(--meteor-tip)" />
+              </g>
+            </g>
+          </svg>
+        </span>
       </span>
     </span>
   );

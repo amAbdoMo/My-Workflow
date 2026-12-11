@@ -84,7 +84,7 @@ const PAYMENT_TYPES = {
   lent: { label: "Money lent", incoming: true },
   borrowed: { label: "Money borrowed", incoming: false },
   bill: { label: "Bill", incoming: false },
-  project: { label: "Schedule project", incoming: true },
+  project: { label: "Project", incoming: true },
 };
 
 function balanceCents(entry) {

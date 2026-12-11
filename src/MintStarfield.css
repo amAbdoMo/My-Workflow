@@ -9,6 +9,7 @@
   --star-mint: #a1e9d4;
   --star-ice: #b9cce9;
   --meteor-tip: #e5fff4;
+  --meteor-mint: #55ffda;
   --hero: #183e48;
   --card-opacity: 92%;
   --drawer-shadow: #070c12a6;
@@ -18,6 +19,7 @@
   --star-mint: #357e6d;
   --star-ice: #536d8a;
   --meteor-tip: #175746;
+  --meteor-mint: #00a58c;
   --hero: #e0eee9;
   --card-opacity: 96%;
   --drawer-shadow: #22363e4f;
@@ -104,62 +106,51 @@
 .mint-meteor {
   --meteor-angle: 30deg;
   --flight-period: 10s;
-  --tail-width: clamp(86px, 20vw, 205px);
   position: absolute;
   inset: 29px 18px 18px 33px;
-  opacity: 0.6;
 }
 
-.mint-meteor-x,
-.mint-meteor-y {
+.mint-meteor-flight {
   position: absolute;
   inset: 0;
+  animation: mint-meteor-flight var(--flight-period) linear infinite;
 }
 
-.mint-meteor-x { animation: mint-meteor-across var(--flight-period) linear infinite both; }
-.mint-meteor-y { animation: mint-meteor-down var(--flight-period) linear infinite both; }
-
-.mint-meteor-tail {
+.mint-meteor-art {
   position: absolute;
-  right: 100%;
-  top: -3px;
-  width: var(--tail-width);
-  height: 6px;
-  border-radius: 50%;
-  background: linear-gradient(90deg, transparent 4%, color-mix(in srgb, var(--star-mint) 65%, transparent) 72%, var(--meteor-tip));
-  transform: rotate(var(--meteor-angle));
-  transform-origin: right center;
-  animation: mint-meteor-fade var(--flight-period) linear infinite both;
+  top: 0;
+  left: 0;
+  width: clamp(158px, 22vw, 264px);
+  /* Anchor the flight at the star's center (252, 40) in the 288 × 80 viewBox. */
+  transform-origin: 87.5% 50%;
+  transform: translate(-87.5%, -50%) rotate(var(--meteor-angle));
 }
 
-.mint-meteor-tail::after {
-  content: "";
-  position: absolute;
-  right: -4px;
-  top: -1px;
-  width: 10px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--meteor-tip);
-  box-shadow: 0 0 11px 2px var(--star-mint);
+.mint-meteor-gem {
+  animation: mint-meteor-glint var(--flight-period) ease-in-out infinite;
 }
 
-@keyframes mint-meteor-across {
-  0% { transform: translateX(0); }
-  28%, 100% { transform: translateX(100%); }
+.mint-meteor-dust {
+  animation: mint-meteor-sparks var(--flight-period) ease-out infinite;
 }
 
-@keyframes mint-meteor-down {
-  0% { transform: translateY(0); }
-  28%, 100% { transform: translateY(100%); }
+@keyframes mint-meteor-flight {
+  0% { transform: translate(0, 0); opacity: 0; }
+  2.2%, 23% { opacity: .6; }
+  28%, 100% { transform: translate(100%, 100%); opacity: 0; }
 }
 
-@keyframes mint-meteor-fade {
-  0%, 28%, 100% { opacity: 0; }
-  2.2%, 23% { opacity: 0.98; }
+@keyframes mint-meteor-glint {
+  0%, 14%, 28%, 100% { transform: rotate(-13deg) scale(.78); }
+  7%, 21% { transform: rotate(11deg) scale(1.08); }
 }
 
-[data-mint-paused] :is(.mint-star-twinkle, .mint-meteor-x, .mint-meteor-y, .mint-meteor-tail) {
+@keyframes mint-meteor-sparks {
+  0%, 14%, 28%, 100% { transform: translateX(0); opacity: .45; }
+  7%, 21% { transform: translateX(-26px); opacity: 1; }
+}
+
+[data-mint-paused] :is(.mint-star-twinkle, .mint-meteor-flight, .mint-meteor-gem, .mint-meteor-dust) {
   animation-play-state: paused;
 }
 

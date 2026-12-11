@@ -32,10 +32,15 @@ async function renderWorkspace() {
   });
 }
 
-test('renders WorkflowY dashboard heading', async () => {
+test('Projects is the dashboard name and the old name still finds it', async () => {
   await renderWorkspace();
   const heading = screen.getByRole('heading', { name: /workflow\s*y/i });
   expect(heading).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
+  fireEvent.click(screen.getByRole('button', { name: 'Search workspace' }));
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Schedule' } });
+  expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Projects');
 });
 
 test('dashboard filters narrow the list and workspace search still opens a hidden project', async () => {

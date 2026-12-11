@@ -2664,7 +2664,7 @@ export default function App() {
       <div className="workspace-content">
       {activeTab === "schedule" ? (
       <>
-      <WorkspaceHeading title="Schedule" description={sites.length ? `${averageDays} days remaining on average across your projects.` : "Track your first project and its deadline."}>
+      <WorkspaceHeading title="Projects" description={sites.length ? `${averageDays} ${averageDays === 1 ? "day" : "days"} remaining on average across your projects.` : "Track your first project and its deadline."}>
         <button className="primary-action" type="button" onClick={openCreateForm}><WorkspaceIcon name="plus" />Add project</button>
       </WorkspaceHeading>
       <section className="bento-grid" aria-label="Project overview">
@@ -2890,7 +2890,7 @@ export default function App() {
                           className="project-progress-dial"
                           data-tone={progressPercent >= 95 ? "critical" : progressPercent >= 85 ? "warning" : undefined}
                           role="progressbar"
-                          aria-label="Schedule progress"
+                          aria-label="Project timeline progress"
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={progressPercent}
@@ -4229,7 +4229,7 @@ export default function App() {
               <MintSky layer="feature" scene="clients" />
               <div>
                 <h2>Clients</h2>
-                <p className="muted">Manage the clients available in Schedule.</p>
+                <p className="muted">Manage the clients you can assign to projects.</p>
               </div>
               <button className="icon-action" type="button" aria-label="Close clients" onClick={() => setShowClients(false)}><WorkspaceIcon name="close" /></button>
             </div>

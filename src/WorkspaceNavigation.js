@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 export const SECTIONS = [
-  ["schedule", "Schedule", "schedule"],
+  ["schedule", "Projects", "schedule"],
   ["payments", "Payments", "wallet"],
   ["snippets", "Snippets", "code"],
   ["email", "Email Migration", "mail"],

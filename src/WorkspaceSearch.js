@@ -7,7 +7,9 @@ function searchResults(query, { projects, tasks, snippets, clients, payments }) 
   const term = query.trim().toLowerCase();
   const pages = [...SECTIONS, ["clients", "Clients", "clients"], ["settings", "Settings", "settings"]];
   for (const [tab, title, icon] of pages) {
-    if (title.toLowerCase().includes(term)) matches.push({ tab, title, icon, detail: "Workspace" });
+    if (title.toLowerCase().includes(term) || (tab === "schedule" && tab.includes(term))) {
+      matches.push({ tab, title, icon, detail: "Workspace" });
+    }
   }
   if (!term) return matches;
 

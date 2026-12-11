@@ -437,7 +437,7 @@ export default function Payments({ projects, clients, moneyVisible, toggleMoney,
             <h2>{rows.length ? "No matching payments" : "No payments yet"}</h2>
             {rows.length ? (
               <button className="secondary-action" type="button" onClick={() => { setSearch(""); setPerson(""); setType(""); setStatus(""); }}>Clear filters</button>
-            ) : <p>Add an entry or set a price on a Schedule project.</p>}
+            ) : <p>Add an entry or set a price on a project.</p>}
           </div>
         )}
       </div>
