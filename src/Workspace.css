@@ -762,6 +762,10 @@
   gap: 8px;
   margin: 0 0 11px;
 }
+.workspace-content .snippet-toolbar .search-input {
+  min-width: 0;
+  max-width: none;
+}
 .workspace-content .snippet-category-filter-mobile {
   display: block;
   width: auto;
