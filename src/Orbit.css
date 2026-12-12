@@ -248,12 +248,10 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   overflow-wrap: anywhere;
 }
 
-.orbit-art {
-  position: absolute;
-  right: 5%;
-  top: 50%;
-  translate: 0 -50%;
-  width: min(31%, 195px);
+.gate-intro .orbit-art {
+  position: relative;
+  width: min(80%, 226px);
+  justify-self: center;
   aspect-ratio: 1.6;
   pointer-events: none;
   isolation: isolate;
@@ -279,14 +277,6 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   left: 9%;
   border-radius: 50%;
   box-shadow: 0 0 9px #96b5ff36;
-}
-.gate-intro .orbit-art {
-  position: relative;
-  width: min(80%, 226px);
-  right: auto;
-  top: auto;
-  translate: none;
-  justify-self: center;
 }
 .gate-dark .gate-intro-copy strong {
   font-family: "Space Grotesk", sans-serif;
@@ -338,6 +328,9 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   padding: 0;
   cursor: pointer;
   overflow-wrap: anywhere;
+}
+.deadline-link {
+  text-wrap: balance;
 }
 .deadline-link .workspace-icon {
   color: var(--accent);
@@ -597,15 +590,24 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
 .snippet-sky .mint-sky {
   mask-image: radial-gradient(ellipse 155px 42px at 50% calc(50% + min(18.5cqw, 90px) + 14px), transparent 50%, black);
 }
-.code-orbit {
+.snippet-sky .ringed-planet {
   position: relative;
   width: min(74%, 360px);
+}
+.overview-card .ringed-planet {
+  position: absolute;
+  right: min(5%, 22px);
+  top: 50%;
+  translate: 0 -50%;
+  width: min(31%, 195px);
+}
+.ringed-planet {
   aspect-ratio: 2;
   rotate: -19deg;
   isolation: isolate;
   pointer-events: none;
 }
-.code-orbit img {
+.ringed-planet img {
   position: absolute;
   inset: -6% auto auto 15%;
   width: 8%;
@@ -613,7 +615,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   border-radius: 50%;
   box-shadow: 0 0 10px #8cafff44;
 }
-.code-giant {
+.planet-surface {
   position: absolute;
   inset: 0 25%;
   overflow: hidden;
@@ -621,17 +623,17 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   background: #338ab2;
   box-shadow: -4px -4px 22px #5df9dc55, -14px -14px 70px #66eedd26, 7px 8px 44px #525eff33;
 }
-.code-giant::before, .code-giant::after, .code-orbit::before, .code-orbit::after {
+.planet-surface::before, .planet-surface::after, .ringed-planet::before, .ringed-planet::after {
   content: "";
   position: absolute;
   inset: 0;
 }
-.code-giant::before {
+.planet-surface::before {
   /* Two seamless copies of the 8:3 cloud map slide under the fixed light and ring shadow. */
   width: 534%;
   background: url("./giant-clouds.webp") repeat-x 0 50% / 50% 100%;
 }
-.code-giant::after {
+.planet-surface::after {
   border-radius: inherit;
   background:
     radial-gradient(circle closest-side, transparent 91%, #89dbff33 97%, #e8ffffaa 100%),
@@ -639,7 +641,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
     radial-gradient(ellipse 76% 86% at 17% 19%, #defff958, transparent 41%, #0717414d 67%, #070e2ce6 94%, #060c28 115%);
   box-shadow: inset 2px 3px 4px #e6fffdcc, inset 6px 7px 16px #97fff1a1, inset -2px -2px 4px #5669b8;
 }
-.code-orbit::before, .code-orbit::after {
+.ringed-planet::before, .ringed-planet::after {
   filter: blur(.45px);
   background:
     radial-gradient(ellipse 50% 18% at center,
@@ -649,21 +651,21 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
       transparent 82% 83%, #c5c9d7b8 84%, #f8e3ccbd 87%, #b6cbef9c 90%,
       transparent 91%, #94d6ff87 92%, transparent 93% 96%, #bbe2ff50 97%, transparent 98%);
 }
-.app-light .code-orbit::before, .app-light .code-orbit::after {
+.app-light .ringed-planet::before, .app-light .ringed-planet::after {
   filter: blur(.45px) drop-shadow(0 1px 2px #30497988);
 }
-.code-orbit::before {
+.ringed-planet::before {
   z-index: -1;
   clip-path: inset(0 0 50%);
   mask-image: linear-gradient(108deg, black 55%, #0003 61% 74%, black 80%);
 }
-.code-orbit::after {
+.ringed-planet::after {
   clip-path: inset(50% 0 0);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .code-giant::before { animation: giant-rotation 105s linear infinite; }
-  .code-orbit img { animation: moon-drift 32s ease-in-out infinite alternate; }
-  [data-mint-paused] .code-giant::before, [data-mint-paused] .code-orbit img { animation-play-state: paused; }
+  .planet-surface::before { animation: giant-rotation 105s linear infinite; }
+  .ringed-planet img { animation: moon-drift 32s ease-in-out infinite alternate; }
+  [data-mint-paused] .planet-surface::before, [data-mint-paused] .ringed-planet img { animation-play-state: paused; }
 }
 @keyframes giant-rotation {
   to { transform: translateX(-50%); }
@@ -770,7 +772,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   .workspace-content .unpaid-card { padding-inline: 12px; }
   .unpaid-card .unpaid-card-tools { justify-content: flex-start; }
   .workspace-content .overview-card.mint-feature { padding-inline-end: 32%; }
-  .overview-card .orbit-art { width: 27%; right: 3%; }
+  .overview-card .ringed-planet { width: 27%; right: 3%; }
   .workspace-content .project-list-heading, .workspace-content .project-card { gap: 6px; padding-inline: 7px; }
 }
 @media (min-width: 761px) and (max-width: 900px) {
@@ -811,7 +813,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   }
   .workspace-content .bento-card-large { padding: 13px; }
   .workspace-content .overview-card.mint-feature { padding-inline-end: 33%; min-height: 112px; }
-  .overview-card .orbit-art { width: min(27%, 127px); }
+  .overview-card .ringed-planet { width: min(27%, 127px); }
   .overview-card h2 { font-size: 1.14rem; }
   .deadline-timeline-labels { font-size: 0.66rem; }
   .workspace-content .unpaid-card .unpaid-card-head {
@@ -858,7 +860,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .workspace-heading, .orbit-art, .code-orbit {
+  .workspace-heading, .orbit-art, .ringed-planet {
     animation: orbit-arrive 450ms cubic-bezier(.2,.75,.25,1) both;
   }
   .gate-frame { animation: panel-arrive 200ms cubic-bezier(.2,.75,.25,1); }
@@ -874,9 +876,8 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   }
   .workspace-rail .tab-button .workspace-icon { transition: transform 200ms ease; }
   .workspace-rail .tab-button:hover .workspace-icon { transform: translateY(-1px) rotate(-6deg); }
-  .orbit-art > img { transition: translate 550ms cubic-bezier(.2,.7,.25,1); }
-  .overview-card:hover .orbit-moon { translate: 65% -24%; }
-  .overview-card:hover .orbit-planet { translate: 0 -4px; }
+  .overview-card .ringed-planet { transition: translate 550ms cubic-bezier(.2,.7,.25,1); }
+  .overview-card:hover .ringed-planet { translate: 0 calc(-50% - 3px); }
 }
 @keyframes orbit-arrive {
   from { opacity: 0; transform: translateY(5px); }

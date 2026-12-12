@@ -91,6 +91,15 @@ export function Orbit() {
   );
 }
 
+export function RingedPlanet() {
+  return (
+    <span className="ringed-planet" aria-hidden="true">
+      <span className="planet-surface" />
+      <img src="./rocky-moon.webp" alt="" />
+    </span>
+  );
+}
+
 export function MintMeteor() {
   const track = useRef<HTMLSpanElement>(null);
 

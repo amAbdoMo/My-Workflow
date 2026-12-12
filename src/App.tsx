@@ -8,7 +8,7 @@ import "./App.css";
 import "./Workspace.css";
 import "./MintStarfield.css";
 import { WorkspaceActions, WorkspaceBreadcrumb, WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceNavigation } from "./WorkspaceNavigation";
-import { MintMeteor, MintSky, Orbit, useStarfieldPaused } from "./MintStarfield";
+import { MintMeteor, MintSky, RingedPlanet, useStarfieldPaused } from "./MintStarfield";
 import { apiFetch, isElectron } from "./api";
 import "./Payments.css";
 import WorkspaceSearch, { SearchButton } from "./WorkspaceSearch";
@@ -2197,7 +2197,7 @@ export default function App() {
       <section className="bento-grid" aria-label="Project overview">
         <article className="bento-card bento-card-large overview-card mint-feature">
           <MintSky layer="feature" scene="schedule" />
-          <Orbit />
+          <RingedPlanet />
           <div>
             <p className="card-kicker"><WorkspaceIcon name="schedule" />Next deadline</p>
             <h2>{nextProject ? (
@@ -2557,10 +2557,7 @@ export default function App() {
               ) : (
                 <div className="snippet-sky">
                   {!showSnippetLibrarySky && <MintSky layer="preview" />}
-                  <div className="code-orbit" aria-hidden="true">
-                    <div className="code-giant" />
-                    <img src="./rocky-moon.webp" alt="" />
-                  </div>
+                  <RingedPlanet />
                   <strong>{filteredSnippets.length ? "Choose a snippet to preview" : "No snippets to preview"}</strong>
                 </div>
               )}
