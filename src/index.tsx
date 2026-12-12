@@ -69,7 +69,17 @@ function Root() {
   return <App />;
 }
 
-const root = ReactDOM.createRoot(document.getElementById("root")!);
+const container = document.getElementById("root")!;
+// Touch browsers can delay :active until tap release. Implicit capture ends on lift or scroll.
+container.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "touch" || !event.isPrimary || !(event.target instanceof Element)) return;
+  const button = event.target.closest("button:enabled:is(.primary-action, .delete-project-confirm, .gate-button)");
+  if (!button) return;
+  button.setAttribute("data-touch-pressed", "");
+  event.target.addEventListener("lostpointercapture", () => button.removeAttribute("data-touch-pressed"), { once: true });
+});
+
+const root = ReactDOM.createRoot(container);
 root.render(
   <React.StrictMode>
     <Root />
