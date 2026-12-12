@@ -2,19 +2,19 @@
   "version": 1,
   "files": [
     {
+      "name": "assets/EmailMigration-73ba13fa.css",
+      "size": 9844,
+      "hash": "d0e74b67bb12efcd5388a09c8c51bee5a9dd4aca369c0b7808f001d9d0a41d48"
+    },
+    {
       "name": "assets/WorkspaceSelect-aff15d08.css",
       "size": 1484,
       "hash": "2d6f0223d344cff330840111ab9d66e33cb869ba99575d8836cb76940386eb09"
     },
     {
-      "name": "assets/chunk-288f4330.js",
-      "size": 2219,
-      "hash": "5b1a6bf56ab3f5a1f7b8ccf309edafb17c10f2b5bec8b3dec4664ad969675380"
-    },
-    {
-      "name": "assets/chunk-4850aabd.js",
-      "size": 16108,
-      "hash": "009f1dd96828057890f9a7e87b8029e4ecb14e8a25e200d055ef74fffbf3680f"
+      "name": "assets/chunk-32706156.js",
+      "size": 3520,
+      "hash": "1da8a43f18601c611132de636c4fa481cbf7ffda363c554b1ad5a7fd676caab5"
     },
     {
       "name": "assets/chunk-5ce8aaf1.js",
@@ -22,14 +22,19 @@
       "hash": "d4fd9c567ebeccd875d249ffe5859b6a20e16677dff7d9c6a61029c568be61a0"
     },
     {
-      "name": "assets/chunk-c151cb47.js",
-      "size": 22336,
-      "hash": "c925910386937f88f2326dc8c207f72dbc5476bca9d6db552fad4609f0ab93d3"
+      "name": "assets/chunk-95c367d9.js",
+      "size": 16108,
+      "hash": "a046a7514d7db6f1810ed6fa35d169a390dbb8453c5c5e147bf5057693076d4f"
     },
     {
-      "name": "assets/chunk-f3942747.js",
-      "size": 3444,
-      "hash": "c5358988849d455713daa6d39db8bb3e6967d65f6ca555c6d5c0a7376f7fcb51"
+      "name": "assets/chunk-a21e8a9f.js",
+      "size": 2219,
+      "hash": "917d84c9032f11e1d1d71756aae0a48cfc54bd6e8a17065478fd4ca89bb81103"
+    },
+    {
+      "name": "assets/chunk-aa05d3bb.js",
+      "size": 26149,
+      "hash": "3f2a312ca53f2956e7bd1ceca4dba0e5f942fbebd48fe6bf41e4f217e29bcb7b"
     },
     {
       "name": "assets/chunk-f6262c6f.js",
@@ -42,14 +47,14 @@
       "hash": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543"
     },
     {
-      "name": "assets/index-d8272cec.css",
-      "size": 152229,
-      "hash": "fbba267ab71b8340d0ee2c24fb8121f8e62e63f806ec1787f250f13e49edff41"
+      "name": "assets/index-ca477370.css",
+      "size": 137572,
+      "hash": "a81cdc25f9ac017f375efa145c407906e4eb8208b501ec5972e25210d17dc0ca"
     },
     {
-      "name": "assets/main-3bec6f2d.js",
-      "size": 336281,
-      "hash": "bb2ce4e7d41dbab94ee0b7e56f4db52311f5c9d87b2a2a5ae76d6db9d09ede3a"
+      "name": "assets/main-11d642bf.js",
+      "size": 338259,
+      "hash": "45dba87e1ceea7cb12f6f7b6dc22bb30f3bb4b0dadc920f7a565fac08a63e2ff"
     },
     {
       "name": "assets/space-grotesk-latin-wght-normal-6153d417.woff2",
@@ -64,7 +69,7 @@
     {
       "name": "index.html",
       "size": 771,
-      "hash": "beb8ebd60d7a8e942521ebe2565be8bdd82d71b4333fbbb5ffc7e042f594d5d4"
+      "hash": "772ef203e4eb88751836f259fa40f2164d45bab4d0a5c41e668ee21cd0f8a24e"
     },
     {
       "name": "manifest.json",

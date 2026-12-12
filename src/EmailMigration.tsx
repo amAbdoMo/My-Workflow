@@ -1,606 +1,376 @@
+import { memo, useRef, useState } from "react";
 import type { MailBackup, TransferEvent, TransferSummary } from "../platform/shared/contracts";
-import { memo, useState } from "react";
 import { isElectron } from "./api";
 import { WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
+import { blankMailbox, connection, emptyLogin, MailboxSetup, mailboxError, type Side } from "./MailboxSetup";
+import { MailIllustration, MailTools, type LogEntry } from "./MailTools";
+import "./EmailMigration.css";
 
-const EMPTY_IMAP_SHARED = { host: "", port: "993", secure: true, rejectUnauthorized: true };
-const EMPTY_IMAP_ACCOUNT = { user: "", pass: "" };
-const PROVIDERS = [
-  { name: "Gmail", host: "imap.gmail.com", port: "993", secure: true },
-  { name: "Outlook / Hotmail", host: "outlook.office365.com", port: "993", secure: true },
-  { name: "Yahoo Mail", host: "imap.mail.yahoo.com", port: "993", secure: true },
-  { name: "iCloud", host: "imap.mail.me.com", port: "993", secure: true },
-  { name: "AOL", host: "imap.aol.com", port: "993", secure: true },
-  { name: "GMX", host: "imap.gmx.com", port: "993", secure: true },
-  { name: "Mail.com", host: "imap.mail.com", port: "993", secure: true },
-  { name: "Zoho Mail", host: "imap.zoho.com", port: "993", secure: true },
-  { name: "Yandex Mail", host: "imap.yandex.com", port: "993", secure: true },
-  { name: "Fastmail", host: "imap.fastmail.com", port: "993", secure: true },
-  { name: "Proton Mail (Bridge)", host: "127.0.0.1", port: "1143", secure: false },
-  { name: "Hostinger", host: "imap.hostinger.com", port: "993", secure: true },
-  { name: "Bluehost (cPanel)", host: "mail.yourdomain.com", port: "993", secure: true },
-  { name: "Bluehost Pro (Titan)", host: "imap.titan.email", port: "993", secure: true },
-  { name: "Titan", host: "imap.titan.email", port: "993", secure: true },
-  { name: "cPanel / WHM", host: "mail.yourdomain.com", port: "993", secure: true },
-  { name: "GoDaddy", host: "imap.secureserver.net", port: "993", secure: true },
-  { name: "SiteGround", host: "mail.yourdomain.com", port: "993", secure: true },
-  { name: "DreamHost", host: "mail.yourdomain.com", port: "993", secure: true },
-  { name: "Namecheap Private Email", host: "imap.privateemail.com", port: "993", secure: true },
-  { name: "IONOS", host: "imap.ionos.com", port: "993", secure: true },
-  { name: "Rackspace", host: "imap.emailsrvr.com", port: "993", secure: true },
-];
-
-const DNS_RECORDS: Record<string, { mx: { priority: number; value: string }[]; spf: string; dkim: string; dmarc: string }> = {
-  "imap.gmail.com": {
-    mx: [{ priority: 1, value: "ASPMX.L.GOOGLE.com" }, { priority: 5, value: "ALT1.ASPMX.L.GOOGLE.com" }, { priority: 5, value: "ALT2.ASPMX.L.GOOGLE.com" }, { priority: 10, value: "ALT3.ASPMX.L.GOOGLE.com" }, { priority: 10, value: "ALT4.ASPMX.L.GOOGLE.com" }],
-    spf: "v=spf1 include:_spf.google.com ~all",
-    dkim: "google._domainkey",
-    dmarc: "v=DMARC1; p=quarantine; pct=100; rua=mailto:d@rua.googlemail.com",
-  },
-  "outlook.office365.com": {
-    mx: [{ priority: 0, value: "yourdomain-com.mail.protection.outlook.com" }],
-    spf: "v=spf1 include:spf.protection.outlook.com ~all",
-    dkim: "selector1-_domainkey\nselector2-_domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.mail.yahoo.com": {
-    mx: [{ priority: 1, value: "mta5.am0.yahoodns.net" }, { priority: 1, value: "mta6.am0.yahoodns.net" }, { priority: 1, value: "mta7.am0.yahoodns.net" }],
-    spf: "v=spf1 include:spf.mail.yahoo.com ~all",
-    dkim: "yahoo._domainkey",
-    dmarc: "v=DMARC1; p=reject; pct=100; rua=mailto:d@rua.yahoo.com",
-  },
-  "imap.mail.me.com": {
-    mx: [{ priority: 10, value: "mx01.mail.icloud.com" }, { priority: 10, value: "mx02.mail.icloud.com" }],
-    spf: "v=spf1 include:icloud.com ~all",
-    dkim: "sig1._domainkey\nsig2._domainkey",
-    dmarc: "v=DMARC1; p=quarantine; pct=100",
-  },
-  "imap.aol.com": {
-    mx: [{ priority: 10, value: "mailin-01.mx.aol.com" }, { priority: 10, value: "mailin-02.mx.aol.com" }, { priority: 10, value: "mailin-03.mx.aol.com" }, { priority: 10, value: "mailin-04.mx.aol.com" }],
-    spf: "v=spf1 include:spf.mail.aol.com ~all",
-    dkim: "aol._domainkey",
-    dmarc: "v=DMARC1; p=reject; pct=100",
-  },
-  "imap.gmx.com": {
-    mx: [{ priority: 10, value: "mx01.emig.gmx.net" }, { priority: 10, value: "mx02.emig.gmx.net" }, { priority: 10, value: "mx03.emig.gmx.net" }],
-    spf: "v=spf1 include:_spf.gmx.com ~all",
-    dkim: "gmx._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.mail.com": {
-    mx: [{ priority: 10, value: "mx01.mail.com" }, { priority: 10, value: "mx02.mail.com" }],
-    spf: "v=spf1 include:_spf.mail.com ~all",
-    dkim: "mailcom._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.zoho.com": {
-    mx: [{ priority: 10, value: "mx.zoho.com" }, { priority: 20, value: "mx2.zoho.com" }, { priority: 50, value: "mx3.zoho.com" }],
-    spf: "v=spf1 include:zoho.com ~all",
-    dkim: "zoho._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.yandex.com": {
-    mx: [{ priority: 10, value: "mx.yandex.com" }],
-    spf: "v=spf1 include:_spf.yandex.com ~all",
-    dkim: "mail._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.fastmail.com": {
-    mx: [{ priority: 10, value: "in1-smtp.messagingengine.com" }, { priority: 20, value: "in2-smtp.messagingengine.com" }],
-    spf: "v=spf1 include:spf.messagingengine.com ~all",
-    dkim: "dkim._domainkey.fastmail.com\ndkim2._domainkey.fastmail.com",
-    dmarc: "v=DMARC1; p=reject; pct=100",
-  },
-  "imap.ionos.com": {
-    mx: [{ priority: 10, value: "mx00.ionos.com" }, { priority: 10, value: "mx01.ionos.com" }],
-    spf: "v=spf1 include:spf.ionos.com ~all",
-    dkim: "ionos._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.privateemail.com": {
-    mx: [{ priority: 10, value: "mx01.nameshield.net" }, { priority: 20, value: "mx02.nameshield.net" }],
-    spf: "v=spf1 include:spf.privateemail.com ~all",
-    dkim: "privateemail._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.emailsrvr.com": {
-    mx: [{ priority: 10, value: "mx1.emailsrvr.com" }, { priority: 20, value: "mx2.emailsrvr.com" }],
-    spf: "v=spf1 include:spf.emailsrvr.com ~all",
-    dkim: "emailsrvr._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "imap.hostinger.com": {
-    mx: [{ priority: 1, value: "mx1.hostinger.com" }, { priority: 5, value: "mx2.hostinger.com" }],
-    spf: "v=spf1 include:_spf.hostinger.com ~all",
-    dkim: "hostinger._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
-  "127.0.0.1": {
-    mx: [{ priority: 10, value: "mail.yourdomain.com" }],
-    spf: "v=spf1 mx ~all",
-    dkim: "proton._domainkey",
-    dmarc: "v=DMARC1; p=none; pct=100",
-  },
+const operations = {
+  migrate: { label: "Migrate", icon: "send", action: "Start migration", noun: "Migration" },
+  backup: { label: "Back up", icon: "download", action: "Create backup", noun: "Backup" },
+  restore: { label: "Restore", icon: "upload", action: "Restore backup", noun: "Restore" },
 };
+type Operation = keyof typeof operations;
+type Step = Side | "backup" | "review";
+const labels = { source: "Source", target: "Destination", backup: "Backup", review: "Review" };
+type Phase = "setup" | "running" | "paused" | "stopping" | "complete" | "cancelled" | "failed";
+const formatDate = (iso: string) => iso ? iso.split("-").reverse().join("/") : "";
+const backupLabel = (item: MailBackup) => new Date(item.createdAt).toLocaleString() + " · " + item.total + " messages";
+const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 export default memo(function EmailMigration({ active }: { active: boolean }) {
-  const [imapSourceShared, setImapSourceShared] = useState({ ...EMPTY_IMAP_SHARED });
-  const [imapSourceAccounts, setImapSourceAccounts] = useState([{ ...EMPTY_IMAP_ACCOUNT }]);
-  const [imapTargetShared, setImapTargetShared] = useState({ ...EMPTY_IMAP_SHARED });
-  const [imapTargetAccounts, setImapTargetAccounts] = useState([{ ...EMPTY_IMAP_ACCOUNT }]);
-  const [imapLogs, setImapLogs] = useState<(TransferEvent & { at: string })[]>([]);
-  const [imapTesting, setImapTesting] = useState("");
-  const [imapMigrating, setImapMigrating] = useState(false);
-  const [imapPaused, setImapPaused] = useState(false);
-  const [imapSummary, setImapSummary] = useState<TransferSummary | null>(null);
-  const [imapProviderOpen, setImapProviderOpen] = useState("");
-  const [imapProviderSearch, setImapProviderSearch] = useState("");
-  const [imapShowDns, setImapShowDns] = useState(false);
-  const [dnsCopiedKey, setDnsCopiedKey] = useState("");
+  const desktop = isElectron();
+  const location = desktop ? "Runs on this computer." : "Runs on the WorkflowY server.";
+  const [mode, setMode] = useState<Operation>("migrate");
+  const [step, setStep] = useState<Step>("source");
+  const [source, setSource] = useState(blankMailbox);
+  const [target, setTarget] = useState(blankMailbox);
   const [backups, setBackups] = useState<MailBackup[]>([]);
   const [backupId, setBackupId] = useState("");
-  const [imapDateFrom, setImapDateFrom] = useState("");
-  const [imapDateTo, setImapDateTo] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [error, setError] = useState("");
+  const [phase, setPhase] = useState<Phase>("setup");
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [activity, setActivity] = useState("");
+  const [summary, setSummary] = useState<TransferSummary>();
+  const [tool, setTool] = useState<"help" | "activity" | null>(null);
+  const [pending, setPending] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const loadingId = useRef(0);
+  const job = operations[mode];
+  const steps: Step[] = mode === "migrate" ? ["source", "target", "review"] :
+    mode === "backup" ? ["source", "review"] : desktop ? ["target", "review"] : ["backup", "target", "review"];
+  const index = steps.indexOf(step);
+  const running = phase === "running" || phase === "paused" || phase === "stopping";
+  const box = step === "source" ? source : target;
+  const update = step === "source" ? setSource : setTarget;
+  const backup = backups.find(item => item.id === backupId);
+  const senders = mode === "migrate" ? source.accounts.map(account => account.user.trim()) : backup?.accounts;
+  const allTested = box.accounts.every(account => account.result?.ok);
 
-  function updateImapShared(side: string, field: keyof typeof EMPTY_IMAP_SHARED, value: string | boolean) {
-    const setter = side === "source" ? setImapSourceShared : setImapTargetShared;
-    setter((current) => ({ ...current, [field]: value }));
+  function log(entry: TransferEvent) {
+    setLogs(list => [{ ...entry, at: entry.at || new Date().toISOString() }, ...list].slice(0, 240));
   }
 
-  function updateImapAccount(side: string, index: number, field: keyof typeof EMPTY_IMAP_ACCOUNT, value: string) {
-    const setter = side === "source" ? setImapSourceAccounts : setImapTargetAccounts;
-    setter((current) => current.map((acc, i) => (i === index ? { ...acc, [field]: value } : acc)));
-  }
-
-  function addImapAccountPair() {
-    setImapSourceAccounts((current) => [...current, { ...EMPTY_IMAP_ACCOUNT }]);
-    setImapTargetAccounts((current) => [...current, { ...EMPTY_IMAP_ACCOUNT }]);
-  }
-
-  function removeImapAccountPair(index: number) {
-    setImapSourceAccounts((current) => current.filter((_, i) => i !== index));
-    setImapTargetAccounts((current) => current.filter((_, i) => i !== index));
-  }
-
-  function addImapLog(update: TransferEvent) {
-    setImapLogs((current) => [{ at: new Date().toISOString(), level: "info", ...update }, ...current].slice(0, 240));
-  }
-
-  async function handleTestImap(side: string, index: number) {
-    const shared = side === "source" ? imapSourceShared : imapTargetShared;
-    const accounts = side === "source" ? imapSourceAccounts : imapTargetAccounts;
-    const account = { ...shared, ...accounts[index] };
-
-    if (!window.wizardImap?.testConnection) {
-      addImapLog({ level: "error", message: "Email migration is only available in the desktop app." });
-      return;
-    }
-
-    const testKey = `${side}-${index}`;
-    setImapTesting(testKey);
-    addImapLog({ level: "info", message: `Testing ${side} account #${index + 1}.` });
-
-    try {
-      const result = await window.wizardImap.testConnection(account);
-      addImapLog({ level: "success", message: `Connection OK. ${result.folders} folders visible.` });
-    } catch (error) {
-      addImapLog({ level: "error", message: error instanceof Error ? error.message : "Connection failed." });
-    } finally {
-      setImapTesting("");
-    }
-  }
-
-  async function handleStartImapMigration() {
-    if (!window.wizardImap?.startMigration) {
-      addImapLog({ level: "error", message: "Email migration is only available in the desktop app." });
-      return;
-    }
-
-    const pairs = imapSourceAccounts.map((acc, i) => ({
-      source: { ...imapSourceShared, ...acc },
-      target: { ...imapTargetShared, ...(imapTargetAccounts[i] || { ...EMPTY_IMAP_ACCOUNT }) },
-    }));
-
-    setImapMigrating(true);
-    setImapPaused(false);
-    setImapSummary(null);
-    setImapLogs([]);
-
-    const stopListening = window.wizardImap.onProgress((update) => {
-      addImapLog(update);
-      if (update.summary) setImapSummary(update.summary);
-      if (update.type === "paused") setImapPaused(true);
-      if (update.type === "resumed" || update.type === "cancelled") setImapPaused(false);
+  function navigate(next: Step) {
+    setStep(next);
+    setError("");
+    requestAnimationFrame(() => {
+      title.current?.focus({ preventScroll: true });
+      title.current?.scrollIntoView({ block: "nearest" });
     });
-
-    try {
-      const result = await window.wizardImap.startMigration({ pairs, dateFrom: imapDateFrom, dateTo: imapDateTo });
-      if (result?.ok) {
-        addImapLog({ level: "success", message: "Migration completed. Check the destination mailbox before changing MX records." });
-      }
-      if (result?.summary) setImapSummary(result.summary);
-    } catch (error) {
-      addImapLog({ level: "error", message: error instanceof Error ? error.message : "Migration failed." });
-    } finally {
-      stopListening?.();
-      setImapMigrating(false);
-      setImapPaused(false);
-    }
   }
 
-  function handlePauseImapMigration() {
-    window.wizardImap?.pauseMigration();
-  }
-
-  function handleResumeImapMigration() {
-    window.wizardImap?.resumeMigration();
-  }
-
-  function handleCancelImapMigration() {
-    window.wizardImap?.cancelMigration();
-  }
-
-  async function handleExportBackup() {
-    if (!window.wizardImap?.exportBackup) {
-      addImapLog({ level: "error", message: "Email backup is only available in the desktop app." });
-      return;
-    }
-    const pairs = imapSourceAccounts.map((acc) => ({ source: { ...imapSourceShared, ...acc } }));
-    if (!pairs.length) {
-      addImapLog({ level: "error", message: "No source accounts configured." });
-      return;
-    }
-    setImapMigrating(true);
-    setImapPaused(false);
-    setImapSummary(null);
-    setImapLogs([]);
-    const stopListening = window.wizardImap.onProgress((update) => {
-      addImapLog(update);
-      if (update.summary) setImapSummary(update.summary);
-      if (update.type === "paused") setImapPaused(true);
-      if (update.type === "resumed" || update.type === "cancelled") setImapPaused(false);
-    });
-    try {
-      const result = await window.wizardImap.exportBackup({ pairs, dateFrom: imapDateFrom, dateTo: imapDateTo });
-      if (result?.ok) addImapLog({ level: "success", message: `Backup saved. ${result.total} messages exported.` });
-    } catch (error) {
-      addImapLog({ level: "error", message: error instanceof Error ? error.message : "Backup failed." });
-    } finally {
-      stopListening?.();
-      setImapMigrating(false);
-      setImapPaused(false);
-    }
-  }
-
-  async function chooseBackup() {
-    if (isElectron()) return handleImportBackup();
-    try {
-      const list = (await window.wizardImap.listBackups!()).filter(item => item.createdAt);
-      if (!list.length) throw new Error("No complete backups on the server.");
-      setBackups(list);
-      setBackupId(list[0].id);
-    } catch (error) {
-      addImapLog({ level: "error", message: String(error) });
-    }
-  }
-
-  async function handleImportBackup() {
+  async function loadBackups() {
+    const id = ++loadingId.current;
+    setLoading(true);
     setBackups([]);
-    if (!window.wizardImap?.importBackup) {
-      addImapLog({ level: "error", message: "Email restore is only available in the desktop app." });
-      return;
-    }
-    const pairs = imapTargetAccounts.map((acc) => ({ target: { ...imapTargetShared, ...acc } }));
-    if (!pairs.length) {
-      addImapLog({ level: "error", message: "No target accounts configured." });
-      return;
-    }
-    setImapMigrating(true);
-    setImapPaused(false);
-    setImapSummary(null);
-    setImapLogs([]);
-    const stopListening = window.wizardImap.onProgress((update) => {
-      addImapLog(update);
-      if (update.summary) setImapSummary(update.summary);
-      if (update.type === "paused") setImapPaused(true);
-      if (update.type === "resumed" || update.type === "cancelled") setImapPaused(false);
-    });
+    setBackupId("");
+    setError("");
     try {
-      const result = await window.wizardImap.importBackup({ pairs, backupId, dateFrom: imapDateFrom, dateTo: imapDateTo });
-      if (result?.ok) addImapLog({ level: "success", message: `Restore complete. ${result.total} messages imported.` });
-    } catch (error) {
-      addImapLog({ level: "error", message: error instanceof Error ? error.message : "Restore failed." });
+      const list = await window.wizardImap.listBackups!();
+      if (id === loadingId.current) setBackups(list.filter(item => item.createdAt));
+    } catch (e) {
+      if (id === loadingId.current) setError(message(e));
     } finally {
-      stopListening?.();
-      setImapMigrating(false);
-      setImapPaused(false);
+      if (id === loadingId.current) setLoading(false);
+    }
+  }
+
+  function changeMode(next: Operation) {
+    loadingId.current++;
+    setMode(next);
+    setPhase("setup");
+    setBackupId("");
+    navigate(next === "restore" ? desktop ? "target" : "backup" : "source");
+    if (next === "restore" && !desktop) void loadBackups();
+  }
+
+  function advance() {
+    if (step === "review") return;
+    if (step === "backup") {
+      if (!backup) return setError("Choose a backup first.");
+    } else {
+      const problem = mailboxError(box);
+      if (problem) return setError(problem);
+      if (step === "target" && senders?.length && target.accounts.length !== senders.length) {
+        return setError("Set up one destination per source. This transfer needs " + senders.length + " destination accounts.");
+      }
+      if (step === "target" && mode === "migrate" && target.host.trim().toLowerCase() === source.host.trim().toLowerCase() &&
+        target.port === source.port && target.accounts.some((login, i) => login.user.trim() === senders?.[i])) {
+        return setError("Choose a different destination. A mailbox cannot be copied to itself.");
+      }
+    }
+    if (steps[index + 1] === "target" && senders && senders.length > target.accounts.length) {
+      setTarget({ ...target, accounts: [...target.accounts, ...Array.from({ length: senders.length - target.accounts.length }, emptyLogin)] });
+    }
+    navigate(steps[index + 1]);
+  }
+
+  async function test() {
+    const problem = mailboxError(box);
+    if (problem) return setError(problem);
+    setTesting(true);
+    setError("");
+    const accounts = box.accounts.map(({ user, pass }) => ({ user, pass }));
+    update({ ...box, accounts });
+    try {
+      for (const [i, login] of accounts.entries()) {
+        let result;
+        try {
+          const { folders } = await window.wizardImap.testConnection(connection(box, login));
+          result = { ok: true, message: "Connected · " + folders + (folders === 1 ? " folder" : " folders") };
+        } catch (e) {
+          result = { ok: false, message: message(e) };
+        }
+        log({ level: result.ok ? "success" : "error", message: labels[step] + " " + (i + 1) + " · " + result.message });
+        update(current => ({ ...current, accounts: current.accounts.map((item, n) => n === i ? { ...item, result } : item) }));
+      }
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  async function run() {
+    if (mode === "migrate" && dateFrom && dateTo && dateFrom > dateTo) return setError("The end date must be on or after the start date.");
+    setError("");
+    setSummary(undefined);
+    setActivity("Preparing transfer…");
+    setPhase("running");
+    requestAnimationFrame(() => title.current?.focus());
+    log({ message: job.noun + " started." });
+    let unsubscribe: (() => void) | undefined;
+    let last: TransferSummary | undefined;
+    let failures = 0;
+    let completed: TransferSummary | undefined;
+    try {
+      const bridge = window.wizardImap;
+      unsubscribe = bridge.onProgress(event => {
+        log(event);
+        setActivity(event.message);
+        if (event.type === "message-error") failures++;
+        if (event.summary) {
+          last = event.summary;
+          // The IMAP engine reports progress per folder, then cumulative totals at each boundary.
+          if (mode === "migrate" && event.type === "folder-progress" && completed) {
+            last = {
+              folders: completed.folders,
+              total: completed.total + last.total,
+              copied: completed.copied + last.copied,
+              skipped: completed.skipped + last.skipped,
+              failed: completed.failed + last.failed,
+            };
+          }
+          if (event.type === "folder-complete") completed = last;
+          setSummary(last);
+        }
+      });
+      const inputs = source.accounts.map(account => connection(source, account));
+      const outputs = target.accounts.map(account => connection(target, account));
+      const result = mode === "migrate" ? await bridge.startMigration({
+        pairs: inputs.map((source, i) => ({ source, target: outputs[i] })),
+        dateFrom: formatDate(dateFrom), dateTo: formatDate(dateTo),
+      }) : mode === "backup" ? await bridge.exportBackup({ pairs: inputs.map(source => ({ source })) })
+        : await bridge.importBackup({ pairs: outputs.map(target => ({ target })), backupId });
+      setPhase(result.ok ? "complete" : "cancelled");
+      const final = result.summary ?? last;
+      const copied = result.total ?? final?.copied ?? 0;
+      const failed = Math.max(final?.failed ?? 0, failures);
+      setSummary({ folders: final?.folders ?? 0, total: result.summary?.total ?? result.total ?? final?.total ?? 0,
+        copied, failed, skipped: final?.skipped ?? 0 });
+      const text = !result.ok ? "Transfer cancelled. Messages already copied will remain in place." :
+        failed ? "Some messages failed. Check Activity for details." :
+        mode === "backup" ? desktop ? "Backup saved in the selected folder." : "Backup saved on the WorkflowY server." :
+        "Check the messages in your destination mailbox.";
+      setActivity(text);
+      log({ level: result.ok && !failed ? "success" : "warning", message: text });
+    } catch (e) {
+      const text = message(e);
+      setPhase(/cancelled/i.test(text) ? "cancelled" : "failed");
+      setActivity(text);
+      log({ level: "error", message: text });
+    } finally {
+      unsubscribe?.();
+    }
+  }
+
+  async function control(action: "pause" | "resume" | "cancel") {
+    setPending(true);
+    setError("");
+    try {
+      const bridge = window.wizardImap;
+      if (action === "pause") await bridge.pauseMigration();
+      else if (action === "resume") await bridge.resumeMigration();
+      else await bridge.cancelMigration();
+      setPhase(current => current !== "running" && current !== "paused" ? current :
+        action === "pause" ? "paused" : action === "resume" ? "running" : "stopping");
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setPending(false);
     }
   }
 
   if (!active) return null;
+  const review = step === "review";
+  const setup = phase === "setup";
+  const destination = step === "target";
+  const heading = !setup ? job.noun + " " + phase : review ? "Review " + job.noun.toLowerCase() :
+    step === "backup" ? "Choose a backup" : labels[step] + " mailbox";
+  const description = step === "source" ? mode === "backup" ? "Which mailboxes do you want to save?" : "Where are your messages now?" :
+    destination ? "Where should the messages go?" : step === "backup" ? "Select a completed backup from the server." :
+    mode === "migrate" ? "Check the addresses before copying messages. Your originals stay in place." :
+    mode === "backup" ? "All folders will be saved as .eml files." :
+    "Restoring adds messages to each destination and may create duplicates.";
+  const route = mode === "restore" ? target.accounts : source.accounts;
+
   return (
-    <section className="email-migration-view" aria-label="Email migration">
-      {backups.length > 0 && (
-        <div className="bento-card" role="group" aria-label="Choose server backup">
-          <label>Server backup
-            <WorkspaceSelect label="Server backup" value={backupId} onChange={setBackupId}
-              options={backups.map(item => ({
-                value: item.id,
-                label: new Date(item.createdAt).toLocaleString() + " (" + item.total + " messages)",
-              }))} />
-          </label>
-          <button type="button" className="primary-action" disabled={imapMigrating} onClick={handleImportBackup}>Restore backup</button>
-          <button type="button" className="secondary-action" onClick={() => setBackups([])}>Cancel</button>
+    <section className="mail-workspace" aria-label="Email migration">
+      <WorkspaceHeading title="Email Migration" description="Copy, back up or restore your mailboxes.">
+        <div className="mail-inline">
+          <button className="secondary-action" type="button" aria-label="Help and DNS" title="Help and DNS" onClick={() => setTool("help")}>
+            <WorkspaceIcon name="help" /><span>Help &amp; DNS</span>
+          </button>
+          <button className="secondary-action" type="button" aria-label="Activity" title="Activity" onClick={() => setTool("activity")}>
+            <WorkspaceIcon name="history" /><span>Activity</span>
+          </button>
         </div>
-      )}
-      <WorkspaceHeading title="Email Migration" description="Copy IMAP mailboxes between providers." />
-      <div className="bento-card migration-steps mint-feature" aria-label="Transfer sequence">
-        <MintSky layer="feature" scene="email" />
-        <ol><li>Connect</li><li>Test</li><li>Transfer</li></ol>
-        <span className="muted">{isElectron() ? "Runs in the desktop app." : "Runs through the WorkflowY server."} Mailbox passwords are not saved.</span>
-      </div>
-      <section className="email-account-grid">
-        {([
-          ["source", "Source mailbox", imapSourceShared, imapSourceAccounts, setImapSourceAccounts],
-          ["target", "Destination mailbox", imapTargetShared, imapTargetAccounts, setImapTargetAccounts],
-        ] as const).map(([side, title, shared, accounts, setAccounts]) => (
-          <article className="email-account-card" key={side}>
-            <div className="email-account-head">
-              <WorkspaceIcon name={side === "source" ? "inbox" : "send"} />
-              <div>
-                <h2>{title}</h2>
-                <p className="muted">{side === "source" ? "Copy messages from this provider" : "Copy messages to this provider"}</p>
-              </div>
-            </div>
+      </WorkspaceHeading>
 
-            <div className="email-fields email-fields-shared">
-              <label className="email-provider-label">
-                Mail provider
-                <div className="client-select" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImapProviderOpen(""); }}>
-                  <button className="client-select-button" type="button" aria-haspopup="listbox" aria-expanded={imapProviderOpen === side} onClick={() => { setImapProviderOpen((current) => (current === side ? "" : side)); setImapProviderSearch(""); }}>
-                    <span>{PROVIDERS.find((p) => p.host === shared.host)?.name || "Select a provider"}</span>
-                    <WorkspaceIcon name="down" />
-                  </button>
-                  {imapProviderOpen === side && (
-                    <div className="client-select-menu" role="listbox">
-                      <div className="client-search-wrapper">
-                        <input className="client-search-input" type="text" placeholder="Search providers…" value={imapProviderSearch} onChange={(e) => setImapProviderSearch(e.target.value)} autoFocus />
-                      </div>
-                      {PROVIDERS.filter((p) => p.name.toLowerCase().includes(imapProviderSearch.toLowerCase())).map((provider) => (
-                        <button className={shared.host === provider.host ? "client-option client-option-active" : "client-option"} type="button" role="option" aria-selected={shared.host === provider.host} key={provider.name} onClick={() => { updateImapShared(side, "host", provider.host); updateImapShared(side, "port", provider.port); updateImapShared(side, "secure", provider.secure); setImapProviderOpen(""); }}>
-                          <span>{provider.name}</span>
-                          <b className="client-option-count">{provider.host}</b>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </label>
-              <label>
-                IMAP host
-                <input value={shared.host} placeholder="imap.example.com" onChange={(event) => updateImapShared(side, "host", event.target.value)} />
-              </label>
-              <label>
-                Port
-                <input value={shared.port} inputMode="numeric" placeholder="993" onChange={(event) => updateImapShared(side, "port", event.target.value)} />
-              </label>
-              <label className="email-checkbox-row">
-                <span className={`email-toggle${shared.secure ? " email-toggle-on" : ""}`} role="switch" aria-checked={shared.secure} tabIndex={0} onClick={() => updateImapShared(side, "secure", !shared.secure)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); updateImapShared(side, "secure", !shared.secure); }}}>
-                  <span className="email-toggle-track"><span className="email-toggle-thumb" /></span>
-                </span>
-                Use SSL/TLS
-              </label>
-              <label className="email-checkbox-row">
-                <span className={`email-toggle${!shared.rejectUnauthorized ? " email-toggle-on" : ""}`} role="switch" aria-checked={!shared.rejectUnauthorized} tabIndex={0} onClick={() => updateImapShared(side, "rejectUnauthorized", !shared.rejectUnauthorized)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); updateImapShared(side, "rejectUnauthorized", !shared.rejectUnauthorized); }}}>
-                  <span className="email-toggle-track"><span className="email-toggle-thumb" /></span>
-                </span>
-                Allow self-signed certificates
-            </label>
-          </div>
-
-            <div className="email-account-list">
-              <p className="email-account-list-title">Accounts</p>
-              {accounts.map((acc, index) => (
-                <div className="email-account-row" key={index}>
-                  <span className="email-account-number">{index + 1}</span>
-                  <div className="email-account-fields">
-                    <input aria-label="Email or username" value={acc.user} placeholder="Email / username" onChange={(e) => { updateImapAccount(side, index, "user", e.target.value); }} />
-                    <input aria-label="Mailbox password" value={acc.pass} type="password" placeholder="Password" onChange={(e) => updateImapAccount(side, index, "pass", e.target.value)} />
-                  </div>
-                  <button className="secondary-action" type="button" onClick={() => handleTestImap(side, index)} disabled={imapMigrating || Boolean(imapTesting)}>
-                    {imapTesting === `${side}-${index}` ? "Testing…" : "Test connection"}
-                  </button>
-                  {side === "source" && accounts.length > 1 && (
-                    <button className="icon-action" type="button" onClick={() => removeImapAccountPair(index)} disabled={imapMigrating} title="Remove">
-                      <WorkspaceIcon name="close" />
-                    </button>
-                  )}
-                </div>
-              ))}
-              {side === "source" && !imapMigrating && (
-                <button className="email-add-account" type="button" onClick={addImapAccountPair}>
-                  + Add account
-                </button>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
-
-      <section className="bento-card migration-controls" aria-label="Transfer controls">
-        <div><p className="card-kicker">Date range (optional)</p>
-          <div className="email-date-filters">
-            <label>
-              <span>From</span>
-              <input type="text" inputMode="numeric" placeholder="Enter the date" value={imapDateFrom} onChange={(e) => setImapDateFrom(e.target.value)} />
-            </label>
-            <label>
-              <span>To</span>
-              <input type="text" inputMode="numeric" placeholder="Enter the date" value={imapDateTo} onChange={(e) => setImapDateTo(e.target.value)} />
-            </label>
-          </div>
-        </div>
-          <div className="email-hero-actions">
-            {!imapMigrating ? (
-              <>
-                <button className="primary-action" type="button" onClick={handleStartImapMigration} disabled={Boolean(imapTesting)}>
-                  Start Migration
-                </button>
-                <button className="secondary-action" type="button" onClick={handleExportBackup} disabled={Boolean(imapTesting)}>
-                  Backup to .eml
-                </button>
-                <button className="secondary-action" type="button" onClick={chooseBackup} disabled={Boolean(imapTesting)}>
-                  Restore from .eml
-                </button>
-              </>
-            ) : (
-              <>
-                {imapPaused ? (
-                  <button className="primary-action" type="button" onClick={handleResumeImapMigration}>
-                    Resume
-                  </button>
-                ) : (
-                  <button className="secondary-action" type="button" onClick={handlePauseImapMigration}>
-                    Pause
-                  </button>
-                )}
-                <button className="secondary-action" type="button" onClick={handleCancelImapMigration}>
-                  Cancel
-                </button>
-              </>
-            )}
-            <button className="secondary-action" type="button" onClick={() => setImapLogs([])} disabled={imapLogs.length === 0}>
-              Clear Logs
+      <div className="mail-shell">
+        <div className="mail-modes" role="group" aria-label="Email operation">
+          {(Object.keys(operations) as Operation[]).map(key => (
+            <button key={key} type="button" aria-pressed={mode === key} disabled={running || testing}
+              onClick={() => { if (key !== mode) changeMode(key); }}>
+              <WorkspaceIcon name={operations[key].icon} />{operations[key].label}
             </button>
-          </div>
-      </section>
+          ))}
+        </div>
+        <div className="mail-body">
+          <aside className="mail-rail mint-feature">
+            <MintSky layer="feature" scene="email" />
+            <ol aria-label="Transfer steps">
+              {steps.map((item, i) => (
+                <li key={item}>
+                  <button type="button" disabled={!setup || testing || i >= index}
+                    aria-current={i === index ? "step" : undefined} onClick={() => navigate(item)}>
+                    <span>{i < index ? <WorkspaceIcon name="check" /> : i + 1}</span>
+                    {item === "review" && !setup ? "Transfer" : labels[item]}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <MailIllustration />
+            <small><WorkspaceIcon name="lock" />{location} Passwords are not saved.</small>
+          </aside>
+          <section className="mail-stage" aria-labelledby="mail-title">
+            <div className="mail-stage-head">
+              <h3 id="mail-title" ref={title} tabIndex={-1}>{heading}</h3>
+              {setup && <p>{description}</p>}
+            </div>
 
-      <section className="email-progress-grid">
-        <article className="email-summary-card">
-          <p className="card-kicker">Migration summary</p>
-          <div className="email-summary-stats">
-            <div>
-              <span>Folders</span>
-              <strong>{imapSummary?.folders || 0}</strong>
-            </div>
-            <div>
-              <span>Messages</span>
-              <strong>{imapSummary?.total || 0}</strong>
-            </div>
-            <div>
-              <span>Copied</span>
-              <strong>{imapSummary?.copied || 0}</strong>
-            </div>
-            <div>
-              <span>Skipped</span>
-              <strong>{imapSummary?.skipped || 0}</strong>
-            </div>
-            <div>
-              <span>Failed</span>
-              <strong>{imapSummary?.failed || 0}</strong>
-            </div>
-          </div>
-        </article>
-
-        <article className="email-log-card">
-          <div className="email-log-head">
-            <div>
-              <p className="card-kicker">Live log</p>
-              <h2>{imapMigrating ? "Migration running" : "Ready"}</h2>
-            </div>
-            <span>{imapLogs.length} events</span>
-          </div>
-          <div className="email-log-list" role="log" aria-live="polite">
-            {imapLogs.length === 0 ? (
-              <p className="muted">Test both mailboxes, then start the migration.</p>
-            ) : (
-              imapLogs.map((entry, index) => (
-                <div className={`email-log-row email-log-${entry.level || "info"}`} key={`${entry.at}-${index}`}>
-                  <span>{new Date(entry.at).toLocaleTimeString()}</span>
-                  <p>{entry.message}</p>
-                </div>
-              ))
+            {setup && (step === "source" || step === "target") && (
+              <MailboxSetup key={step} box={box} testing={testing} sources={destination ? senders : undefined}
+                update={value => { setError(""); update(value); }} />
             )}
-          </div>
-        </article>
-      </section>
-
-      <section className="email-dns-section">
-        <article className="email-summary-card">
-          <div className="email-dns-header">
-            <p className="card-kicker">DNS Records</p>
-            <label className="email-checkbox-row email-dns-toggle-row">
-              <span className={`email-toggle${imapShowDns ? " email-toggle-on" : ""}`} role="switch" aria-checked={imapShowDns} tabIndex={0} onClick={() => setImapShowDns((c) => !c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setImapShowDns((c) => !c); }}}>
-                <span className="email-toggle-track"><span className="email-toggle-thumb" /></span>
-              </span>
-              Show DNS records
-            </label>
-          </div>
-          {imapShowDns && (
-            <div className="email-dns-stacked">
-              {([["Source", imapSourceShared], ["Target", imapTargetShared]] as const).map(([label, shared]) => {
-                if (!shared.host || !DNS_RECORDS[shared.host]) return null;
-                const records = DNS_RECORDS[shared.host];
-                const provider = PROVIDERS.find((p) => p.host === shared.host);
-                const rows: { name: string; type: string; value: string; placeholder?: boolean }[] = [];
-                if (records.mx) {
-                  records.mx.forEach((m) => rows.push({ name: "@", type: "MX", value: `${m.priority} ${m.value}` }));
-                }
-                if (records.spf) {
-                  rows.push({ name: "@", type: "TXT", value: records.spf });
-                }
-                if (records.dkim) {
-                  records.dkim.split("\n").forEach((v) => rows.push({ name: v.trim(), type: "CNAME", value: "(get target from provider)", placeholder: true }));
-                }
-                if (records.dmarc) {
-                  rows.push({ name: "_dmarc", type: "TXT", value: records.dmarc });
-                }
-                const hasDkim = Boolean(records.dkim);
-                return (
-                  <div className="email-dns-provider" key={label}>
-                    <h3 className="email-dns-provider-title">{label}: {provider?.name || shared.host}</h3>
-                    <div className="email-dns-records">
-                      <div className="email-dns-head">
-                        <span className="email-dns-head-name">Name / Host</span>
-                        <span className="email-dns-head-type">Type</span>
-                        <span className="email-dns-head-value">Value</span>
-                        <span />
-                      </div>
-                      {rows.map((row, i) => (
-                        <div className="email-dns-row" key={i}>
-                          <code className="email-dns-cell-name">{row.name}</code>
-                          <span className="email-dns-cell-type">{row.type}</span>
-                          <code className="email-dns-cell-value">{row.value}</code>
-                          {row.placeholder ? (
-                            <span className="email-dns-copy-disabled">—</span>
-                          ) : (
-                            <button className="email-dns-copy" type="button" title="Copy" onClick={() => { const key = `dns-${i}`; const text = row.value; const el = document.createElement("textarea"); el.value = text; el.style.position = "fixed"; el.style.opacity = "0"; document.body.appendChild(el); el.select(); try { document.execCommand("copy"); } catch {} document.body.removeChild(el); setDnsCopiedKey(key); window.setTimeout(() => setDnsCopiedKey(""), 1800); }}>{dnsCopiedKey === `dns-${i}` ? <b>Copied!</b> : <b>Copy</b>}</button>
-                          )}
-                        </div>
-                      ))}
+            {setup && step === "backup" && (
+              <div className="mail-fields">
+                {loading ? <p role="status">Loading backups…</p> : backups.length ? (
+                  <label>Server backup
+                    <WorkspaceSelect label="Server backup" value={backupId} onChange={value => { setBackupId(value); setError(""); }}
+                      options={[{ value: "", label: "Select a backup" }, ...backups.map(item => ({ value: item.id, label: backupLabel(item) }))]} />
+                  </label>
+                ) : !error && <p>No backups yet. Use Back up to save a mailbox here.</p>}
+                {backup?.accounts?.map(account => <span key={account}>{account}</span>)}
+                <button className="mail-link" disabled={loading} type="button" onClick={loadBackups}>Refresh backups</button>
+              </div>
+            )}
+            {setup && review && (
+              <div className="mail-review">
+                {backup && <p>{backupLabel(backup)}</p>}
+                {route.map((_, i) => (
+                  <div className="mail-route" key={i}>
+                    <div><small>{mode === "restore" ? "Backup" : "From"}</small>
+                      <strong>{senders?.[i] || (desktop ? "Local folder" : "Server backup")}</strong>
+                      {mode !== "restore" && <small>{source.host}:{source.port}</small>}
                     </div>
-                    {hasDkim && (
-                      <p className="email-dns-note">DKIM: Add a CNAME record using the selector above as the name. To get the target value: {(() => { switch (shared.host) { case "imap.gmail.com": return "open Google Workspace admin → Apps → Gmail → Authenticate email → Generate new record → copy the CNAME target shown."; case "outlook.office365.com": return "open Microsoft 365 admin → Exchange → Mail flow → DKIM → select domain → Enable → copy the CNAME target shown."; case "imap.mail.yahoo.com": return "log in to Yahoo Small Business → Email → DKIM → Generate DKIM key → copy the CNAME target."; case "imap.mail.me.com": return "log in to iCloud Mail → Account Settings → Custom Domain → DKIM → copy the CNAME target shown."; case "imap.zoho.com": return "open Zoho Mail admin → Mail → DKIM → Add DKIM → copy the CNAME target shown."; case "imap.fastmail.com": return "open Fastmail Settings → Advanced → DKIM Signing → copy the CNAME target shown."; case "imap.ionos.com": return "open IONOS Email → Settings → Security → DKIM → Activate → copy the CNAME target."; case "imap.privateemail.com": return "open Namecheap Private Email → Settings → DKIM → Enable → copy the CNAME target shown."; case "imap.emailsrvr.com": return "open Rackspace Email Admin → Domains → select domain → DKIM Settings → copy the CNAME target."; case "imap.hostinger.com": return "open Hostinger hPanel → Email → Email Settings → DKIM → Enable → copy the CNAME target."; case "imap.gmx.com": return "open GMX Settings → Email Security → DKIM → copy the CNAME target shown."; case "imap.mail.com": return "open Mail.com Settings → Email → Security → DKIM → copy the CNAME target shown."; case "imap.yandex.com": return "open Yandex Mail → Domains → DKIM → copy the CNAME target shown."; case "127.0.0.1": return "open Proton Mail Bridge → Account → DKIM → copy the DNS values shown."; default: return "check your email provider's admin panel under DKIM settings → generate a new record → copy the CNAME target value."; } })()}</p>
-                    )}
+                    <WorkspaceIcon name="arrow" />
+                    <div><small>To</small>
+                      <strong>{mode === "backup" ? desktop ? "Local folder" : "WorkflowY server" : target.accounts[i].user}</strong>
+                      {mode !== "backup" && <small>{target.host}:{target.port}</small>}
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </article>
-      </section>
-      <details className="bento-card migration-guidance"><summary>Transfer guidance</summary>
-          <ul>
-            <li>Use SSL/TLS IMAP whenever possible.</li>
-            <li>Create the destination mailbox before migrating.</li>
-            <li>Run this before changing MX records, then test mail delivery.</li>
-            <li>Duplicate prevention uses Message-ID headers when available.</li>
-            <li><strong>Backup to .eml</strong> downloads all emails as .eml files you can archive or manually upload.</li>
-            <li><strong>Restore from .eml</strong> imports saved .eml files into the destination mailbox.</li>
-          </ul>
-      </details>
+                ))}
+                {route.some((_, i) => (mode !== "restore" && source.accounts[i].result?.ok === false) ||
+                  (mode !== "backup" && target.accounts[i].result?.ok === false)) &&
+                  <p className="mail-danger">A connection test failed. Check the account before starting.</p>}
+                {mode === "migrate" ? (
+                  <details open={!!(dateFrom || dateTo) || undefined}>
+                    <summary><WorkspaceIcon name="schedule" />Date range <span>{dateFrom || dateTo ? [formatDate(dateFrom) || "Start", formatDate(dateTo) || "No end date"].join(" \u2013 ") : "All messages"}</span></summary>
+                    <div className="mail-dates">
+                      <label>From<input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setError(""); }} /></label>
+                      <label>Through<input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setError(""); }} /></label>
+                    </div>
+                    <button type="button" className="mail-link" onClick={() => { setDateFrom(""); setDateTo(""); setError(""); }}>Clear dates</button>
+                  </details>
+                ) : desktop && <p>{mode === "backup" ? "Choose the save folder in the next window." :
+                  "Choose a backup folder in the next window. Account folders are paired with these destinations in filesystem order."}</p>}
+              </div>
+            )}
+            {!setup && (
+              <div className="mail-progress">
+                {running && <div className="mail-meter" data-paused={phase !== "running"} />}
+                <p role="status" className={phase === "failed" ? "mail-danger" : undefined}>{activity}</p>
+                {summary && <dl>
+                  {Object.entries({ Folders: summary.folders, Messages: summary.total, Copied: summary.copied, Skipped: summary.skipped, Failed: summary.failed })
+                    .filter(([label]) => mode === "migrate" || label === "Copied" || label === "Failed")
+                    .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>)}
+                </dl>}
+                <button className="mail-link" type="button" onClick={() => setTool("activity")}><WorkspaceIcon name="history" />View activity</button>
+              </div>
+            )}
+            {error && <p role="alert" className="mail-danger">{error}</p>}
+            <footer className="mail-footer">
+              {setup ? (
+                <>
+                  {review ? <button type="button" className="secondary-action" onClick={() => navigate(steps[index - 1])}>Back</button> :
+                    step !== "backup" && <button type="button" className="secondary-action" disabled={testing} onClick={test}>
+                      <WorkspaceIcon name={allTested ? "check" : "shield"} />{testing ? "Testing…" : allTested ? "Test again" : box.accounts.length > 1 ? "Test all" : "Test connection"}
+                    </button>}
+                  {review ? <button type="button" className="primary-action" onClick={run}>
+                    <WorkspaceIcon name={job.icon} />{desktop && mode === "restore" ? "Choose folder & restore" : job.action}
+                  </button> : <button type="button" className="primary-action" onClick={advance} disabled={testing || (step === "backup" && !backup)}>
+                    {steps[index + 1] === "review" ? "Review" : "Continue"}<WorkspaceIcon name="arrow" />
+                  </button>}
+                </>
+              ) : running ? (
+                <>
+                  <button type="button" className="secondary-action" disabled={pending || phase === "stopping"} onClick={() => control("cancel")}>
+                    {phase === "stopping" ? "Cancelling…" : "Cancel"}
+                  </button>
+                  <button type="button" className="primary-action" disabled={pending || phase === "stopping"} onClick={() => control(phase === "paused" ? "resume" : "pause")}>
+                    <WorkspaceIcon name={phase === "paused" ? "play" : "pause"} />{phase === "paused" ? "Resume" : "Pause"}
+                  </button>
+                </>
+              ) : <>
+                {phase !== "complete" && <button type="button" className="secondary-action" onClick={() => changeMode(mode)}>Edit setup</button>}
+                <button type="button" className="primary-action" onClick={() => {
+                  setSource(blankMailbox()); setTarget(blankMailbox()); setDateFrom(""); setDateTo(""); changeMode(mode);
+                }}>New transfer</button>
+              </>}
+            </footer>
+            <small className="mail-mobile-note"><WorkspaceIcon name="lock" />{location} Passwords are not saved.</small>
+          </section>
+        </div>
+      </div>
+      {tool && <MailTools tool={tool} source={mode !== "restore" ? source : undefined} target={mode !== "backup" ? target : undefined}
+        clear={() => setLogs([])} logs={logs} close={() => setTool(null)} />}
     </section>
   );
 });

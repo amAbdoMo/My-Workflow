@@ -102,9 +102,9 @@ function installImapShim() {
     startMigration: payload => runJob("start", payload),
     exportBackup: payload => runJob("export", payload),
     importBackup: payload => runJob("import", payload),
-    pauseMigration: () => apiFetch("/api/imap/pause", { method: "POST" }).catch(() => {}),
-    resumeMigration: () => apiFetch("/api/imap/resume", { method: "POST" }).catch(() => {}),
-    cancelMigration: () => apiFetch("/api/imap/cancel", { method: "POST" }).catch(() => {}),
+    pauseMigration: () => apiFetch("/api/imap/pause", { method: "POST" }),
+    resumeMigration: () => apiFetch("/api/imap/resume", { method: "POST" }),
+    cancelMigration: () => apiFetch("/api/imap/cancel", { method: "POST" }),
     onProgress: (callback) => {
       progressListeners.add(callback);
       return () => progressListeners.delete(callback);

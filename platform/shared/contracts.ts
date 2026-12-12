@@ -94,7 +94,7 @@ export interface TransferEvent {
   failed?: number;
   skipped?: number;
 }
-export interface MailBackup { id: string; createdAt: string; total: number }
+export interface MailBackup { id: string; createdAt: string; total: number; accounts?: string[] }
 export interface TransferResult { ok: boolean; total?: number; summary?: TransferSummary }
 export type TransferStatus = { running: true } | { result: TransferResult } | { error: string };
 export interface MailBridge {

@@ -11,9 +11,11 @@ interface SelectProps {
   onChange(value: string): void;
   disabled?: boolean;
   editable?: boolean;
+  placeholder?: string;
+  filterOnly?: boolean;
 }
 
-export default function WorkspaceSelect({ label, value, options, onChange, disabled, editable }: SelectProps) {
+export default function WorkspaceSelect({ label, value, options, onChange, disabled, editable, placeholder, filterOnly }: SelectProps) {
   const id = useId();
   const field = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -117,11 +119,11 @@ export default function WorkspaceSelect({ label, value, options, onChange, disab
   return (
     <span ref={field} className="workspace-select">
       {editable ? (
-        <input {...control} required autoComplete="off" dir="auto" aria-autocomplete="list" value={value}
-          onClick={() => { setQuery(""); setIndex(Math.max(0, selected)); }}
+        <input {...control} required placeholder={placeholder} autoComplete="off" dir="auto" aria-autocomplete="list" value={value}
+          onClick={event => { if (!open && filterOnly) event.currentTarget.select(); setQuery(""); setIndex(Math.max(0, selected)); }}
           onChange={event => {
             setQuery(event.target.value);
-            setIndex(-1);
+            setIndex(filterOnly ? 0 : -1);
             onChange(event.target.value);
           }} />
       ) : (

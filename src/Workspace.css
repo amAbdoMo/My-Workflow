@@ -1038,143 +1038,6 @@
 .workspace-content .todo-row-done .todo-text-display {
   color: var(--muted);
 }
-
-/* Email Migration and Settings */
-.migration-steps {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px 15px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.migration-steps ol {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  list-style: none;
-  counter-reset: transfer-step;
-  padding: 0;
-  margin: 0;
-}
-.migration-steps li {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  counter-increment: transfer-step;
-  white-space: nowrap;
-}
-.migration-steps li::before {
-  content: counter(transfer-step);
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 0.72rem;
-  color: var(--accent-strong);
-  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-}
-.migration-steps > span {
-  font-size: 0.78rem;
-}
-.workspace-content .email-account-grid {
-  gap: 11px;
-  margin: 0 0 11px;
-}
-.workspace-content :is(.email-account-card, .email-summary-card, .email-log-card) {
-  padding: 15px;
-}
-.workspace-content .email-account-card {
-  container-type: inline-size;
-}
-.workspace-content .email-account-head .muted {
-  margin: 4px 0 0;
-  font-size: 0.79rem;
-}
-.workspace-content .email-account-head h2 {
-  margin: 0;
-}
-.workspace-content .email-fields {
-  gap: 8px;
-}
-.workspace-content .email-fields-shared {
-  grid-template-columns: minmax(0, 1fr) 80px;
-}
-.workspace-content .email-fields-shared .email-checkbox-row {
-  grid-column: 1 / -1;
-}
-.workspace-content .email-fields label {
-  font-weight: 630;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.workspace-content .email-account-row {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "email-number email-fields email-test email-remove";
-}
-.email-account-row > .email-account-number {
-  grid-area: email-number;
-}
-.email-account-row > .email-account-fields {
-  grid-area: email-fields;
-}
-.email-account-row > .secondary-action {
-  grid-area: email-test;
-}
-.email-account-row > .icon-action {
-  grid-area: email-remove;
-}
-
-@container (max-width: 520px) {
-  .workspace-content .email-account-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "email-number email-fields email-fields" ". email-test email-remove";
-  }
-  .workspace-content .email-account-row > .secondary-action {
-    justify-self: start;
-    width: auto;
-  }
-}
-.workspace-content .migration-controls {
-  display: flex;
-  gap: 10px 16px;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin: 0 0 11px;
-}
-.migration-controls :is(.email-date-filters, .email-hero-actions) {
-  margin: 0;
-  gap: 7px;
-}
-.migration-controls .email-hero-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-.workspace-content .email-progress-grid {
-  gap: 11px;
-  margin-bottom: 11px;
-}
-.workspace-content .email-log-list {
-  height: clamp(140px, 20vh, 240px);
-}
-.workspace-content .migration-guidance {
-  padding-block: 8px;
-  margin-top: 10px;
-}
-.migration-guidance summary {
-  padding: 4px;
-  font-weight: 640;
-  cursor: pointer;
-}
-.migration-guidance ul {
-  padding-left: 25px;
-  color: var(--muted);
-  line-height: 1.6;
-}
 .settings-sections {
   display: grid;
   max-width: 910px;
@@ -1877,51 +1740,6 @@
     font-size: 0.82rem;
     line-height: 1.35;
   }
-  .migration-steps ol {
-    gap: 10px;
-  }
-  .workspace-content :is(.email-account-grid, .email-progress-grid) {
-    grid-template-columns: 1fr;
-  }
-  .workspace-content :is(.email-account-card, .email-summary-card, .email-log-card) {
-    padding: 11px;
-  }
-  .workspace-content .email-account-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "email-number email-number" "email-fields email-fields" "email-test email-remove";
-  }
-  .workspace-content .email-account-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .workspace-content .email-account-number {
-    justify-self: start;
-  }
-  .workspace-content .email-account-row > .secondary-action {
-    justify-self: start;
-    width: auto;
-  }
-  .workspace-content .migration-controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .migration-controls .email-date-filters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .migration-controls .email-date-filters label {
-    flex-wrap: wrap;
-  }
-  .migration-controls .email-date-filters input {
-    width: 100%;
-  }
-  .migration-controls .email-hero-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .migration-controls .email-hero-actions .primary-action {
-    grid-column: 1 / -1;
-  }
   .settings-row {
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 6px 8px;
@@ -1990,12 +1808,6 @@
   }
   .workspace-content .todo-row {
     column-gap: 3px;
-  }
-}
-
-@container (max-width: 285px) {
-  .workspace-content .email-account-fields {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

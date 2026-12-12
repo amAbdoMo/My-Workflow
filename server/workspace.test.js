@@ -8,6 +8,7 @@ const os = require("node:os");
 const { execFileSync, spawnSync } = require("node:child_process");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-test-"));
 process.env.WIZARD_DATA_DIR = dir;
+process.env.WIZARD_IMAP_BACKUP_DIR = path.join(dir, "imap-backups");
 process.env.WIZARD_TEST_APP = "1";
 const legacy = {
     "wizard-schedules": { value: "[]", updatedAt: 10 },
@@ -102,4 +103,38 @@ test("bootstrap, old clients, cache policy and deferred IMAP result", async (t) 
 test("mail restoration orders numbered messages numerically", () => {
     const { compareMessageFiles } = require("../shared/mail");
     assert.deepEqual(["10.eml", "2.eml", "1.eml"].sort(compareMessageFiles), ["1.eml", "2.eml", "10.eml"]);
+});
+test("mail restore follows the reviewed account order and cancels while paused", { timeout: 4000 }, async (t) => {
+    const imap = require("./imap-service");
+    const mail = require("../shared/mail");
+    const accounts = ["zed", "alice"];
+    const root = path.join(dir, "imap-backups", "sample");
+    for (const name of accounts) {
+        fs.mkdirSync(path.join(root, name, "Inbox"), { recursive: true });
+        fs.writeFileSync(path.join(root, name, "Inbox", "1.eml"), name);
+    }
+    fs.writeFileSync(path.join(root, "manifest.json"), JSON.stringify({ accounts, createdAt: "2026-01-01", total: 2 }));
+    const copies = [];
+    t.mock.method(mail, "createImapClient", (account) => ({
+        connect: async () => { }, logout: async () => { },
+        append: async (_folder, bytes) => { copies.push(account.user + ":" + bytes.toString()); },
+    }));
+    t.mock.method(mail, "ensureTargetFolder", async () => { });
+    t.mock.method(mail, "ensureConnected", async () => { });
+    const pairs = ["first", "second"].map(user => ({ target: {
+            user, pass: "test", host: "example.test", port: "993", secure: true, rejectUnauthorized: true,
+        } }));
+    await assert.rejects(imap.importBackup({ backupId: "sample", pairs: pairs.slice(0, 1) }), /do not match/);
+    await imap.importBackup({ backupId: "sample", pairs });
+    assert.deepEqual(copies, ["first:zed", "second:alice"]);
+    const stop = imap.subscribe(event => {
+        if (event.type !== "folder")
+            return;
+        imap.pause();
+        setImmediate(() => imap.cancel());
+    });
+    t.after(stop);
+    const result = await imap.importBackup({ backupId: "sample", pairs });
+    assert.equal(result.ok, false);
+    assert.equal(copies.length, 2);
 });

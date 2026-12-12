@@ -141,7 +141,7 @@
 }
 
 .workspace-content :is(.bento-card, .toolbar, .project-grid, .snippet-list, .snippet-detail, .snippet-editor,
-  .email-account-card, .email-summary-card, .email-log-card, .todo-entry-card, .todo-list-card, .todo-summary-strip) {
+  .todo-entry-card, .todo-list-card, .todo-summary-strip) {
   background: var(--card-fill);
 }
 

@@ -281,7 +281,7 @@ async function exportBackup(payload) {
                         sendProgress({ type: "folder", level: "info", message: `Downloading ${folder} (${source.mailbox.exists} messages${existing ? `, ${existing} already backed up` : ""})`, folder });
                         let totalCount = 0;
                         for await (const _message of source.fetch("1:*", { uid: true })) {
-                            checkCancel();
+                            await checkPauseAndCancel();
                             totalCount++;
                         }
                         if (totalCount <= existing) {
@@ -292,7 +292,7 @@ async function exportBackup(payload) {
                         sendProgress({ type: "folder", level: "info", message: `${folder}: ${newCount} new messages to download`, folder });
                         let downloaded = 0;
                         for await (const message of source.fetch(`${existing + 1}:*`, { source: true })) {
-                            checkCancel();
+                            await checkPauseAndCancel();
                             downloaded++;
                             if (!message.source)
                                 throw new Error("Missing message body.");
@@ -361,18 +361,26 @@ async function importBackup(payload) {
         throw new Error("No target accounts configured.");
     const backupId = String(payload?.backupId || "");
     const backupRoot = path.join(BACKUPS_DIR, (0, mail_1.sanitizeFolderName)(backupId));
-    if (!listBackups().some(item => item.id === backupId && item.createdAt) || !fs.existsSync(backupRoot))
+    const backup = listBackups().find(item => item.id === backupId && item.createdAt);
+    if (!backup || !fs.existsSync(backupRoot))
         throw new Error(`Backup "${backupId}" was not found on the server.`);
     const accountDirs = fs.readdirSync(backupRoot, { withFileTypes: true })
         .filter((d) => d.isDirectory())
         .map((d) => d.name);
     if (!accountDirs.length)
         throw new Error("No account folders found in the backup set.");
+    // The review screen follows the manifest. Filesystem enumeration can use a different order.
+    const order = backup.accounts.map(mail_1.sanitizeFolderName);
+    if (pairs.length !== accountDirs.length || (order.length && (order.length !== pairs.length || new Set(order).size !== pairs.length || order.some(name => !accountDirs.includes(name)))))
+        throw new Error("Backup accounts do not match the destinations. Check the backup and mailbox count.");
+    if (order.length)
+        accountDirs.sort((a, b) => order.indexOf(a) - order.indexOf(b));
     migrationRunning = true;
     resetRunState();
     let totalImported = 0;
+    let totalFailed = 0;
     try {
-        for (let i = 0; i < Math.min(pairs.length, accountDirs.length); i++) {
+        for (let i = 0; i < pairs.length; i++) {
             await checkPauseAndCancel();
             const pair = pairs[i];
             const accountName = accountDirs[i];
@@ -405,21 +413,23 @@ async function importBackup(payload) {
                             folderImported++;
                         }
                         catch (error) {
+                            totalFailed++;
                             sendProgress({ type: "message-error", level: "error", message: `Failed to import ${emlFile} in ${folderName}: ${(0, mail_1.sanitizeImapError)(error)}`, folder: folderName });
                         }
                         if (folderImported % 25 === 0 || folderImported === emlFiles.length) {
-                            sendProgress({ type: "folder-progress", level: "info", message: `${folderName}: ${folderImported}/${emlFiles.length} imported`, folder: folderName, count: folderImported, total: emlFiles.length, summary: { folders: 0, total: totalImported, copied: totalImported, skipped: 0, failed: 0 } });
+                            sendProgress({ type: "folder-progress", level: "info", message: `${folderName}: ${folderImported}/${emlFiles.length} imported`, folder: folderName, count: folderImported, total: emlFiles.length, summary: { folders: 0, total: totalImported + totalFailed, copied: totalImported, skipped: 0, failed: totalFailed } });
                         }
                     }
-                    sendProgress({ type: "folder-complete", level: "success", message: `${folderName}: ${emlFiles.length} restored`, folder: folderName, summary: { folders: 0, total: totalImported, copied: totalImported, skipped: 0, failed: 0 } });
+                    sendProgress({ type: "folder-complete", level: folderImported < emlFiles.length ? "warning" : "success", message: `${folderName}: ${folderImported}/${emlFiles.length} restored`, folder: folderName, summary: { folders: 0, total: totalImported + totalFailed, copied: totalImported, skipped: 0, failed: totalFailed } });
                 }
             }
             finally {
                 await target.logout().catch(() => { });
             }
         }
-        sendProgress({ type: "complete", level: "success", message: `Restore complete. ${totalImported} messages imported.`, summary: { folders: 0, total: totalImported, copied: totalImported, skipped: 0, failed: 0 } });
-        return { ok: true, total: totalImported };
+        const summary = { folders: 0, total: totalImported + totalFailed, copied: totalImported, skipped: 0, failed: totalFailed };
+        sendProgress({ type: "complete", level: totalFailed ? "warning" : "success", message: `Restore complete. ${totalImported} messages imported, ${totalFailed} failed.`, summary });
+        return { ok: true, total: totalImported, summary };
     }
     catch (error) {
         if (error instanceof ImapCancelledError) {
@@ -454,4 +464,7 @@ function resume() {
     resumeResolver?.();
     resumeResolver = null;
 }
-function cancel() { cancelled = true; }
+function cancel() {
+    cancelled = true;
+    resume();
+}

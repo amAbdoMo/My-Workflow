@@ -4,7 +4,7 @@ import {
   ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Bell, CalendarCheck2,
   Check, ChevronDown, ChevronRight, CircleAlert, Clock3, CodeXml, Copy, Download, Ellipsis,
   Eye, EyeOff, Inbox, Layers, ListChecks, Mail, Menu, Moon, NotebookText, Pencil, Plus,
-  Search, Send, Settings2, SquareCode, Sun, Undo2, Trash2, TriangleAlert, Users, Wallet, X,
+  CircleHelp, History, LockKeyhole, Pause, Play, Server, ShieldCheck, Upload, Search, Send, Settings2, SquareCode, Sun, Undo2, Trash2, TriangleAlert, Users, Wallet, X,
 } from "lucide-react";
 
 export const SECTIONS = [
@@ -22,6 +22,7 @@ const ICONS = {
   moon: Moon, bell: Bell, more: Ellipsis, eye: Eye, hidden: EyeOff, incoming: ArrowDownLeft,
   outgoing: ArrowUpRight, search: Search, clock: Clock3, overdue: CircleAlert, projects: Layers,
   notes: NotebookText, copy: Copy, check: Check, inbox: Inbox, send: Send, down: ChevronDown,
+  help: CircleHelp, history: History, lock: LockKeyhole, pause: Pause, play: Play, server: Server, shield: ShieldCheck, upload: Upload,
   restore: Undo2, sun: Sun, terminal: CodeXml, menu: Menu,
 };
 

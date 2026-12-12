@@ -36,9 +36,18 @@
 .app, .gate {
   --heading: "Space Grotesk", "DM Sans", "Segoe UI", sans-serif;
 }
-.workspace-brand h1, .workspace-heading h2, .gate-brand, .gate-title, .gate-intro-copy strong,
-.modal-header h2, .overview-card h2, .unpaid-card-head h2, .ledger-amounts,
-.metric-card strong, .snippet-detail-head h2, .settings-sections h3, .email-account-head h2 {
+.workspace-brand h1,
+.workspace-heading h2,
+.gate-brand,
+.gate-title,
+.gate-intro-copy strong,
+.modal-header h2,
+.overview-card h2,
+.unpaid-card-head h2,
+.ledger-amounts,
+.metric-card strong,
+.snippet-detail-head h2,
+.settings-sections h3 {
   font-family: var(--heading);
   letter-spacing: -0.04em;
   line-height: 1.25;
@@ -124,11 +133,11 @@
 }
 .workspace-content :is(.bento-card, .ledger-total, .ledger-list, .todo-summary-strip,
   .todo-entry-card, .todo-list-card, .snippet-list, .snippet-detail, .snippet-editor,
-  .email-account-card, .email-summary-card, .email-log-card, .project-grid) {
+  .project-grid) {
   box-shadow: var(--depth);
 }
 .workspace-content :is(.ledger-list, .ledger-total, .snippet-editor, .snippet-detail,
-  .snippet-list, .email-account-card, .email-summary-card, .email-log-card, .todo-entry-card, .todo-list-card) {
+  .snippet-list, .todo-entry-card, .todo-list-card) {
   border-radius: var(--radius);
 }
 .workspace-content :is(.ledger-head, .project-list-heading, .snippet-list-label) {
@@ -348,7 +357,7 @@
   background: color-mix(in srgb, var(--tint) 10%, var(--panel));
   border-color: color-mix(in srgb, var(--tint) 54%, var(--line));
 }
-.metric-card .workspace-icon, .email-account-head > .workspace-icon {
+.metric-card .workspace-icon {
   width: 33px;
   height: 33px;
   color: var(--tint, var(--accent-strong));
@@ -539,22 +548,6 @@
   width: 19px;
   height: 19px;
   cursor: pointer;
-}
-.workspace-content .email-account-head {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-}
-.email-account-card:last-child .email-account-head > .workspace-icon {
-  --tint: var(--iris);
-}
-.email-account-head h2 {
-  font-size: 1.08rem;
-}
-.workspace-content .email-fields input {
-  min-height: var(--control-height);
-  border-radius: 9px;
 }
 .workspace-content .snippet-detail-head {
   align-items: center;
