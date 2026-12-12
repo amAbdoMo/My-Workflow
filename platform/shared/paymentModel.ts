@@ -35,9 +35,7 @@ function formatMoney(value: number, currency = "USD") {
   return `${CURRENCIES[safeCurrency].symbol}${formattedValue}`;
 }
 
-function maskMoney(currency = "USD") {
-  return `${CURRENCIES[normalizeCurrency(currency)].symbol}******`;
-}
+const MASKED_MONEY = "••••••";
 
 function convertMoney(value: number, fromCurrency: string, toCurrency: string, usdEgpRate: number) {
   const from = normalizeCurrency(fromCurrency);
@@ -107,5 +105,5 @@ function balanceCents(entry: { cents: number; history: { cents: number }[] }) {
 export {
   PAYMENTS_KEY, PAYMENT_TYPES, balanceCents,
   CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
-  formatMoney, maskMoney, convertMoney, normalizePayments, getPaymentSummary,
+  formatMoney, MASKED_MONEY, convertMoney, normalizePayments, getPaymentSummary,
 };

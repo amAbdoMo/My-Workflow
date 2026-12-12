@@ -10,7 +10,8 @@ type Destination =
   | { tab: "products"; item: Product }
   | { tab: "snippets"; item: Snippet };
 export type SearchResult = Destination & { icon: string; title: string; detail: string };
-import { useEffect, useId, useRef, useState } from "react";
+import { PrivacyMode } from "./PrivateText";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { SECTIONS, WorkspaceDialog, WorkspaceIcon } from "./WorkspaceNavigation";
 import { loadEntries } from "./paymentEntries";
 import { readProducts, searchText, type Product } from "./productModel";
@@ -71,6 +72,7 @@ export function SearchButton({ onOpen }: { onOpen(): void }) {
 }
 
 export default function WorkspaceSearch({ projects, tasks, snippets, clients, onChoose, onClose }: SearchData & { onChoose(result: SearchResult): void; onClose(): void }) {
+  const hidden = useContext(PrivacyMode);
   const id = useId();
   const [query, setQuery] = useState("");
   const [payments] = useState(() => loadEntries() || []);
@@ -111,7 +113,10 @@ export default function WorkspaceSearch({ projects, tasks, snippets, clients, on
             <div key={`${result.tab}-${result.item?.id ?? "page"}`} role="option" id={`${id}-${position}`}
               aria-selected={position === active} onClick={() => onChoose(result)}>
               <WorkspaceIcon name={result.icon} />
-              <span><strong dir="auto">{result.title}</strong><small>{result.detail}</small></span>
+              <span>
+                <strong dir="auto">{hidden && result.tab === "client" ? "Hidden client" : result.title}</strong>
+                <small>{hidden && result.item && (result.tab === "schedule" || result.tab === "payments") ? "Name hidden" : result.detail}</small>
+              </span>
               <WorkspaceIcon name="chevron" />
             </div>
           ))}

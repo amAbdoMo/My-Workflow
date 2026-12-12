@@ -180,13 +180,14 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.ledger-title, .ledger-balance {
+.ledger-title, .ledger-title-button, .ledger-balance {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   line-height: 1.5;
 }
 .ledger-title {
+  cursor: auto;
   text-align: left;
   min-width: 0;
 }
@@ -202,7 +203,7 @@
 .ledger-title strong {
   font-size: 0.94rem;
 }
-.ledger-title:hover strong, .ledger-reminder:hover {
+.ledger-title-button:hover strong, .ledger-reminder:hover {
   color: var(--accent-strong);
   text-decoration: underline;
   text-underline-offset: 3px;

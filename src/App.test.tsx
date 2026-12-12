@@ -453,15 +453,52 @@ test('Payments combines currencies using the Projects rate and preserves origina
   expect(totals).toHaveTextContent('Total $50');
   expect(totals).toHaveTextContent('Received $2');
   expect(totals).toHaveTextContent('Discounts $1');
-  fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Hide amounts, names and websites' }));
   expect(totals).not.toHaveTextContent('$47');
-  expect(totals).toHaveTextContent('$******');
+  expect(totals).toHaveTextContent('••••••');
+  expect(totals).not.toHaveTextContent(/[$£]/);
+  const person = screen.getAllByRole('button', { name: 'Reveal person' })[0];
+  fireEvent.click(person);
+  expect(person).toHaveAccessibleName('Ada');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.blur(person);
+  expect(person).toHaveAccessibleName('Reveal person');
   expect(JSON.parse(localStorage.getItem('wizard-schedules-payments')!)).toEqual(entries);
   fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
   expect(screen.getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(screen.getByRole('button', { name: 'EGP' }));
   fireEvent.click(screen.getByRole('button', { name: 'Payments' }));
   expect(await screen.findByRole('button', { name: 'EGP' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('privacy hides whole prices and reveals one project detail at a time without following hidden links', async () => {
+  const url = 'shop.example.com';
+  localStorage.setItem('wizard-schedules-clients', JSON.stringify([{ id: 7, name: 'Acme' }]));
+  localStorage.setItem('wizard-schedules', JSON.stringify([{
+    id: 42, name: 'Store', clientId: 7, url, price: '800', currency: 'EGP', start: '01/01/2026', deadline: '01/01/2027',
+  }]));
+  await renderWorkspace();
+  const card = within(document.querySelector<HTMLElement>('.project-card')!);
+  expect(card.getByRole('link', { name: url })).toHaveAttribute('href');
+  fireEvent.click(screen.getByRole('button', { name: 'Hide amounts, names and websites' }));
+  expect(localStorage.getItem('wizard-schedules-money-visible')).toBe('hidden');
+  expect(screen.getByLabelText('Project overview')).not.toHaveTextContent(/[$£]/);
+  expect(card.getByText('••••••')).toBeInTheDocument();
+  const name = card.getByRole('button', { name: 'Reveal client name' });
+  const site = card.getByRole('button', { name: 'Reveal website' });
+  expect(site).not.toHaveAttribute('href');
+  expect(site).not.toHaveAttribute('title', url);
+  fireEvent.click(name);
+  expect(name).toHaveAccessibleName('Acme');
+  expect(site).not.toHaveAttribute('href');
+  expect(fireEvent.click(site)).toBe(false);
+  expect(name).toHaveAccessibleName('Reveal client name');
+  expect(card.getByRole('link', { name: url })).toHaveAttribute('href');
+  fireEvent.keyDown(site, { key: 'Escape' });
+  expect(site).not.toHaveAttribute('href');
+  fireEvent.click(screen.getByRole('button', { name: 'Show amounts, names and websites' }));
+  expect(card.getByRole('link', { name: url })).toHaveAttribute('href');
+  expect(card.getByText('E£800')).toBeInTheDocument();
 });
 
 test('project badges request only icon paths and keep a planet for missing or private sites', async () => {

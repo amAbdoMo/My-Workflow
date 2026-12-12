@@ -13,9 +13,10 @@ interface SelectProps {
   editable?: boolean;
   placeholder?: string;
   filterOnly?: boolean;
+  sensitive?: boolean;
 }
 
-export default function WorkspaceSelect({ label, value, options, onChange, disabled, editable, placeholder, filterOnly }: SelectProps) {
+export default function WorkspaceSelect({ label, value, options, onChange, disabled, editable, placeholder, filterOnly, sensitive }: SelectProps) {
   const id = useId();
   const field = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -119,7 +120,7 @@ export default function WorkspaceSelect({ label, value, options, onChange, disab
   return (
     <span ref={field} className="workspace-select">
       {editable ? (
-        <input {...control} required placeholder={placeholder} autoComplete="off" dir="auto" aria-autocomplete="list" value={value}
+        <input {...control} className={sensitive ? "private-input" : undefined} required placeholder={placeholder} autoComplete="off" dir="auto" aria-autocomplete="list" value={value}
           onClick={event => { if (!open && filterOnly) event.currentTarget.select(); setQuery(""); setIndex(Math.max(0, selected)); }}
           onChange={event => {
             setQuery(event.target.value);
@@ -128,7 +129,7 @@ export default function WorkspaceSelect({ label, value, options, onChange, disab
           }} />
       ) : (
         <button {...control} type="button" className="client-select-button" onClick={() => open ? close() : setIndex(Math.max(0, selected))}>
-          <span dir="auto">{options[selected]?.label ?? value}</span>
+          <span dir="auto" className={sensitive && value && !open ? "private-blur" : undefined}>{options[selected]?.label ?? value}</span>
           <WorkspaceIcon name="down" />
         </button>
       )}

@@ -1,3 +1,4 @@
+import { PrivateText } from "./PrivateText";
 import { useEffect, useState } from "react";
 import { WorkspaceSummary } from "./WorkspaceNavigation";
 import type { ProductLicense } from "../platform/shared/contracts";
@@ -82,7 +83,7 @@ export default function ProductLicenses({ product, close, filter = "" }: { produ
         </div>
       </div>}
       {!key && creating && canIssue && <form className="product-form license-issue" onSubmit={event => { event.preventDefault(); void issue(); }}>
-        <label>Customer<input required maxLength={160} placeholder="Name or email" value={customer} onChange={e => setCustomer(e.target.value)} /></label>
+        <label>Customer<input className="private-input" required maxLength={160} placeholder="Name or email" value={customer} onChange={e => setCustomer(e.target.value)} /></label>
         <label>Expires on<input type="date" min={today} value={expires} onChange={e => setExpires(e.target.value)} /></label>
         <p className="muted">Blank means lifetime. For dated keys, Payments reminds you seven days before expiry at 09:00 UTC.</p>
         <label>Installation limit<input type="number" required min="0" max="10000" value={seats} onChange={e => setSeats(e.target.value)}/></label>
@@ -101,12 +102,12 @@ export default function ProductLicenses({ product, close, filter = "" }: { produ
       {licenses.length > 0 && <input aria-label="Find a key" placeholder="Customer or last six characters" value={query} onChange={e => setQuery(e.target.value)} />}
       {!busy && !error && !filtered.length && <p className="muted">{licenses.length ? "No matching keys." : "No keys issued yet."}</p>}
       {filtered.map(item => <article className="product-license" key={item.id}>
-        <strong>{item.customer}</strong>
+        <strong><PrivateText value={item.customer} /></strong>
         <p>•••• {item.suffix} · {item.revoked ? "Revoked" : item.expires && item.expires < today ? "Expired" : "Active"}</p>
         <small>Issued {displayDate(item.issued.slice(0, 10))} · {item.expires ? "Expires " + displayDate(item.expires) : "Lifetime"}</small>
         <details className="license-slots">
           <WorkspaceSummary icon="server">Installations · {item.installations.length} / {item.seats || "Unlimited"}</WorkspaceSummary>
-          {item.installations.map(site => <div className="product-bar" key={site}><span>{site}</span>
+          {item.installations.map(site => <div className="product-bar" key={site}><span><PrivateText value={site} label="website" /></span>
             <button className="secondary-action" disabled={busy} onClick={() => update(item, { release: site })}>Free slot</button>
           </div>)}
           <form key={item.seats} className="product-bar" onSubmit={e => {

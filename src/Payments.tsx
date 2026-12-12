@@ -1,3 +1,4 @@
+import { PrivateText } from "./PrivateText";
 import type { ProjectSummary, Id, LedgerEntry, Client, Reminder } from "../platform/shared/contracts";
 
 type Money = (cents: number, currency: string) => string;
@@ -34,7 +35,7 @@ import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceSummary } fr
 import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
-import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
+import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, MASKED_MONEY, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
 import { categoryOf, entryTypes, loadEntries, readEntries } from "./paymentEntries";
 import { apiFetch } from "./api";
 import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
@@ -203,7 +204,7 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
         {direction === "receive" ? "They borrowed from you and owe you the balance." : "You borrowed from them and owe them the balance."}
       </p>}
       <label>Person or business
-        <WorkspaceSelect editable label="Person or business" value={draft.person}
+        <WorkspaceSelect sensitive editable label="Person or business" value={draft.person}
           onChange={person => change({ person })} options={people.map(name => ({ value: name, label: name }))} />
       </label>
       <label>Description
@@ -211,7 +212,7 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
       </label>
       <div className="ledger-form-pair">
         <label>Total amount
-          <input inputMode="decimal" placeholder="0.00" required value={draft.amount} onChange={(event) => change({ amount: event.target.value })} />
+          <input className="private-input" inputMode="decimal" placeholder="0.00" required value={draft.amount} onChange={(event) => change({ amount: event.target.value })} />
         </label>
         <label>Currency
           <WorkspaceSelect label="Currency" value={draft.currency} disabled={applied > 0}
@@ -266,7 +267,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
   return (
     <>
       <div className="ledger-info">
-        <strong><bdi>{entry.person}</bdi></strong>
+        <strong><PrivateText value={entry.person} label="person" /></strong>
         <span>{PAYMENT_TYPES[entry.kind].label} · {incoming ? "To receive" : "To pay"}</span>
         {entry.notes && <NoteText text={entry.notes}/>}
       </div>
@@ -301,7 +302,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
                 </div>
                 <div className="ledger-form-pair">
                   <label>Amount ({entry.currency})
-                    <input inputMode="decimal" placeholder="0.00" required value={amount} onChange={(event) => { setAmount(event.target.value); setError(""); }} />
+                    <input className="private-input" inputMode="decimal" placeholder="0.00" required value={amount} onChange={(event) => { setAmount(event.target.value); setError(""); }} />
                   </label>
                   <button type="button" className="secondary-action" onClick={() => { setAmount(String(remaining / 100)); setError(""); }}>Full balance</button>
                 </div>
@@ -363,7 +364,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const reminderProps = { openReminder, formatDueLabel };
-  const money = (cents: number, currency: string) => moneyVisible ? formatMoney(cents / 100, currency) : maskMoney(currency);
+  const money = (cents: number, currency: string) => moneyVisible ? formatMoney(cents / 100, currency) : MASKED_MONEY;
 
   useEffect(() => {
     const reload = () => setEntries(loadEntries());
@@ -493,7 +494,8 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       <WorkspaceHeading title="Payments" description={rateLabel}>
         <div className="ledger-actions">
           {currencyControls}
-          <button type="button" className="icon-action" aria-label={moneyVisible ? "Hide amounts" : "Show amounts"} onClick={toggleMoney}>
+          <button type="button" className="icon-action" aria-label={moneyVisible ? "Hide amounts, names and websites" : "Show amounts, names and websites"}
+            title={moneyVisible ? "Hide amounts, names and websites" : "Show amounts, names and websites"} aria-pressed={!moneyVisible} onClick={toggleMoney}>
             <WorkspaceIcon name={moneyVisible ? "eye" : "hidden"} />
           </button>
           <button type="button" className="primary-action" onClick={startEntry}><WorkspaceIcon name="plus" />Add entry</button>
@@ -515,7 +517,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           const existing = entries.find(entry => entry.renewalId === renewalId);
           const expired = license.expires < new Date().toISOString().slice(0, 10);
           return <article key={renewalId}>
-            <div><strong>{license.customer} · {license.name}</strong>
+            <div><strong><PrivateText value={license.customer} /> · {license.name}</strong>
               <small>•••• {license.suffix} · {expired ? "Expired" : "Expires"} {displayDate(license.expires)}</small>
             </div>
             <button className="secondary-action" onClick={() => {
@@ -535,7 +537,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       <div className="ledger-list">
         <div className="ledger-filters">
           <input ref={searchInput} type="search" className="search-input" aria-label="Search payments" placeholder="Search payments" value={search} onChange={(event) => setSearch(event.target.value)} />
-          <WorkspaceSelect label="Filter by person" value={contact} onChange={setPerson} options={[
+          <WorkspaceSelect sensitive label="Filter by person" value={contact} onChange={setPerson} options={[
             { value: "", label: "All people" },
             ...people.map(name => ({ value: name, label: name })),
           ]} />
@@ -565,10 +567,13 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
               return (
                 <article className={`ledger-columns ledger-row${incoming ? "" : " ledger-out"}`} key={row.id}>
                   <div className="ledger-entry">
-                    <button type="button" className="ledger-title" onClick={open}>
-                      <strong><bdi>{row.text}</bdi></strong>
-                      {row.person && <span><bdi>{row.person}</bdi></span>}
-                    </button>
+                    <div className="ledger-title">
+                      <button type="button" className="ledger-title-button" onClick={open}>
+                        <strong><bdi>{row.text}</bdi></strong>
+                        {moneyVisible && row.person && <span><bdi>{row.person}</bdi></span>}
+                      </button>
+                      {!moneyVisible && row.person && <span><PrivateText label="person" value={row.person} /></span>}
+                    </div>
                     <RowNotes row={row}/>
                   </div>
                   <span className="ledger-type">
@@ -627,7 +632,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           onConfirm={confirmRemoval}
           onCancel={() => setRemoving(null)}
         >
-          <p><strong className="delete-project-name" dir="auto">{removing.text}</strong>{removing.person && " (" + removing.person + ")"}</p>
+          <p><strong className="delete-project-name" dir="auto">{removing.text}</strong>{removing.person && <> (<PrivateText label="person" value={removing.person} />)</>}</p>
           {removing.kind === "project" ? (
             <p className="muted">
               The project and its payment history will stay in Projects.

@@ -1882,6 +1882,57 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
 }
 
+.app button.private-value, .app .ledger-title-button, .app .unpaid-entry-link {
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.app .private-value {
+  position: relative;
+  cursor: pointer;
+}
+.app[data-private] .private-blur {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  filter: blur(4px);
+  user-select: none;
+  pointer-events: none;
+}
+.app[data-private] .private-input:not(:focus):not(:placeholder-shown) {
+  -webkit-text-security: disc;
+  color: transparent;
+  text-shadow: 0 0 7px var(--muted);
+}
+.app .private-value:hover:not(:focus-visible) {
+  color: var(--accent-strong);
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
+}
+.app .private-value:focus-visible {
+  background: var(--focus-fill);
+  color: var(--focus-ink);
+}
+.app .unpaid-row-action { position: relative; }
+.app .unpaid-entry-link {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.unpaid-entry-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .app :is(button, input, textarea, select, summary, a, [tabindex]):focus {
   outline: 0;
   box-shadow: none;
