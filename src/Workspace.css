@@ -853,10 +853,17 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   color: var(--warning);
 }
 .snippet-favorites[aria-pressed="true"]:not(:focus-visible),
-:is(.snippet-star, .snippet-favorites):hover:not(:focus-visible) {
+.snippet-favorites:hover:not(:focus-visible) {
   background: color-mix(in srgb, var(--warning) 12%, var(--panel));
   border-color: color-mix(in srgb, var(--warning) 50%, var(--line));
   color: var(--warning);
+}
+@media (hover: hover) {
+  .snippet-star:hover:not(:focus-visible) svg {
+    color: var(--warning);
+    scale: 1.12;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--warning) 38%, transparent));
+  }
 }
 @container (max-width: 304px) {
   .snippet-list-label strong { display: none; }
@@ -900,7 +907,7 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 .snippet-list-item .snippet-type:is([data-language="js"], [data-language="json"]) { color: var(--warning); }
 .snippet-list-item .snippet-type[data-language="html"] { color: var(--danger); }
 .app .snippet-list-item:focus-visible .snippet-type { color: inherit; }
-.snippet-list-row:hover, .snippet-list-row:has([aria-current="true"]) {
+.snippet-list-row:has(.snippet-list-item:hover, [aria-current="true"]) {
   background: color-mix(in srgb, var(--accent) 11%, var(--panel));
 }
 .workspace-content :is(.snippet-detail, .snippet-editor) {
@@ -914,7 +921,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   min-width: 0;
 }
 .snippet-identity > div { min-width: 0; }
-.snippet-identity .snippet-star { background: var(--panel-soft); }
 .snippet-detail-head h2 {
   overflow-wrap: anywhere;
 }

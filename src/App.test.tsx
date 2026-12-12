@@ -32,6 +32,26 @@ async function renderWorkspace() {
   });
 }
 
+test('Snippets sort favorites first and alphabetize each group without reordering saved data', async () => {
+  const key = 'wizard-schedule-snippets';
+  const items = ['Beta', 'Zulu', 'Alpha', 'Gamma'].map(title => ({
+    id: title, title, category: 'General', content: 'test', favorite: title === 'Gamma' || title === 'Zulu',
+  }));
+  localStorage.setItem('wizard-schedules-active-tab', 'snippets');
+  localStorage.setItem(key, JSON.stringify(items));
+  await renderWorkspace();
+  const library = within(screen.getByRole('complementary', { name: 'Snippet library' }));
+  const order = () => library.getAllByRole('button', { name: /^Favorite / }).map(b => b.getAttribute('aria-label')?.slice(9));
+  expect(order()).toEqual(['Gamma', 'Zulu', 'Alpha', 'Beta']);
+  fireEvent.click(library.getByRole('button', { name: 'Favorite Beta' }));
+  expect(order()).toEqual(['Beta', 'Gamma', 'Zulu', 'Alpha']);
+  fireEvent.click(library.getByRole('button', { name: 'Favorite Gamma' }));
+  expect(order()).toEqual(['Beta', 'Zulu', 'Alpha', 'Gamma']);
+  fireEvent.click(library.getByRole('button', { name: 'Favorites' }));
+  expect(order()).toEqual(['Beta', 'Zulu']);
+  expect(JSON.parse(localStorage.getItem(key)!).map((s: { id: string }) => s.id)).toEqual(items.map(s => s.id));
+});
+
 test('Snippet favorites are saved by ID and work with language, category and search', async () => {
   const key = 'wizard-schedule-snippets';
   const item = { title: 'Checkout', category: 'Shop', content: "add_filter('states', 'custom_states');" };
@@ -47,7 +67,7 @@ test('Snippet favorites are saved by ID and work with language, category and sea
   await renderWorkspace();
   const library = within(screen.getByRole('complementary', { name: 'Snippet library' }));
   const filter = library.getByRole('button', { name: 'Favorites' });
-  const star = library.getAllByRole('button', { name: 'Favorite Checkout' })[0];
+  const star = library.getAllByRole('button', { name: 'Favorite Checkout', pressed: false })[0];
   fireEvent.click(star);
   expect(star).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Export Selected' })).toBeDisabled();

@@ -27,19 +27,19 @@
       "hash": "748022f50c427456ad66031e855349be3448ee1f05a5f1eb59574ebe0c686749"
     },
     {
-      "name": "assets/chunk-0aa002cb.js",
-      "size": 26992,
-      "hash": "a755e24842636e33c9747e0bd5874b888d2c2b2da2df5fa6f069877af72cda95"
+      "name": "assets/chunk-06c08a1d.js",
+      "size": 609013,
+      "hash": "276a22e3060ebc194b78d4d038e0ba511a2b75c8ba0a9a1633289c385e3b88ab"
     },
     {
-      "name": "assets/chunk-275ebfc6.js",
+      "name": "assets/chunk-155a94b2.js",
       "size": 27423,
-      "hash": "a933213f2737e1cf669c801ed0ff4041f42771a80f71a23d5b2723fe998378ba"
+      "hash": "93037109884453721ebcfe5211e24e4762ce91cb28383eaf8850b9a416c6a0f5"
     },
     {
-      "name": "assets/chunk-3a90384f.js",
-      "size": 35354,
-      "hash": "0232b8febca1cbbb2b273e6216cc9ab896c34dd5b5db6f367d289c3857a059c3"
+      "name": "assets/chunk-3284891c.js",
+      "size": 26992,
+      "hash": "a28890e9563806fd85188007d8874875a55edd272b7b13f33c091a39d5b4da28"
     },
     {
       "name": "assets/chunk-5ce8aaf1.js",
@@ -47,14 +47,14 @@
       "hash": "d4fd9c567ebeccd875d249ffe5859b6a20e16677dff7d9c6a61029c568be61a0"
     },
     {
-      "name": "assets/chunk-81720d1d.js",
-      "size": 2264,
-      "hash": "86c7dc6ef36eaa0d3b0b57811a675b3a94cdfd28024bd81d6bc93974fc8c7d04"
+      "name": "assets/chunk-728cac40.js",
+      "size": 35354,
+      "hash": "5164232b84dd1ab74551d9b04443a523eb4e638d14062e24ef8d4b8e2a138002"
     },
     {
-      "name": "assets/chunk-ec5f2c8c.js",
+      "name": "assets/chunk-9cfe343c.js",
       "size": 9008,
-      "hash": "d433b4b5363fb0573af894fdfa10e106ee42910a0b529b3ed7f8b7ba55bfbef6"
+      "hash": "4285eb26327573a35b8d20c552f1f81b88d906d5c9b40435a8b8a6490b03fd65"
     },
     {
       "name": "assets/chunk-f6262c6f.js",
@@ -62,9 +62,9 @@
       "hash": "8313e405cbbac518af5eb31afc14bbdf3765938c0d44f570a54c8769699a0403"
     },
     {
-      "name": "assets/chunk-f7115786.js",
-      "size": 609013,
-      "hash": "bbaa7b287b50e3630ffb310defe7f026e63c219f284c99d80869a2130a9ca290"
+      "name": "assets/chunk-fd4e08eb.js",
+      "size": 2264,
+      "hash": "2644ce9623f6fb8933c270c3c7e8cbfbb7c9a56e9fa042fc81f2bac1b18336be"
     },
     {
       "name": "assets/dm-sans-latin-wght-normal-17cf5219.woff2",
@@ -72,9 +72,14 @@
       "hash": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543"
     },
     {
-      "name": "assets/index-d95f74b8.css",
-      "size": 142633,
-      "hash": "5aa2dd67248543b7840bd549b294e91743d346156b2bf78f4c726839f19a7727"
+      "name": "assets/giant-clouds-fff40232.webp",
+      "size": 70888,
+      "hash": "df70fcf8bd7c9df1addda27f67b5a72bdb71858a6bea75b9b881067dde363419"
+    },
+    {
+      "name": "assets/index-88b8f435.css",
+      "size": 144623,
+      "hash": "416dc0bb84546375c5bb7c808b0b072532bf316bafe34976d2c576637f3ef389"
     },
     {
       "name": "assets/jetbrains-mono-latin-wght-normal-7d088157.woff2",
@@ -82,9 +87,9 @@
       "hash": "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e"
     },
     {
-      "name": "assets/main-01b17452.js",
-      "size": 347539,
-      "hash": "f5b89b270ee5956ec6bee38b12a77bf9aa9888da4a17d5953bb0b67364583db3"
+      "name": "assets/main-37328fa4.js",
+      "size": 347632,
+      "hash": "545303cea4450152c8988ded03d8ef722333e95b2c6d2530cea4d8ee1cf125f2"
     },
     {
       "name": "assets/space-grotesk-latin-wght-normal-6153d417.woff2",
@@ -99,7 +104,7 @@
     {
       "name": "index.html",
       "size": 771,
-      "hash": "d40abe03766b76b4b03930992a7301a87d1b045b62aff55af3136f2da8127c4a"
+      "hash": "b0fa1c1cb12406f449fdad7346e974025185ee80983281691f73b6fb4b27d3ea"
     },
     {
       "name": "manifest.json",

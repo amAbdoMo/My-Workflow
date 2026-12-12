@@ -192,12 +192,6 @@
   border-radius: 7px;
 }
 
-.mint-feature.empty-inline {
-  padding-inline-end: min(35%, 145px);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
 .snippet-editor > .mint-sky-feature {
   height: 110px;
 }

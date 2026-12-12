@@ -50,11 +50,13 @@ function scatterStars(count: number, seed: number, aspect: number) {
 
 const RAIL_STARS = scatterStars(25, 96, 0.29);
 const WORKSPACE_STARS = scatterStars(60, 460, 1.6);
+const PREVIEW_STARS = scatterStars(82, 842, 1.2);
 const FEATURE_STARS = Object.fromEntries(Object.entries(FEATURE_SEEDS).map(([scene, seed]) => [scene, scatterStars(9, seed, 1.6)]));
 const DRAWER_STARS = Object.fromEntries(["clients", "notifications", "payments", "products"].map((scene) => [scene, scatterStars(14, FEATURE_SEEDS[scene as keyof typeof FEATURE_SEEDS] + 283, 0.9)]));
 
-function Sky({ layer, scene = "" }: { layer: "rail" | "workspace" | "feature" | "drawer"; scene?: string }) {
+function Sky({ layer, scene = "" }: { layer: "rail" | "workspace" | "feature" | "drawer" | "preview"; scene?: string }) {
   const stars = layer === "rail" ? RAIL_STARS : layer === "workspace" ? WORKSPACE_STARS
+    : layer === "preview" ? PREVIEW_STARS
     : layer === "drawer" ? DRAWER_STARS[scene] : FEATURE_STARS[scene];
   return (
     <span className={`mint-sky mint-sky-${layer}`} data-sky={scene || layer} aria-hidden="true">

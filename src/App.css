@@ -794,10 +794,6 @@ button:disabled {
   min-height: 0;
 }
 
-.snippet-detail > .empty-inline {
-  margin: auto;
-}
-
 .snippet-detail-head {
   flex: 0 0 auto;
   display: flex;

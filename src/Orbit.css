@@ -568,46 +568,108 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   align-items: center;
   gap: 7px;
 }
-.snippet-detail > .empty-inline.mint-feature {
+.workspace-content .snippet-detail:has(> .snippet-sky) {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  background:
+    radial-gradient(ellipse at 43% 40%, #499dbe1f, transparent 47%),
+    radial-gradient(ellipse at 77% 73%, #6254c218, transparent 58%),
+    linear-gradient(150deg, var(--bg-soft), var(--panel));
+}
+.snippet-sky {
+  flex: 1;
+  container-type: inline-size;
   display: grid;
   justify-items: center;
-  gap: 25px;
-  padding: 42px 32px 26px;
+  align-content: center;
+  gap: 28px;
+  text-align: center;
   color: var(--muted);
-  border: 1px solid var(--line);
-  max-width: 100%;
-  line-height: 1.5;
+  font-size: 0.92rem;
+}
+.snippet-sky strong {
+  padding: 0 16px;
+  font-weight: 600;
+  text-shadow: 0 0 8px var(--panel);
+}
+.snippet-sky .mint-sky {
+  mask-image: radial-gradient(ellipse 155px 42px at 50% calc(50% + min(18.5cqw, 90px) + 14px), transparent 50%, black);
 }
 .code-orbit {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 80px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  color: #0e2742;
-  background: radial-gradient(circle at 32% 20%, #d8fff3, #69e5c9 35%, #51bcc9 54%, #4949ab 81%, #9dbafa);
-  box-shadow: inset 1px 2px 4px #dcffffaa, 0 0 40px #52dccc44;
+  width: min(74%, 360px);
+  aspect-ratio: 2;
+  rotate: -19deg;
+  isolation: isolate;
+  pointer-events: none;
 }
-.code-orbit::before, .code-orbit::after {
+.code-orbit img {
+  position: absolute;
+  inset: -6% auto auto 15%;
+  width: 8%;
+  rotate: 19deg;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #8cafff44;
+}
+.code-giant {
+  position: absolute;
+  inset: 0 25%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #338ab2;
+  box-shadow: -4px -4px 22px #5df9dc55, -14px -14px 70px #66eedd26, 7px 8px 44px #525eff33;
+}
+.code-giant::before, .code-giant::after, .code-orbit::before, .code-orbit::after {
   content: "";
   position: absolute;
-  inset: 24% -46%;
-  rotate: -21deg;
-  border-radius: 50%;
-  border: 2px solid #91f5e8;
-  box-shadow: 0 0 6px #8ce9ff9c, inset 0 0 6px #8ce9ff85;
-  clip-path: inset(53% -10% -30%);
+  inset: 0;
+}
+.code-giant::before {
+  /* Two seamless copies of the 8:3 cloud map slide under the fixed light and ring shadow. */
+  width: 534%;
+  background: url("./giant-clouds.webp") repeat-x 0 50% / 50% 100%;
+}
+.code-giant::after {
+  border-radius: inherit;
+  background:
+    radial-gradient(circle closest-side, transparent 91%, #89dbff33 97%, #e8ffffaa 100%),
+    radial-gradient(ellipse 105% 31% at 48% 0%, transparent 60%, #07142f99 72% 94%, transparent 100%) 50% 100% / 100% 50% no-repeat,
+    radial-gradient(ellipse 76% 86% at 17% 19%, #defff958, transparent 41%, #0717414d 67%, #070e2ce6 94%, #060c28 115%);
+  box-shadow: inset 2px 3px 4px #e6fffdcc, inset 6px 7px 16px #97fff1a1, inset -2px -2px 4px #5669b8;
+}
+.code-orbit::before, .code-orbit::after {
+  filter: blur(.45px);
+  background:
+    radial-gradient(ellipse 50% 18% at center,
+      transparent 58%, #98bfe222 61%, #afccff50 63%, #859fce38 66%,
+      #abcbe9a8 68%, #5867958a 69%, #9eb1cfb8 70%, #ead7c2d9 74%,
+      #9e99a3ba 75%, #c0c6dddb 77%, #fff1cded 80%, #fbead6df 81%,
+      transparent 82% 83%, #c5c9d7b8 84%, #f8e3ccbd 87%, #b6cbef9c 90%,
+      transparent 91%, #94d6ff87 92%, transparent 93% 96%, #bbe2ff50 97%, transparent 98%);
+}
+.app-light .code-orbit::before, .app-light .code-orbit::after {
+  filter: blur(.45px) drop-shadow(0 1px 2px #30497988);
+}
+.code-orbit::before {
+  z-index: -1;
+  clip-path: inset(0 0 50%);
+  mask-image: linear-gradient(108deg, black 55%, #0003 61% 74%, black 80%);
 }
 .code-orbit::after {
-  z-index: -1;
-  clip-path: inset(-30% -10% 47%);
+  clip-path: inset(50% 0 0);
 }
-.code-orbit .workspace-icon {
-  width: 36px;
-  height: 36px;
-  transform: translate(-4px, -7px);
-  stroke-width: 2.3;
+@media (prefers-reduced-motion: no-preference) {
+  .code-giant::before { animation: giant-rotation 105s linear infinite; }
+  .code-orbit img { animation: moon-drift 32s ease-in-out infinite alternate; }
+  [data-mint-paused] .code-giant::before, [data-mint-paused] .code-orbit img { animation-play-state: paused; }
+}
+@keyframes giant-rotation {
+  to { transform: translateX(-50%); }
+}
+@keyframes moon-drift {
+  to { transform: translate(70%, -18%); }
 }
 .settings-view .settings-sections {
   max-width: 100%;

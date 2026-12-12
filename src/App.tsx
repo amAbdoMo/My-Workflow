@@ -1183,7 +1183,7 @@ export default function App() {
       .filter(snippet => !favoritesOnly || snippet.favorite)
       .filter((snippet) => snippetCategory === "All" || (snippet.category || "Uncategorized") === snippetCategory)
       .filter(snippet => matchesSnippetSearch(snippet, query, languageFilter))
-      .sort((a, b) => a.title.localeCompare(b.title));
+      .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || a.title.localeCompare(b.title));
   }, [snippetCategory, snippetSearch, languageFilter, favoritesOnly, snippets]);
   const selectedSnippet = filteredSnippets.find(snippet => snippet.id === selectedSnippetId) || null;
   const formNotes = getFormNotes(form.notes);
@@ -2555,9 +2555,12 @@ export default function App() {
                   </Suspense>}
                 </>
               ) : (
-                <div className="empty-inline mint-feature">
-                  {!showSnippetLibrarySky && <MintSky layer="feature" scene="snippets" />}
-                  <div className="code-orbit" aria-hidden="true"><WorkspaceIcon name="terminal" /></div>
+                <div className="snippet-sky">
+                  {!showSnippetLibrarySky && <MintSky layer="preview" />}
+                  <div className="code-orbit" aria-hidden="true">
+                    <div className="code-giant" />
+                    <img src="./rocky-moon.webp" alt="" />
+                  </div>
                   <strong>{filteredSnippets.length ? "Choose a snippet to preview" : "No snippets to preview"}</strong>
                 </div>
               )}
