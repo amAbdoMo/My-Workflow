@@ -1,6 +1,5 @@
 import { createContext, useContext, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
-import { MASKED_MONEY } from "../platform/shared/paymentModel";
 
 export const PrivacyMode = createContext(false);
 
@@ -14,14 +13,16 @@ export function PrivateText({ value, label = "client name", href }: Props) {
 
 export function PrivateAmount({ value }: { value: string }) {
   const hidden = useContext(PrivacyMode);
-  return hidden ? <Reveal key={value} value={value} label="amount" mask={MASKED_MONEY} /> : value;
+  return hidden
+    ? <Reveal key={value} value={value} label="amount" amount />
+    : <bdi className="money-value">{value}</bdi>;
 }
 
-function Reveal({ value, label, href, mask }: Props & { mask?: string }) {
+function Reveal({ value, label, href, amount }: Props & { amount?: boolean }) {
   const [shown, setShown] = useState(false);
   const action = shown ? "Hide " + label : "Reveal " + label;
   const props = {
-    className: "private-value",
+    className: amount ? "private-value money-value" : "private-value",
     title: shown && href ? value : action,
     "aria-label": shown ? undefined : action,
     onBlur: () => setShown(false),
@@ -41,7 +42,13 @@ function Reveal({ value, label, href, mask }: Props & { mask?: string }) {
       setShown(!shown);
     },
   };
-  const text = <bdi className={shown ? undefined : "private-blur"} aria-hidden={!shown}>{shown ? value : mask ?? value}</bdi>;
+  // Tabular digits give zeroes the same width without rendering the private price.
+  const shape = !shown && amount ? value.replace(/\d/g, "0") : undefined;
+  const text = (
+    <bdi className={shown ? undefined : "private-blur"} aria-hidden={!shown} data-shape={shape}>
+      {shape ? null : value}
+    </bdi>
+  );
   if (href) {
     return <a {...props} tabIndex={0} role={shown ? undefined : "button"} href={shown ? href : undefined}
       target="_blank" rel="noreferrer">{text}</a>;

@@ -455,6 +455,7 @@ test('Payments combines currencies using the Projects rate and preserves origina
   expect(totals).toHaveTextContent('Discounts $1');
   fireEvent.click(screen.getByRole('button', { name: 'Hide amounts, names and websites' }));
   expect(totals).not.toHaveTextContent('$47');
+  expect(totals.querySelector('[data-shape]')).toHaveAttribute('data-shape', '$00');
   const balance = within(totals).getAllByRole('button', { name: 'Reveal amount' })[0];
   fireEvent.click(balance);
   expect(balance).toHaveAccessibleName('$47');
@@ -490,6 +491,7 @@ test('privacy hides whole prices and reveals one project detail at a time withou
   expect(screen.getByLabelText('Project overview')).not.toHaveTextContent(/[$£]/);
   const price = card.getByRole('button', { name: 'Reveal amount' });
   expect(price).not.toHaveTextContent('E£800');
+  expect(price.querySelector('[data-shape]')).toHaveAttribute('data-shape', 'E£000');
   fireEvent.click(price);
   expect(price).toHaveAccessibleName('E£800');
   expect(screen.getByLabelText('Project overview')).not.toHaveTextContent('E£800');

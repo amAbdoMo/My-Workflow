@@ -1897,69 +1897,46 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 }
 .app .private-value {
   position: relative;
+  letter-spacing: inherit;
   cursor: pointer;
 }
+.app .money-value, .app button.private-value.money-value {
+  font-family: var(--heading);
+  font-variant-numeric: tabular-nums;
+  font-kerning: none;
+}
 .app[data-private] .private-blur {
-  position: relative;
-  display: inline-block;
-  min-width: min(3.2em, 100%);
-  max-width: 100%;
-  vertical-align: bottom;
   color: transparent;
   -webkit-text-fill-color: transparent;
   text-shadow: none;
   user-select: none;
   pointer-events: none;
-}
-.app[data-private] .private-blur::before {
-  content: "";
-  position: absolute;
-  inset: 0 -.08em;
-  border-radius: 46% 54% 43% 57% / 59% 53% 47% 41%;
-  background:
-    radial-gradient(ellipse 25% 35% at 29% 75%, #305387, transparent),
-    radial-gradient(ellipse 28% 52% at 75% 51%, #2d2868 10%, transparent 92%),
-    radial-gradient(ellipse 37% 55% at 44% 44%, #070f2b 50%, transparent),
-    radial-gradient(ellipse 54% 44% at 50% 56%, #060d25 58%, transparent);
-  filter: blur(.17em);
-}
-.app[data-private] .private-blur::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   background:
     radial-gradient(circle at 17% 45%, #d6ecff .55px, transparent 1.1px),
     radial-gradient(circle at 37% 63%, #a7c3ffb3 .45px, transparent 1px),
     radial-gradient(circle at 58% 32%, #b1cfffaa .4px, transparent 1px),
-    radial-gradient(circle at 79% 56%, #e5e8ff .65px, transparent 1.25px);
+    radial-gradient(circle at 79% 56%, #e5e8ff .65px, transparent 1.25px),
+    radial-gradient(ellipse 27% 34% at var(--cloud-blue, 29%) 66%, #305387, transparent),
+    radial-gradient(ellipse 28% 47% at var(--cloud-indigo, 75%) 51%, #2d2868 5%, transparent 89%),
+    radial-gradient(ellipse 50% 50% at 50% 50%, #070f2b 22%, #060d25e8 55%, transparent);
 }
-.app[data-private] .private-value {
-  min-width: min(3.2em, 100%);
+.app[data-private] .private-blur[data-shape]::before {
+  content: attr(data-shape);
 }
 .app[data-private] .client-row > span {
   flex: 1;
 }
 .app[data-private] .client-row .private-value {
-  min-width: min(6em, 100%);
   min-height: 32px;
 }
-.app[data-private] .client-row .private-blur {
-  width: 100%;
-  max-width: 9em;
-  line-height: 1.65;
-  white-space: nowrap;
-  overflow: clip;
-  overflow-clip-margin: 4px;
+.app[data-private] .client-row:nth-child(even) .private-blur {
+  --cloud-blue: 71%;
+  --cloud-indigo: 25%;
 }
-.app[data-private] .client-row:nth-child(even) .private-blur::before,
-.app[data-private] .client-row:nth-child(even) .private-blur::after {
-  transform: scaleX(-1);
-}
-.app[data-private] .client-row:nth-child(4n + 3) .private-blur::after {
-  transform: scaleY(-1);
-}
-.app[data-private] .private-value:hover .private-blur::before {
-  filter: brightness(1.35) blur(.17em);
+.app[data-private] .private-value:has(.private-blur):hover {
+  filter: brightness(1.35);
 }
 .app[data-private] .private-value:has(.private-blur) {
   text-decoration: none;

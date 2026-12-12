@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MASKED_MONEY = exports.FALLBACK_USD_EGP_RATE = exports.CURRENCIES = exports.PAYMENT_TYPES = exports.PAYMENTS_KEY = void 0;
+exports.FALLBACK_USD_EGP_RATE = exports.CURRENCIES = exports.PAYMENT_TYPES = exports.PAYMENTS_KEY = void 0;
 exports.isIncoming = isIncoming;
 exports.balanceCents = balanceCents;
 exports.normalizeCurrency = normalizeCurrency;
@@ -43,8 +43,6 @@ function formatMoney(value, currency = "USD") {
     }).format(value);
     return `${CURRENCIES[safeCurrency].symbol}${formattedValue}`;
 }
-const MASKED_MONEY = "••••••";
-exports.MASKED_MONEY = MASKED_MONEY;
 function convertMoney(value, fromCurrency, toCurrency, usdEgpRate) {
     const from = normalizeCurrency(fromCurrency);
     const to = normalizeCurrency(toCurrency);
