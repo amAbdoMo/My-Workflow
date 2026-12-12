@@ -16,13 +16,14 @@ const distribution_1 = require("./distribution");
 const catalog_1 = require("./catalog");
 const pluginDiscovery_1 = require("./pluginDiscovery");
 const products_1 = require("../shared/products");
+const projectIcons_1 = require("./projectIcons");
 // Hostinger's proxy expects port 3000 when it does not inject PORT.
 const PORT = Number(process.env.PORT || 3000);
 const APP_NAME_HEADER = "WorkflowY API";
 const app = express();
 exports.app = app;
 app.disable("x-powered-by");
-app.use(["/api/licenses", "/api/updates"], express.json({ limit: "4kb" }));
+app.use(["/api/licenses", "/api/updates", "/api/project-icons"], express.json({ limit: "4kb" }));
 app.use("/api/github/plugins", express.json({ limit: "3mb" }));
 // Snippet libraries and full-store imports can be large.
 app.use(express.json({ limit: "80mb" }));
@@ -119,6 +120,11 @@ app.post(["/api/updates/check", "/api/updates/download", "/api/licenses/verify"]
 app.use("/api/licenses", (0, licenses_1.licenseRegistry)(store.db));
 app.use("/api/updates", (0, distribution_1.distribution)(broadcastDataChanged));
 app.use("/api/github/plugins", (0, pluginDiscovery_1.pluginDiscovery)(broadcastDataChanged, () => broadcastEvent("scan-private", {})));
+app.post("/api/project-icons", async (req, res) => {
+    if (!auth.requireAuth(req, res))
+        return;
+    res.json(await (0, projectIcons_1.projectIcons)(req.body?.host));
+});
 async function refreshGitHub() {
     if (auth.credentialsExist()) {
         await (0, pluginDiscovery_1.scanPlugins)(broadcastDataChanged);

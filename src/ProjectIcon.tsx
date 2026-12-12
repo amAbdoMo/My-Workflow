@@ -1,32 +1,52 @@
 import { memo, useId, useState } from "react";
+import { projectHost } from "../platform/shared/projectHost";
+import { apiFetch } from "./api";
 import "./ProjectIcon.css";
 
-const iconPaths = ["/favicon.ico", "/apple-touch-icon.png", "/favicon.svg"];
+const loaded = new Map<string, string>();
 
 // Project links have already been parsed by getProjectHref. Only request public
 // website icons over HTTPS, without any project paths, query strings or ports.
 function websiteHost(href: string) {
   if (!href) return "";
   const { hostname, port } = new URL(href);
-  const local = /(?:^|\.)(?:\d+|local|internal|localhost|lan|home|test|invalid|example|onion|arpa)\.?$/i;
-  if (port || !hostname.includes(".") || local.test(hostname)) return "";
-  return hostname;
+  return port ? "" : projectHost(hostname);
 }
 
 function WebsiteIcon({ host }: { host: string }) {
-  const [attempt, setAttempt] = useState(0);
+  const origin = "https://" + host;
+  const [sources, setSources] = useState(() => {
+    const preferred = loaded.get(host);
+    const standard = origin + "/favicon.ico";
+    return preferred && preferred !== standard ? [preferred, standard] : [standard];
+  });
   const [ready, setReady] = useState(false);
-  if (attempt >= iconPaths.length) return null;
-  const next = () => setAttempt(attempt + 1);
+  const [source, ...remaining] = sources;
+  if (!source) return null;
+  async function next() {
+    if (loaded.get(host) === source) loaded.delete(host);
+    if (source !== origin + "/favicon.ico") {
+      setSources(remaining);
+      return;
+    }
+    const icons = await apiFetch<string[]>("/api/project-icons", { method: "POST", body: { host } }).catch(() => []);
+    const candidates = new Set([...(Array.isArray(icons) ? icons : []),
+      origin + "/apple-touch-icon.png", origin + "/favicon.svg"]);
+    candidates.delete(source);
+    setSources([...candidates]);
+  }
   return (
     <img
-      key={attempt}
+      key={source}
       className={ready ? "project-favicon is-ready" : "project-favicon"}
-      src={"https://" + host + iconPaths[attempt]}
+      src={source}
       alt="" loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer"
       onLoad={({ currentTarget }) => {
-        if (currentTarget.naturalWidth < 8 || currentTarget.naturalHeight < 8) next();
-        else setReady(true);
+        if (currentTarget.naturalWidth < 8 || currentTarget.naturalHeight < 8) void next();
+        else {
+          loaded.set(host, source);
+          setReady(true);
+        }
       }}
       onError={next}
     />

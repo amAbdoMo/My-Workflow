@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const projectIcons_1 = require("./projectIcons");
 const os = require("node:os");
 const { execFileSync, spawnSync } = require("node:child_process");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-test-"));
@@ -62,6 +63,25 @@ test("damaged backup aborts migration before any rows are published", () => {
     fs.copyFileSync(original, file);
     assert.equal(run().status, 0);
 });
+test("icon discovery ranks WordPress icons and ignores unrelated or unsafe links", async () => {
+    const page = new URL("https://shop.example.com/en/");
+    const icons = (0, projectIcons_1.declaredIcons)(`<head>
+    <link href="/logo.png" rel="shortcut icon" sizes="32x32">
+    <LINK REL=ICON SIZES="192x192" HREF="/wp-content/icon.png?v=1&amp;size=192">
+    <link rel="apple-touch-icon" href="apple.png">
+    <link rel="icon" href="/logo.png">
+    <link rel="icon" href="//other.example.com/icon.png">
+    <link rel="icon" href="http://shop.example.com/insecure.png">
+    <link rel="icon" href="https://shop.example.com:9000/icon.png">
+    <link rel="icon" href="data:image/png;base64,placeholder">
+    <link rel="stylesheet" href="/styles.css">
+    <script>const text = '<link rel="icon" href="/script.png">'</script>
+    </head><body><link rel="icon" href="/body.png"></body>`, page);
+    assert.deepEqual(icons, [page.origin + "/wp-content/icon.png?v=1&size=192", page.origin + "/logo.png", page.href + "apple.png"]);
+    for (const host of ["localhost", "10.0.0.1", "[::1]", "127.0x", "site.local", "bad.com/path", "a@b.com", "site.com:8080", null]) {
+        assert.deepEqual(await (0, projectIcons_1.projectIcons)(host), []);
+    }
+});
 test("bootstrap, old clients, cache policy and deferred IMAP result", async (t) => {
     const imap = require("./imap-service");
     let finish;
@@ -74,6 +94,8 @@ test("bootstrap, old clients, cache policy and deferred IMAP result", async (t) 
     assert.equal((await (await call("/api/bootstrap")).json()).authenticated, false);
     assert.equal((await call("/api/data?since=")).status, 401);
     const headers = { Authorization: "Bearer " + require("./auth").issueToken(), "Content-Type": "application/json" };
+    assert.equal((await call("/api/project-icons", { method: "POST" })).status, 401);
+    assert.deepEqual(await (await call("/api/project-icons", { method: "POST", headers, body: '{"host":"localhost"}' })).json(), []);
     const { entries, cursor } = await (await call("/api/bootstrap", { headers })).json();
     assert.deepEqual(entries, legacy);
     assert.deepEqual(await (await call("/api/data", { headers })).json(), legacy);

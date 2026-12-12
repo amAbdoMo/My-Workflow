@@ -24,7 +24,7 @@
 }
 .project-favicon {
   opacity: 0;
-  padding: 5px;
+  padding: 2px;
   object-fit: contain;
   background: linear-gradient(145deg, #fff, #d8e4f1);
 }
