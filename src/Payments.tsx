@@ -358,7 +358,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
-  const [direction, setDirection] = useState("");
+  const [direction, setDirection] = useState<typeof directions[number]["value"]>();
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
@@ -444,7 +444,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       if (!previous.id) {
         setSearch("");
         setType("");
-        if (next && direction && isIncoming(next) !== (direction === "receive")) setDirection("");
+        if (next && direction && isIncoming(next) !== (direction === "receive")) setDirection(undefined);
         setStatus("");
         setPerson(contact === next?.person ? contact : "");
       }
@@ -464,7 +464,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     setError("");
     setSelected({
       kind: entryTypes.find(option => option.value === type)?.value ?? "client",
-      direction: directions.find(option => option.value === direction)?.value,
+      direction,
       text: "", person: contact, currency: "EGP", cents: 0, notes: "", history: [], ...noReminder,
     });
     setEditing(true);
@@ -503,7 +503,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       <div className="ledger-totals" role="group" aria-label="Balances for matching entries">
         {directions.map(option => (
           <BalanceCard key={option.value} {...balanceProps} direction={option} selected={direction === option.value}
-            onToggle={() => setDirection(direction === option.value ? "" : option.value)} />
+            onToggle={() => setDirection(direction === option.value ? undefined : option.value)} />
         ))}
       </div>
       {renewalError && <p className="muted">License renewals are unavailable. Check your connection.</p>}
@@ -542,9 +542,6 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           <WorkspaceSelect label="Filter by type" value={type} onChange={setType} options={[
             { value: "", label: "All types" },
             ...entryTypes, { value: "project", label: PAYMENT_TYPES.project.label },
-          ]} />
-          <WorkspaceSelect label="Filter by direction" value={direction} onChange={setDirection} options={[
-            { value: "", label: "All directions" }, ...directions,
           ]} />
           <WorkspaceSelect label="Filter by status" value={status} onChange={setStatus} options={[
             { value: "", label: "All statuses" },
@@ -616,7 +613,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
             <WorkspaceIcon name="wallet" />
             <h2>{rows.length ? "No matching payments" : "No payments yet"}</h2>
             {rows.length ? (
-              <button className="secondary-action" type="button" onClick={() => { setSearch(""); setPerson(""); setType(""); setDirection(""); setStatus(""); }}>Clear filters</button>
+              <button className="secondary-action" type="button" onClick={() => { setSearch(""); setPerson(""); setType(""); setDirection(undefined); setStatus(""); }}>Clear filters</button>
             ) : <p>Add an entry or set a price on a project.</p>}
           </div>
         )}

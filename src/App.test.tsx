@@ -246,7 +246,7 @@ test('one Loan filter preserves both legacy directions and changing direction mo
   expect(select('Direction')).toHaveTextContent('To receive');
 });
 
-test('Payments direction filters projects and manual entries, combines with status and resets', async () => {
+test('Payments balance cards filter projects and manual entries, combine with status and reset', async () => {
   localStorage.setItem('wizard-schedules-active-tab', 'payments');
   localStorage.setItem('wizard-schedules-unpaid-currency', 'USD');
   localStorage.setItem('wizard-schedules', JSON.stringify([
@@ -267,13 +267,12 @@ test('Payments direction filters projects and manual entries, combines with stat
   const totals = screen.getByLabelText('Balances for matching entries');
   const receive = within(totals).getByRole('button', { name: /^To receive/ });
   const pay = within(totals).getByRole('button', { name: /^To pay/ });
-  const direction = screen.getByRole('combobox', { name: 'Filter by direction' });
-  choose('direction', 'To receive');
+  expect(screen.queryByRole('combobox', { name: 'Filter by direction' })).toBeNull();
+  fireEvent.click(receive);
   expect(visible().sort()).toEqual(['Manage Design', 'Manage Logo']);
   expect(receive).toHaveAttribute('aria-pressed', 'true');
   expect(pay).toHaveTextContent('$17');
   fireEvent.click(pay);
-  expect(direction).toHaveTextContent('To pay');
   expect(receive).toHaveAttribute('aria-pressed', 'false');
   expect(receive).toHaveTextContent('$70');
   expect(pay).toHaveAttribute('aria-pressed', 'true');
@@ -285,16 +284,15 @@ test('Payments direction filters projects and manual entries, combines with stat
   choose('type', 'Refund');
   expect(visible()).toEqual(['Manage Deposit']);
   fireEvent.click(pay);
-  expect(direction).toHaveTextContent('All directions');
+  expect(pay).toHaveAttribute('aria-pressed', 'false');
   expect(visible()).toEqual(['Manage Deposit']);
   fireEvent.click(receive);
-  expect(direction).toHaveTextContent('To receive');
+  expect(receive).toHaveAttribute('aria-pressed', 'true');
   expect(screen.queryByRole('button', { name: 'Manage Deposit' })).toBeNull();
   choose('status', 'Settled');
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(receive).toHaveAttribute('aria-pressed', 'false');
   expect(visible()).toHaveLength(4);
-  expect(screen.getByRole('combobox', { name: 'Filter by direction' })).toHaveTextContent('All directions');
 });
 
 test('payment drafts and pinned notes survive outside clicks and Escape', async () => {
