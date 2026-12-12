@@ -176,6 +176,25 @@
 .product-detail [role=tabpanel] { min-width: 0; }
 .product-license + .product-license { margin-top: 0; }
 .product-form .license-issue { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.github-import .product-bar strong { display: inline-flex; align-items: center; gap: 7px; }
+.github-import .product-bar strong svg { color: var(--accent-strong); }
+.github-import .product-actions button { flex: 1 1 auto; min-height: 44px; }
+.github-results { display: grid; gap: 7px; }
+.github-results > strong { margin-bottom: 5px; }
+.github-results button {
+  display: flex; align-items: center; gap: 8px; padding: 12px; text-align: left; color: var(--text);
+  background: var(--panel-soft); border-radius: 10px; border: 1px solid var(--line);
+}
+.github-results button:enabled:is(:hover,:focus-visible) { background: var(--selected-fill); border-color: var(--accent); }
+.github-results button span:first-child { flex: 1; min-width: 0; }
+.github-results small { display: block; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+.github-results .product-badge { flex: none; }
+.github-results button:disabled { opacity: 1; cursor: default; }
+.products .workspace-heading .product-actions button { min-height: 42px; }
+@container products (max-width: 640px) {
+  .products .workspace-heading { flex-direction: column; align-items: stretch; gap: 12px; }
+  .products .workspace-heading .product-actions button { flex: 1 1 auto; padding-inline: 6px; font-size: .8rem; min-height: 44px; }
+}
 .product-form input[type=file]::file-selector-button {
   background: var(--selected-fill); color: var(--accent-strong); font: inherit; cursor: pointer;
   border: 1px solid var(--line); padding: 7px 10px; border-radius: 7px; margin-right: 9px;

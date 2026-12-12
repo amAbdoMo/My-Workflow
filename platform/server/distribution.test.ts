@@ -12,6 +12,7 @@ process.env.WIZARD_TEST_APP = "1";
 const store = require("./store") as typeof import("./store");
 const { app } = require("./index") as typeof import("./index");
 const catalog = require("./catalog") as typeof import("./catalog");
+const discovery = require("./pluginDiscovery") as typeof import("./pluginDiscovery");
 const token = require("./auth").issueToken();
 const server = app.listen(0, "127.0.0.1");
 test.before(async () => { if (!server.listening) await require("node:events").once(server, "listening"); });
@@ -123,4 +124,61 @@ test("a staged ZIP stays private until publication and follows the draft state",
   assert.equal((await download()).status, 200);
   save(true);
   assert.equal((await download()).status, 404);
+});
+
+test("plugin discovery authenticates controls and preserves edits, conflicts and deletions", async () => {
+  const route = "github/plugins";
+  assert.equal((await call(route, undefined, false)).status, 401);
+  assert.equal((await call(route, {}, false)).status, 401);
+  assert.equal((await call(route, { enabled: true }, false, "PUT")).status, 401);
+  const owner = discovery.discoveryStatus().owner;
+  const repo = (id: number, extra = {}) => ({ id, full_name: owner + "/plugin-" + id, size: 30,
+    language: "PHP", pushed_at: "2026-01-01", ...extra });
+  const entries = [repo(1), repo(2), repo(3, { fork: true }), repo(4, { private: true }),
+    repo(5, { archived: true }), repo(6), repo(7)];
+  let calls = 0;
+  const request: typeof fetch = async input => {
+    calls++;
+    const url = String(input);
+    if (url.includes("/users/")) return Response.json(entries);
+    if (url.includes("/contents/")) return Response.json([{ type: "file", size: 20, name: "main.php" }]);
+    if (url.includes("/plugin-6/")) return new Response("<?php /* Theme Name: Example */");
+    if (url.includes("/plugin-7/")) return new Response("", { status: 404 });
+    return new Response("<?php\n * Plugin name: " + (url.includes("/plugin-2/") ? product.name : "Example plugin") +
+      "\n * Version: 1.1\n * Description: Imported description\n */");
+  };
+  let changes = 0;
+  const notify = () => changes++;
+  await discovery.scanPlugins(notify, false, request);
+  assert.equal(calls, 0);
+  await call(route, { enabled: true }, true, "PUT");
+  await Promise.all([discovery.scanPlugins(notify, false, request), discovery.scanPlugins(notify, false, request)]);
+  assert.equal(changes, 1);
+  const status = discovery.discoveryStatus();
+  assert.match(status.error, /plugin-7/);
+  assert.deepEqual(status.plugins.map(p => p.status), ["Imported", "Name conflict"]);
+  const item = catalog.products().find(p => p.githubRepoId === 1)!;
+  assert.equal(item.summary, "Imported description");
+  assert.equal(item.plan, "Free");
+  assert.equal(item.syncGithub, true);
+  const before = calls;
+  await discovery.scanPlugins(notify, false, request);
+  assert.equal(calls, before);
+  const limited = async () => new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0" } });
+  await assert.rejects(catalog.syncReleases(item, notify, limited), /request limit/);
+  assert.match(discovery.discoveryStatus().plugins[0].releaseError!, /request limit/);
+  store.db.prepare("UPDATE github_checks SET checked=? WHERE product=?")
+    .run(new Date(Date.now() - 61 * 60000).toISOString(), item.id);
+  await catalog.syncDue(notify, async () => Response.json([]));
+  assert.equal(discovery.discoveryStatus().plugins[0].releaseError, undefined);
+  const original = catalog.products().filter(p => p.id !== item.id);
+  catalog.saveCatalog([...original, { ...item, name: "Edited", plan: "Pro", archived: true }], notify);
+  await discovery.scanPlugins(notify, true, request);
+  assert.equal(discovery.discoveryStatus().plugins[0].status, "Archived");
+  assert.equal(catalog.products().at(-1)?.name, "Edited");
+  catalog.saveCatalog(original, notify);
+  await discovery.scanPlugins(notify, true, request);
+  assert.equal(discovery.discoveryStatus().plugins[0].status, "Removed");
+  assert.deepEqual(catalog.products(), original);
+  await call(route, { enabled: false }, true, "PUT");
 });

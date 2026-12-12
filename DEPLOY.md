@@ -80,6 +80,16 @@ Product details and releases sync through the workspace. License records live in
 
 ## Importing releases and delivering updates
 
+### Automatic plugin import
+
+**Products → GitHub import** shows the latest scan. Choose **Scan now** to check immediately or **Pause imports** to stop adding products. A manual scan still works while paused. Existing products keep their individual release sync settings.
+
+This single-owner installation uses the public GitHub account `amAbdoMo`. Set `WIZARD_GITHUB_OWNER` before startup to use another account. The server checks on startup and every six hours through the scheduler or reminder cron. Automatic discovery only runs after account setup. It looks for a WordPress plugin header in root PHP files in public PHP or WordPress/plugin repositories, skipping forks, disabled and archived repositories. It checks up to 500 recently pushed repositories, up to 12 root PHP files per candidate and one plugin per repository.
+
+New products start as Free with release sync enabled. The header supplies the name and description. Version history uses published GitHub releases. Nothing is published to customers. Existing and archived products are kept, and deleting an imported product prevents reimport. If a name conflicts, link the repository under **Settings → Edit product** or rename the existing product and scan again. The scan preferences and import history are in the private SQLite database.
+
+### Release sync and hosting
+
 1. In **Products → Settings → Edit product**, enter a public GitHub repository and enable **Sync public GitHub releases**. WorkflowY checks on setup and every six hours through the running server or reminder cron. **Settings → Sync now** checks on demand. The importer scans up to 500 recent GitHub entries for stable releases, including changelogs. It imports into Free unless the product is Pro only. It keeps existing edits. Deleted releases can return on the next sync.
 2. In **Releases → Add version**, enter a version and changelog. For automatic updates, use one to four numeric parts such as `1.2.0` and attach a ZIP. **Save draft** keeps it private. **Publish release** makes it available to connected installations. Without a ZIP, publishing just records the release. Use **Edit version** to attach a file later. Imports never publish files. The limits are 32 MiB compressed, 150 MiB unpacked and 10,000 entries. Keep the private `WIZARD_DATA_DIR/product-packages` directory in your database backups. Keep Pro files out of public repositories and public download links.
 3. The highest published version in each edition is offered. Archiving pauses updates and sync. **Withdraw ZIP** removes the file while keeping release history. An earlier published version may remain available. WorkflowY verifies Pro access at both check and download time.

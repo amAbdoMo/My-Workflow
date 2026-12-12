@@ -184,6 +184,7 @@ export function bootstrap() {
   return apiFetch<Bootstrap>("/api/bootstrap?since=" + encodeURIComponent(cursor));
 }
 
+export { schedulePull as refreshWorkspace };
 function schedulePull() {
   if (!lifetime || document.hidden || pullTimer !== undefined) return;
   if (pulling || pushing) {

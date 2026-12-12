@@ -13,6 +13,7 @@ export interface Release {
 
 export interface Product {
   id: string;
+  githubRepoId?: number;
   name: string;
   kind: string;
   plan: string;
@@ -23,6 +24,22 @@ export interface Product {
   hadPro?: boolean;
   syncGithub?: boolean;
   releases: Release[];
+}
+
+export interface PluginDiscovery {
+  owner: string;
+  enabled: boolean;
+  scanning: boolean;
+  checked: number;
+  error: string;
+  plugins: {
+    repo: string;
+    name: string;
+    version: string;
+    productId?: string;
+    releaseError?: string;
+    status: "Imported" | "Existing" | "Archived" | "Name conflict" | "Removed";
+  }[];
 }
 
 export interface Distribution {

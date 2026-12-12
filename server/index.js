@@ -14,6 +14,7 @@ const reminder_cron_token_1 = require("./reminder-cron-token");
 const licenses_1 = require("./licenses");
 const distribution_1 = require("./distribution");
 const catalog_1 = require("./catalog");
+const pluginDiscovery_1 = require("./pluginDiscovery");
 const products_1 = require("../shared/products");
 // Hostinger's proxy expects port 3000 when it does not inject PORT.
 const PORT = Number(process.env.PORT || 3000);
@@ -116,6 +117,12 @@ app.post(["/api/updates/check", "/api/updates/download", "/api/licenses/verify"]
 });
 app.use("/api/licenses", (0, licenses_1.licenseRegistry)(store.db));
 app.use("/api/updates", (0, distribution_1.distribution)(broadcastDataChanged));
+app.use("/api/github/plugins", (0, pluginDiscovery_1.pluginDiscovery)(broadcastDataChanged));
+async function refreshGitHub() {
+    if (auth.credentialsExist())
+        await (0, pluginDiscovery_1.scanPlugins)(broadcastDataChanged);
+    await (0, catalog_1.syncDue)(broadcastDataChanged);
+}
 // ---------- data sync (last-write-wins) ----------
 app.get("/api/data", (req, res) => {
     if (!auth.requireAuth(req, res))
@@ -263,7 +270,7 @@ app.post("/api/internal/reminders/scan", async (req, res) => {
         if (!cronSecretMatches(req, configured))
             return res.status(401).json({ error: "Invalid cron credentials." });
         const scan = await reminders.scanNow(broadcastEvent);
-        await (0, catalog_1.syncDue)(broadcastDataChanged);
+        await refreshGitHub();
         res.json({ ok: true, ...scan });
     }
     catch (error) {
@@ -418,7 +425,7 @@ app.use((error, req, res, next) => {
 });
 function start() {
     reminders.startScheduler(broadcastEvent);
-    const sync = () => (0, catalog_1.syncDue)(broadcastDataChanged).catch(() => console.warn("Could not check GitHub releases."));
+    const sync = () => refreshGitHub().catch(() => console.warn("Could not check GitHub releases."));
     setInterval(sync, 10 * 60_000).unref();
     void sync();
     return app.listen(PORT, () => {

@@ -7,6 +7,7 @@ import { changelog, displayDate, editions, options, PRODUCTS_KEY, readProducts, 
 import { ProductForm, ReleaseForm } from "./ProductForms";
 import { CopyText, PackageArt } from "./ProductTools";
 import ProductLicenses from "./ProductLicenses";
+import GitHubPlugins from "./GitHubPlugins";
 import { DeliveryStatus, ProductSettings, useDistribution } from "./ProductSettings";
 import { apiFetch } from "./api";
 import RemovalDialog from "./RemovalDialog";
@@ -162,6 +163,7 @@ export default function Products({ jump }: { jump?: { id: string } }) {
   const [products, setProducts] = useState(readProducts);
   const [selected, setSelected] = useState(jump?.id);
   const [editor, setEditor] = useState<Editor>();
+  const [githubOpen, setGithubOpen] = useState(false);
   const [removing, setRemoving] = useState<Product>();
   const [filter, setFilter] = useState("Active");
   const [query, setQuery] = useState("");
@@ -233,9 +235,18 @@ export default function Products({ jump }: { jump?: { id: string } }) {
 
   return <section className="products">
     <WorkspaceHeading title="Products" description="Manage your plugins, apps and releases.">
-      {products.length > 0 && <button type="button" className="primary-action" onClick={() => setEditor({ type: "product" })}>
-        <WorkspaceIcon name="plus" />Add product</button>}
+      <div className="product-actions">
+        <button type="button" className="secondary-action" onClick={() => setGithubOpen(true)}><GitBranch/>GitHub import</button>
+        {products.length > 0 && <button type="button" className="primary-action" onClick={() => setEditor({ type: "product" })}>
+          <WorkspaceIcon name="plus" />Add product</button>}
+      </div>
     </WorkspaceHeading>
+    {githubOpen && <GitHubPlugins close={() => setGithubOpen(false)} select={(id, archived) => {
+      setSelected(id);
+      setFilter(archived ? "Archived" : "Active");
+      setQuery("");
+      setGithubOpen(false);
+    }}/>}
     {error && <p role="alert">{error}</p>}
     {!products.length ? <div className="product-start mint-feature">
       <MintSky layer="feature" scene="products" />
