@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("wizardImap", {
   testConnection: (account) => ipcRenderer.invoke("wizard-imap:test", account),
   startMigration: (payload) => ipcRenderer.invoke("wizard-imap:start", payload),
   exportBackup: (payload) => ipcRenderer.invoke("wizard-imap:export-backup", payload),
+  chooseBackup: () => ipcRenderer.invoke("wizard-imap:choose-backup"),
   importBackup: (payload) => ipcRenderer.invoke("wizard-imap:import-backup", payload),
   pauseMigration: () => ipcRenderer.send("wizard-imap:pause"),
   resumeMigration: () => ipcRenderer.send("wizard-imap:resume"),

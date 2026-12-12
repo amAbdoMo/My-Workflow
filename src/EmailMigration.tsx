@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react";
-import type { MailBackup, TransferEvent, TransferSummary } from "../platform/shared/contracts";
+import type { LocalBackup, MailBackup, TransferEvent, TransferSummary } from "../platform/shared/contracts";
 import { isElectron } from "./api";
 import { WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
@@ -27,7 +27,12 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
   const [mode, setMode] = useState<Operation>("migrate");
   const [step, setStep] = useState<Step>("source");
   const [source, setSource] = useState(blankMailbox);
-  const [target, setTarget] = useState(blankMailbox);
+  const [migrationTarget, setMigrationTarget] = useState(blankMailbox);
+  const [localTarget, setLocalTarget] = useState(blankMailbox);
+  const [localBackup, setLocalBackup] = useState<LocalBackup>();
+  const localRestore = desktop && mode === "restore";
+  const target = localRestore ? localTarget : migrationTarget;
+  const setTarget = localRestore ? setLocalTarget : setMigrationTarget;
   const [backups, setBackups] = useState<MailBackup[]>([]);
   const [backupId, setBackupId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,12 +50,12 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
   const loadingId = useRef(0);
   const job = operations[mode];
   const steps: Step[] = mode === "migrate" ? ["source", "target", "review"] :
-    mode === "backup" ? ["source", "review"] : desktop ? ["target", "review"] : ["backup", "target", "review"];
+    mode === "backup" ? ["source", "review"] : ["backup", "target", "review"];
   const index = steps.indexOf(step);
   const running = phase === "running" || phase === "paused" || phase === "stopping";
   const box = step === "source" ? source : target;
   const update = step === "source" ? setSource : setTarget;
-  const backup = backups.find(item => item.id === backupId);
+  const backup = localRestore ? localBackup : backups.find(item => item.id === backupId);
   const senders = mode === "migrate" ? source.accounts.map(account => account.user.trim()) : backup?.accounts;
   const allTested = box.accounts.every(account => account.result?.ok);
 
@@ -83,12 +88,35 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
     }
   }
 
+  async function chooseFolder() {
+    const id = ++loadingId.current;
+    setLoading(true);
+    setError("");
+    try {
+      const selection = await window.wizardImap.chooseBackup?.();
+      if (!selection || id !== loadingId.current) return;
+      setLocalBackup(selection);
+      setLocalTarget({ ...blankMailbox(), accounts: selection.accounts.map(user => ({ user, pass: "" })) });
+    } catch (e) {
+      if (id !== loadingId.current) return;
+      setLocalBackup(undefined);
+      setError(message(e));
+    } finally {
+      if (id === loadingId.current) setLoading(false);
+    }
+  }
+
   function changeMode(next: Operation) {
     loadingId.current++;
+    setLoading(false);
+    if (next !== "restore") {
+      setLocalBackup(undefined);
+      setLocalTarget(blankMailbox());
+    }
     setMode(next);
     setPhase("setup");
     setBackupId("");
-    navigate(next === "restore" ? desktop ? "target" : "backup" : "source");
+    navigate(next === "restore" ? "backup" : "source");
     if (next === "restore" && !desktop) void loadBackups();
   }
 
@@ -101,6 +129,9 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
       if (problem) return setError(problem);
       if (step === "target" && senders?.length && target.accounts.length !== senders.length) {
         return setError("Set up one destination per source. This transfer needs " + senders.length + " destination accounts.");
+      }
+      if (localRestore && new Set(target.accounts.map(account => account.user.trim().toLowerCase())).size !== target.accounts.length) {
+        return setError("Use a different destination for each backup account to keep their messages separate.");
       }
       if (step === "target" && mode === "migrate" && target.host.trim().toLowerCase() === source.host.trim().toLowerCase() &&
         target.port === source.port && target.accounts.some((login, i) => login.user.trim() === senders?.[i])) {
@@ -177,7 +208,10 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
         pairs: inputs.map((source, i) => ({ source, target: outputs[i] })),
         dateFrom: formatDate(dateFrom), dateTo: formatDate(dateTo),
       }) : mode === "backup" ? await bridge.exportBackup({ pairs: inputs.map(source => ({ source })) })
-        : await bridge.importBackup({ pairs: outputs.map(target => ({ target })), backupId });
+        : await bridge.importBackup({
+          backupId: backup?.id,
+          pairs: outputs.map((target, i) => localRestore ? { target, backupAccount: senders?.[i] } : { target }),
+        });
       setPhase(result.ok ? "complete" : "cancelled");
       const final = result.summary ?? last;
       const copied = result.total ?? final?.copied ?? 0;
@@ -224,7 +258,8 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
   const heading = !setup ? job.noun + " " + phase : review ? "Review " + job.noun.toLowerCase() :
     step === "backup" ? "Choose a backup" : labels[step] + " mailbox";
   const description = step === "source" ? mode === "backup" ? "Which mailboxes do you want to save?" : "Where are your messages now?" :
-    destination ? "Where should the messages go?" : step === "backup" ? "Select a completed backup from the server." :
+    destination ? "Where should the messages go?" : step === "backup" ? desktop ?
+      "Select a backup folder on this computer to see its mailboxes." : "Select a completed backup from the server." :
     mode === "migrate" ? "Check the addresses before copying messages. Your originals stay in place." :
     mode === "backup" ? "All folders will be saved as .eml files." :
     "Restoring adds messages to each destination and may create duplicates.";
@@ -276,10 +311,23 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
             </div>
 
             {setup && (step === "source" || step === "target") && (
-              <MailboxSetup key={step} box={box} testing={testing} sources={destination ? senders : undefined}
+              <MailboxSetup key={step} box={box} testing={testing} sources={destination ? senders : undefined} fixedAccounts={localRestore}
                 update={value => { setError(""); update(value); }} />
             )}
-            {setup && step === "backup" && (
+            {setup && step === "backup" && desktop && (
+              <div className="mail-fields">
+                {window.wizardImap.chooseBackup ? <>
+                  {localBackup && <div className="mail-login">
+                    <strong>{localBackup.name}</strong>
+                    {localBackup.accounts.map(name => <span key={name}>{name}</span>)}
+                  </div>}
+                  <button type="button" className="secondary-action" disabled={loading} onClick={chooseFolder}>
+                    <WorkspaceIcon name="upload" />{localBackup ? "Change folder" : "Choose folder"}
+                  </button>
+                </> : <p role="alert">Update the Windows app and restart it to match backup accounts safely.</p>}
+              </div>
+            )}
+            {setup && step === "backup" && !desktop && (
               <div className="mail-fields">
                 {loading ? <p role="status">Loading backups…</p> : backups.length ? (
                   <label>Server backup
@@ -293,7 +341,7 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
             )}
             {setup && review && (
               <div className="mail-review">
-                {backup && <p>{backupLabel(backup)}</p>}
+                {backup && <p>{"name" in backup ? backup.name : backupLabel(backup)}</p>}
                 {route.map((_, i) => (
                   <div className="mail-route" key={i}>
                     <div><small>{mode === "restore" ? "Backup" : "From"}</small>
@@ -319,8 +367,7 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
                     </div>
                     <button type="button" className="mail-link" onClick={() => { setDateFrom(""); setDateTo(""); setError(""); }}>Clear dates</button>
                   </details>
-                ) : desktop && <p>{mode === "backup" ? "Choose the save folder in the next window." :
-                  "Choose a backup folder in the next window. Account folders are paired with these destinations in filesystem order."}</p>}
+                ) : desktop && mode === "backup" && <p>Choose the save folder in the next window.</p>}
               </div>
             )}
             {!setup && (
@@ -344,8 +391,8 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
                       <WorkspaceIcon name={allTested ? "check" : "shield"} />{testing ? "Testing…" : allTested ? "Test again" : box.accounts.length > 1 ? "Test all" : "Test connection"}
                     </button>}
                   {review ? <button type="button" className="primary-action" onClick={run}>
-                    <WorkspaceIcon name={job.icon} />{desktop && mode === "restore" ? "Choose folder & restore" : job.action}
-                  </button> : <button type="button" className="primary-action" onClick={advance} disabled={testing || (step === "backup" && !backup)}>
+                    <WorkspaceIcon name={job.icon} />{job.action}
+                  </button> : <button type="button" className="primary-action" onClick={advance} disabled={testing || (step === "backup" && (loading || !backup))}>
                     {steps[index + 1] === "review" ? "Review" : "Continue"}<WorkspaceIcon name="arrow" />
                   </button>}
                 </>
@@ -361,6 +408,7 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
               ) : <>
                 {phase !== "complete" && <button type="button" className="secondary-action" onClick={() => changeMode(mode)}>Edit setup</button>}
                 <button type="button" className="primary-action" onClick={() => {
+                  setLocalBackup(undefined);
                   setSource(blankMailbox()); setTarget(blankMailbox()); setDateFrom(""); setDateTo(""); changeMode(mode);
                 }}>New transfer</button>
               </>}

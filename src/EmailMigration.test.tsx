@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import EmailMigration from "./EmailMigration";
+import * as api from "./api";
 
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const fill = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
@@ -18,14 +19,54 @@ beforeEach(() => {
     onProgress: vi.fn(() => vi.fn()),
   });
   HTMLElement.prototype.scrollIntoView = vi.fn();
-  render(<div className="app"><EmailMigration active /></div>);
 });
+const showMigration = () => render(<div className="app"><EmailMigration active /></div>);
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 
+test("Windows chooses a folder first, then submits only the account pairs shown on review", async () => {
+  vi.spyOn(api, "isElectron").mockReturnValue(true);
+  window.wizardImap.chooseBackup = vi.fn().mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ id: "selection", name: "December", accounts: ["z", "a"] });
+  showMigration();
+  click("Restore");
+  click("Choose folder");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Choose folder" })).toBeEnabled());
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  click("Choose folder");
+  expect(await screen.findByText("December")).toBeInTheDocument();
+  click("Continue");
+  fill("Mail provider", "Gmail");
+  const users = screen.getAllByLabelText("Email or username");
+  expect(users.map(user => (user as HTMLInputElement).value)).toEqual(["z", "a"]);
+  expect(screen.queryByText("Add account")).toBeNull();
+  for (const password of screen.getAllByLabelText("Mailbox password")) {
+    fireEvent.change(password, { target: { value: "sample" } });
+  }
+  fireEvent.change(users[0], { target: { value: "a" } });
+  click("Review");
+  expect(screen.getByRole("alert")).toHaveTextContent("different destination");
+  fireEvent.change(users[0], { target: { value: "new-z" } });
+  click("Review");
+  expect(screen.getByText("new-z")).toBeInTheDocument();
+  expect(window.wizardImap.importBackup).not.toHaveBeenCalled();
+  click("Restore backup");
+  expect(await screen.findByText("Restore complete")).toBeInTheDocument();
+  expect(window.wizardImap.importBackup).toHaveBeenCalledWith({
+    backupId: "selection", pairs: [
+      { backupAccount: "z", target: expect.objectContaining({ user: "new-z" }) },
+      { backupAccount: "a", target: expect.objectContaining({ user: "a" }) },
+    ],
+  });
+  click("New transfer");
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+});
+
 test("validates each step, resets stale test results and submits only after review", async () => {
+  showMigration();
   click("Continue");
   expect(screen.getByRole("alert")).toHaveTextContent("Choose a mail provider");
   configure("Hostinger", "first");
@@ -55,6 +96,7 @@ test("validates each step, resets stale test results and submits only after revi
 });
 
 test("restores only to the reviewed destinations in backup order", async () => {
+  showMigration();
   click("Restore");
   fireEvent.click(await screen.findByRole("combobox", { name: "Server backup" }));
   fireEvent.click(screen.getByRole("option", { name: /11 messages/ }));

@@ -47,9 +47,10 @@ interface SetupProps {
   box: Mailbox;
   update(value: Mailbox): void;
   sources?: string[];
+  fixedAccounts?: boolean;
   testing: boolean;
 }
-export function MailboxSetup({ box, update, sources, testing }: SetupProps) {
+export function MailboxSetup({ box, update, sources, testing, fixedAccounts }: SetupProps) {
   const [expanded, setExpanded] = useState(!box.host && !!box.provider);
   const [removing, setRemoving] = useState<number | null>(null);
   function server(patch: Partial<Mailbox>) {
@@ -77,7 +78,7 @@ export function MailboxSetup({ box, update, sources, testing }: SetupProps) {
           {(box.accounts.length > 1 || sources?.[i]) && (
             <div className="mail-line">
               <strong>{sources?.[i] ? "From " + sources[i] : "Account " + (i + 1)}</strong>
-              {box.accounts.length > 1 && (removing === i ? (
+              {!fixedAccounts && box.accounts.length > 1 && (removing === i ? (
                 <div className="mail-inline">
                   <button type="button" className="mail-link" onClick={() => setRemoving(null)}>Keep</button>
                   <button type="button" className="mail-link mail-danger" onClick={() => {
@@ -103,9 +104,9 @@ export function MailboxSetup({ box, update, sources, testing }: SetupProps) {
         </div>
       ))}
       <div className="mail-options">
-        <button type="button" className="mail-link" onClick={() => update({ ...box, accounts: [...box.accounts, emptyLogin()] })}>
+        {!fixedAccounts && <button type="button" className="mail-link" onClick={() => update({ ...box, accounts: [...box.accounts, emptyLogin()] })}>
           <WorkspaceIcon name="plus" />Add account
-        </button>
+        </button>}
         <button type="button" className="mail-link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           <WorkspaceIcon name="settings" />Server settings<WorkspaceIcon name="down" />
         </button>

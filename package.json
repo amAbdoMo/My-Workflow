@@ -30,7 +30,7 @@
     "build:client": "npm run compile && npm --prefix src run build && node scripts/build-renderer-manifest.js",
     "setup:client": "npm --prefix src ci",
     "typecheck": "npm --prefix src run typecheck",
-    "test:server": "npm run compile && node --test server/*.test.js renderer-update.test.js",
+    "test:server": "npm run compile && node --test server/*.test.js shared/*.test.js renderer-update.test.js",
     "compile": "npm --prefix src run compile"
   },
   "engines": {

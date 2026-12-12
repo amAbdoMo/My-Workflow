@@ -14,6 +14,7 @@ electron_1.contextBridge.exposeInMainWorld("wizardImap", {
     testConnection: (account) => electron_1.ipcRenderer.invoke("wizard-imap:test", account),
     startMigration: (payload) => electron_1.ipcRenderer.invoke("wizard-imap:start", payload),
     exportBackup: (payload) => electron_1.ipcRenderer.invoke("wizard-imap:export-backup", payload),
+    chooseBackup: () => electron_1.ipcRenderer.invoke("wizard-imap:choose-backup"),
     importBackup: (payload) => electron_1.ipcRenderer.invoke("wizard-imap:import-backup", payload),
     pauseMigration: () => electron_1.ipcRenderer.send("wizard-imap:pause"),
     resumeMigration: () => electron_1.ipcRenderer.send("wizard-imap:resume"),

@@ -74,7 +74,7 @@ export interface TransferAccount {
   pass: string;
 }
 export interface Transfer {
-  pairs: { source?: TransferAccount; target?: TransferAccount }[];
+  pairs: { source?: TransferAccount; target?: TransferAccount; backupAccount?: string }[];
   dateFrom?: string;
   dateTo?: string;
   backupId?: string;
@@ -95,11 +95,13 @@ export interface TransferEvent {
   skipped?: number;
 }
 export interface MailBackup { id: string; createdAt: string; total: number; accounts?: string[] }
+export interface LocalBackup { id: string; name: string; accounts: string[] }
 export interface TransferResult { ok: boolean; total?: number; summary?: TransferSummary }
 export type TransferStatus = { running: true } | { result: TransferResult } | { error: string };
 export interface MailBridge {
   testConnection(account: TransferAccount): Promise<{ folders: number }>;
   listBackups?(): Promise<MailBackup[]>;
+  chooseBackup?(): Promise<LocalBackup | null>;
   startMigration(payload: Transfer): Promise<TransferResult>;
   exportBackup(payload: Transfer): Promise<TransferResult>;
   importBackup(payload: Transfer): Promise<TransferResult>;

@@ -16,6 +16,8 @@ function runDesktop() {
     const path = require("path");
     const { pathToFileURL } = require("url");
     const { updateRenderer } = require("./renderer-update");
+    const { selectLocalBackup } = require("./shared/localBackup");
+    let selectedBackup;
     const APP_NAME = "WorkflowY";
     const START_HIDDEN = process.argv.includes("--hidden");
     const iconPath = path.join(__dirname, "public", "wizard-schedules-transparent.ico");
@@ -245,6 +247,13 @@ function runDesktop() {
         if (canceled || !filePaths?.length)
             throw new Error("Export cancelled.");
         const backupRoot = filePaths[0];
+        const names = pairs.map(({ source }) => sanitizeFolderName(source?.user || "").toLowerCase());
+        if (new Set(names).size !== pairs.length || names.some(name => name === "." || name === "..")) {
+            throw new Error("Each mailbox needs a distinct Windows backup folder name.");
+        }
+        if (pairs.length > 1 && names.includes(path.basename(backupRoot).toLowerCase())) {
+            throw new Error("Choose a parent folder for all accounts instead of a single mailbox folder.");
+        }
         imapMigrationRunning = true;
         imapCancelled = false;
         imapPaused = false;
@@ -336,48 +345,46 @@ function runDesktop() {
             imapResumeResolver = null;
         }
     }
-    async function importImapBackup(event, payload) {
+    async function chooseImapBackup() {
         if (imapMigrationRunning)
             throw new Error("A migration or restore is already running.");
-        const pairs = Array.isArray(payload?.pairs) ? payload.pairs : [];
-        if (!pairs.length)
-            throw new Error("No target accounts configured.");
         const { canceled, filePaths } = await dialog.showOpenDialog(requireWindow(), {
             properties: ["openDirectory"],
             title: "Select backup folder to restore",
         });
         if (canceled || !filePaths?.length)
-            throw new Error("Import cancelled.");
-        const backupRoot = filePaths[0];
-        const accountDirs = fs.readdirSync(backupRoot, { withFileTypes: true })
-            .filter((d) => d.isDirectory())
-            .map((d) => d.name);
-        if (!accountDirs.length)
-            throw new Error("No account folders found in the backup directory.");
+            return null;
+        selectedBackup = selectLocalBackup(filePaths[0]);
+        return selectedBackup.info;
+    }
+    async function importImapBackup(event, payload) {
+        if (imapMigrationRunning)
+            throw new Error("A migration or restore is already running.");
+        if (!selectedBackup)
+            throw new Error("Choose a local backup folder before restoring.");
+        const routes = selectedBackup.resolve(payload);
         imapMigrationRunning = true;
         imapCancelled = false;
         imapPaused = false;
         imapResumeResolver = null;
         let totalImported = 0;
         try {
-            for (let i = 0; i < Math.min(pairs.length, accountDirs.length); i++) {
+            for (const { accountName, accountDir, target: destination } of routes) {
                 await checkPauseAndCancel();
-                const pair = pairs[i];
-                const accountName = accountDirs[i];
-                const target = createImapClient(pair.target);
-                const label = pair.target?.user || `account #${i + 1}`;
+                const target = createImapClient(destination);
+                const label = destination.user;
                 sendImapProgress(event, { type: "start", level: "info", message: `Restoring to ${label} from "${accountName}".` });
                 try {
                     await target.connect();
                     sendImapProgress(event, { type: "target-connected", level: "success", message: `Connected to ${label}.` });
-                    const accountDir = path.join(backupRoot, accountName);
                     const folderDirs = fs.readdirSync(accountDir, { withFileTypes: true })
                         .filter((d) => d.isDirectory())
                         .map((d) => d.name);
                     for (const folderName of folderDirs) {
                         await checkPauseAndCancel();
                         const folderDir = path.join(accountDir, folderName);
-                        const emlFiles = fs.readdirSync(folderDir).filter((f) => f.endsWith(".eml")).sort(compareMessageFiles);
+                        const emlFiles = fs.readdirSync(folderDir, { withFileTypes: true })
+                            .filter(file => file.isFile() && /\.eml$/i.test(file.name)).map(file => file.name).sort(compareMessageFiles);
                         if (!emlFiles.length)
                             continue;
                         await ensureTargetFolder(target, folderName);
@@ -748,6 +755,7 @@ function runDesktop() {
         });
         ipcMain.handle("wizard-imap:start", async (event, payload) => runImapMigration(event, payload));
         ipcMain.handle("wizard-imap:export-backup", async (event, payload) => exportImapBackup(event, payload));
+        ipcMain.handle("wizard-imap:choose-backup", chooseImapBackup);
         ipcMain.handle("wizard-imap:import-backup", async (event, payload) => importImapBackup(event, payload));
         ipcMain.on("wizard-imap:pause", () => {
             imapPaused = true;
