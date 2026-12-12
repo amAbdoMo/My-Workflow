@@ -1910,38 +1910,28 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   text-shadow: none;
   user-select: none;
   pointer-events: none;
-  --mist: #81f4db;
-  --haze: #9398ff;
-  --dust: #dcf7ff;
-}
-.app-light[data-private] .private-blur {
-  --mist: #279889;
-  --haze: #7165c6;
-  --dust: #488ac5;
 }
 .app[data-private] .private-blur::before {
   content: "";
   position: absolute;
-  inset: -.08em -.1em;
+  inset: 0 -.08em;
+  border-radius: 46% 54% 43% 57% / 59% 53% 47% 41%;
   background:
-    radial-gradient(ellipse 12% 27% at 36% 37%, var(--dust) 5%, transparent 96%),
-    radial-gradient(ellipse 17% 32% at 64% 51%, var(--mist) 12%, transparent 97%),
-    radial-gradient(ellipse 20% 30% at 23% 55%, var(--mist) 14%, transparent 98%),
-    radial-gradient(ellipse 17% 26% at 82% 54%, var(--haze) 12%, transparent 99%),
-    radial-gradient(ellipse 24% 44% at 47% 48%, var(--haze) 22%, transparent 99%),
-    radial-gradient(ellipse 50% 24% at 50% 61%, var(--dust) 16%, transparent);
-  filter: blur(.105em);
-  opacity: .69;
+    radial-gradient(ellipse 25% 35% at 29% 75%, #305387, transparent),
+    radial-gradient(ellipse 28% 52% at 75% 51%, #2d2868 10%, transparent 92%),
+    radial-gradient(ellipse 37% 55% at 44% 44%, #070f2b 50%, transparent),
+    radial-gradient(ellipse 54% 44% at 50% 56%, #060d25 58%, transparent);
+  filter: blur(.17em);
 }
 .app[data-private] .private-blur::after {
   content: "";
   position: absolute;
-  left: 67%;
-  top: 32%;
-  width: .46em;
-  aspect-ratio: 1;
-  clip-path: var(--star-shape);
-  background: var(--dust);
+  inset: 0;
+  background:
+    radial-gradient(circle at 17% 45%, #d6ecff .55px, transparent 1.1px),
+    radial-gradient(circle at 37% 63%, #a7c3ffb3 .45px, transparent 1px),
+    radial-gradient(circle at 58% 32%, #b1cfffaa .4px, transparent 1px),
+    radial-gradient(circle at 79% 56%, #e5e8ff .65px, transparent 1.25px);
 }
 .app[data-private] .private-value {
   min-width: min(3.2em, 100%);
@@ -1961,15 +1951,15 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   overflow: clip;
   overflow-clip-margin: 4px;
 }
-.app[data-private] .client-row:nth-child(even) .private-blur::before {
+.app[data-private] .client-row:nth-child(even) .private-blur::before,
+.app[data-private] .client-row:nth-child(even) .private-blur::after {
   transform: scaleX(-1);
 }
-.app[data-private] .client-row:nth-child(even) .private-blur::after {
-  left: 27%;
-  top: 43%;
+.app[data-private] .client-row:nth-child(4n + 3) .private-blur::after {
+  transform: scaleY(-1);
 }
 .app[data-private] .private-value:hover .private-blur::before {
-  opacity: 1;
+  filter: brightness(1.35) blur(.17em);
 }
 .app[data-private] .private-value:has(.private-blur) {
   text-decoration: none;
