@@ -11,6 +11,7 @@ const auth_1 = require("./auth");
 const store_1 = require("./store");
 const installations_1 = require("./installations");
 const catalog_1 = require("./catalog");
+const products_1 = require("../shared/products");
 const folder = (0, node_path_1.join)(store_1.DATA_DIR, "product-packages");
 const numberVersion = /^\d+(?:\.\d+){0,3}$/;
 const byVersion = new Intl.Collator("en", { numeric: true });
@@ -57,8 +58,9 @@ function packages(product) {
     return store_1.db.prepare("SELECT * FROM packages WHERE product=?").all(product.id).map(row => ({
         releaseId: String(row.releaseId), version: String(row.version), edition: String(row.edition),
         size: Number(row.size), downloads: Number(row.downloads), file: String(row.file), sha256: String(row.sha256),
-        live: !product.archived && !!row.file && product.releases.some(r => !r.draft && r.id === row.releaseId &&
-            r.version === row.version && r.edition === row.edition),
+        live: !product.archived && !!row.file && product.plan.split(" + ").includes(String(row.edition)) &&
+            product.releases.some(r => !r.draft && r.id === row.releaseId &&
+                r.version === row.version && r.edition === row.edition),
     }));
 }
 function distribution(notify) {
@@ -113,10 +115,11 @@ function distribution(notify) {
             return res.status(404).json({ error: "Waiting for this product to sync. Refresh in a moment." });
         const builds = packages(product);
         const active = store_1.db.prepare("SELECT count(*) AS total FROM installations i LEFT JOIN product_licenses l ON i.license=l.id " +
-            "WHERE i.product=? AND i.last_seen>=? AND (i.license='' OR (l.revoked=0 AND (l.expires='' OR l.expires>=?)))")
-            .get(product.id, Date.now() - 30 * 86400000, (0, installations_1.dateUTC)()).total;
+            "WHERE i.product=? AND i.last_seen>=? AND ((? AND i.license='') OR (? AND l.revoked=0 AND (l.expires='' OR l.expires>=?)))")
+            .get(product.id, Date.now() - 30 * 86400000, Number(product.plan !== "Pro"), Number((0, products_1.hasPro)(product)), (0, installations_1.dateUTC)()).total;
+        const hasLicenses = !!store_1.db.prepare("SELECT 1 FROM product_licenses WHERE product=? LIMIT 1").get(product.id);
         const checks = store_1.db.prepare("SELECT edition,checked FROM update_checks WHERE product=?").all(product.id);
-        res.json({ checks, github: (0, catalog_1.githubStatus)(product), active, downloads: builds.reduce((n, b) => n + b.downloads, 0),
+        res.json({ checks, hasLicenses, github: (0, catalog_1.githubStatus)(product), active, downloads: builds.reduce((n, b) => n + b.downloads, 0),
             packages: builds.filter(b => b.file).map(({ file, sha256, ...data }) => data) });
     });
     router.post("/:id/github", async (req, res) => {
@@ -142,7 +145,7 @@ function distribution(notify) {
         try {
             const product = (0, catalog_1.products)().find(p => p.id === req.params.id && !p.archived);
             const release = product?.releases.find(r => r.id === req.params.release && r.draft === (req.query.draft === "true"));
-            if (!release || release.version !== req.query.version || release.edition !== req.query.edition ||
+            if (!release || !product?.plan.split(" + ").includes(release.edition) || release.version !== req.query.version || release.edition !== req.query.edition ||
                 !numberVersion.test(release.version))
                 return res.status(409).json({ error: "The release changed or is still syncing. Reopen it and try again." });
             const file = (0, node_crypto_1.randomUUID)() + ".zip";

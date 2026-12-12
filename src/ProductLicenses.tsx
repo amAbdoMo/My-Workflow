@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ProductLicense } from "../platform/shared/contracts";
 import { apiFetch } from "./api";
+import { syncProductChanges } from "./sync";
 import { displayDate, type Product } from "./productModel";
 import { CopyText, ProductDrawer } from "./ProductTools";
 import RemovalDialog from "./RemovalDialog";
@@ -30,7 +31,7 @@ export default function ProductLicenses({ product, close, filter = "" }: { produ
     let active = true;
     setBusy(true);
     setError("");
-    apiFetch<ProductLicense[]>(base).then(items => { if (active) setLicenses(items); })
+    syncProductChanges().then(() => apiFetch<ProductLicense[]>(base)).then(items => { if (active) setLicenses(items); })
       .catch(e => { if (active) setError(message(e)); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
@@ -41,6 +42,7 @@ export default function ProductLicenses({ product, close, filter = "" }: { produ
     setIssuing(true);
     setError("");
     try {
+      await syncProductChanges();
       const result = await apiFetch<{ key: string; license: ProductLicense }>(base, { method: "POST", body: { customer, expires, seats: Number(seats) } });
       setKey(result.key);
       setCreating(false);

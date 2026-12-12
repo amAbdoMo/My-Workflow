@@ -2,11 +2,14 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { Router } from "express";
 import { requireAuth } from "./auth";
+import { products } from "./catalog";
+import { hasPro } from "../shared/products";
 
 import { checkLicense, digest } from "./installations";
 const validSeats = (n: number) => Number.isInteger(n) && n >= 0 && n <= 10000;
 const identifier = (id: unknown): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(id);
 const today = () => new Date().toISOString().slice(0, 10);
+const proProduct = (id: string) => products().find(p => p.id === id && hasPro(p));
 
 function validExpiry(value: unknown): value is string {
   if (value === "") return true;
@@ -29,12 +32,13 @@ export function licenseRegistry(db: DatabaseSync) {
   });
   routes.post("/verify", (req, res) => {
     const { key, productId, installation } = req.body ?? {};
-    const match = identifier(productId) && checkLicense(db, productId, key, installation);
+    const match = identifier(productId) && proProduct(productId) && checkLicense(db, productId, key, installation);
     res.json(match || { valid: false });
   });
 
   routes.use((req, res, next) => { if (requireAuth(req, res)) next(); });
   routes.get("/:product", (req, res) => {
+    if (!proProduct(req.params.product)) return res.json([]);
     res.json(list.all(req.params.product).map(row => ({ ...row, revoked: !!row.revoked,
       installations: sites.all(req.params.product, row.id).map(item => item.site) })));
   });
@@ -43,6 +47,8 @@ export function licenseRegistry(db: DatabaseSync) {
     if (!validSeats(seats)) return res.status(400).json({ error: "Invalid installation limit." });
     if (!identifier(req.params.product) || typeof customer !== "string" || !customer.trim() || customer.length > 160 ||
         !validExpiry(expires)) return res.status(400).json({ error: "Enter a customer and a valid expiration date or leave the date blank." });
+    const product = proProduct(req.params.product);
+    if (!product || product.archived) return res.status(409).json({ error: "Only active Pro editions can issue keys." });
     const key = "wy_" + randomBytes(24).toString("hex");
     const license = { id: randomUUID(), customer: customer.trim(), suffix: key.slice(-6), issued: new Date().toISOString(), expires, revoked: false };
     issue.run(license.id, req.params.product, digest(key), license.suffix, license.customer, license.issued, expires, seats);
@@ -51,6 +57,7 @@ export function licenseRegistry(db: DatabaseSync) {
   routes.put("/:product/:id", (req, res) => {
     const { revoked, expires, seats, release } = req.body ?? {};
     const { product, id } = req.params;
+    if (!proProduct(product)) return res.status(404).json({ error: "No Pro edition for this product." });
     if (typeof release === "string") {
       db.prepare("DELETE FROM installations WHERE product=? AND license=? AND site=?").run(product, id, release);
       return res.json({ ok: true });

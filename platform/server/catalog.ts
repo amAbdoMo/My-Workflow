@@ -1,4 +1,4 @@
-import { PRODUCTS_KEY, githubRepo, releaseOrder, tag, type Product, type Release, type Renewal, type PrivatePlugin } from "../shared/products";
+import { PRODUCTS_KEY, githubRepo, hasPro, releaseOrder, tag, type Product, type Release, type Renewal, type PrivatePlugin } from "../shared/products";
 import { db, get, mergeEntries } from "./store";
 import { dateUTC } from "./installations";
 
@@ -27,8 +27,8 @@ export function renewals() {
   const due = db.prepare("SELECT id,product,customer,expires,suffix FROM product_licenses " +
     "WHERE revoked=0 AND expires BETWEEN ? AND ? ORDER BY expires").all(dateUTC(-30), dateUTC(30));
   if (!due.length) return [];
-  const names = new Map(products().map(p => [p.id, p.name]));
-  return due.map(row => ({ ...row, name: names.get(String(row.product)) || "Pro license" }) as Renewal);
+  const names = new Map(products().filter(hasPro).map(p => [p.id, p.name]));
+  return due.filter(row => names.has(String(row.product))).map(row => ({ ...row, name: names.get(String(row.product)) }) as Renewal);
 }
 
 export function githubStatus(product: Product) {
@@ -52,7 +52,8 @@ export function mergeReleases(product: Product, entries: ReleaseInfo[]) {
     downloads += item.downloads;
     const version = item.version.trim().replace(/^v(?=\d)/i, "");
     const normalized = tag(version).toLowerCase();
-    if (!version || known.has(normalized) || product.releases.some(r => r.githubId === item.id)) continue;
+    if (!version || known.has(normalized) || product.releases.some(r => r.githubId === item.id) ||
+        product.pausedReleases?.some(r => r.githubId === item.id)) continue;
     known.add(normalized);
     additions.push({ id: "github-" + item.id, githubId: item.id, version, edition, draft: false,
       date: item.date, url: item.url ?? "https://github.com/" + githubRepo(product.repo) + "/releases/tag/" + encodeURIComponent(item.version),

@@ -1,9 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.tag = exports.PRODUCTS_KEY = void 0;
+exports.tag = exports.hasPro = exports.PRODUCTS_KEY = void 0;
 exports.githubRepo = githubRepo;
 exports.releaseOrder = releaseOrder;
 exports.PRODUCTS_KEY = "wizard-schedules-products";
+const hasPro = (p) => p.plan === "Pro" || p.plan === "Free + Pro";
+exports.hasPro = hasPro;
 function githubRepo(url) {
     return /^https:\/\/github\.com\/([\w-]+\/[\w.-]+?)(?:\.git)?\/?$/i.exec(url)?.[1] ?? "";
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch, getApiBase } from "./api";
-import { editions, githubRepo, options, type Distribution, type Product } from "./productModel";
+import { editions, githubRepo, hasPro, options, type Distribution, type Product } from "./productModel";
 import { CopyText } from "./ProductTools";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { syncPrivatePlugins, syncProductChanges } from "./sync";
@@ -129,8 +129,8 @@ export function ProductSettings({ product, stats, edit, refresh, children }: {
           stats ? "No update checks received yet" : "Status unavailable"}</small>;
       })}
     </section>
-    <Connect product={product}/>
-    {(product.hadPro || product.plan !== "Free") && <details className="product-api">
+    <Connect key={product.plan} product={product}/>
+    {hasPro(product) && <details className="product-api">
         <summary>Verify Pro licenses</summary>
         <p>Send a JSON POST request to this URL from your product. Require a valid response before enabling Pro features.</p>
         <code>{verify}</code>

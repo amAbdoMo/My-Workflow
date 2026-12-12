@@ -3,6 +3,7 @@ import assert = require("node:assert/strict");
 import fs = require("node:fs");
 import path = require("node:path");
 import { declaredIcons, projectIcons } from "./projectIcons";
+import { PRODUCTS_KEY } from "../shared/products";
 import os = require("node:os");
 const { execFileSync, spawnSync } = require("node:child_process") as typeof import("node:child_process");
 
@@ -138,6 +139,12 @@ test("product licenses stay out of sync and verify only for the intended product
     body: JSON.stringify(body),
   });
   const data = { customer: "Example customer", expires: "" };
+  function switchPlan(plan: string) {
+    const updatedAt = Number(store.get(PRODUCTS_KEY)?.updatedAt || 0) + 1;
+    const result = store.mergeEntries([{ key: PRODUCTS_KEY, updatedAt, value: JSON.stringify([{ id: "app", plan, releases: [] }]) }]);
+    assert.ok(result[PRODUCTS_KEY].accepted);
+  }
+  switchPlan("Pro");
   assert.equal((await call("app", "POST", data, false)).status, 401);
   assert.equal((await call("app", "GET", undefined, false)).status, 401);
   assert.equal((await call("app", "POST", { ...data, expires: "2020-01-01" })).status, 400);
@@ -163,6 +170,13 @@ test("product licenses stay out of sync and verify only for the intended product
   store.db.prepare("UPDATE product_licenses SET expires=? WHERE id=?").run("2000-01-01", license.id);
   assert.deepEqual(await verify("app"), { valid: false });
   await call(url, "PUT", { expires: "2099-01-01" });
+  assert.deepEqual(await verify("app"), { valid: true, expires: "2099-01-01" });
+  switchPlan("Free");
+  assert.deepEqual(await verify("app"), { valid: false });
+  assert.deepEqual(await (await call("app", "GET")).json(), []);
+  assert.equal((await call("app", "POST", data)).status, 409);
+  assert.equal((await call(url, "PUT", { revoked: true })).status, 404);
+  switchPlan("Free + Pro");
   assert.deepEqual(await verify("app"), { valid: true, expires: "2099-01-01" });
 });
 

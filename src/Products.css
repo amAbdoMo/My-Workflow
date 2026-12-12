@@ -139,7 +139,7 @@
 .app .product-form input[type=file] { height: auto; padding: 12px; }
 
 .product-tabs {
-  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 5px; gap: 5px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); padding: 5px; gap: 5px;
   border-radius: var(--radius); border: 1px solid var(--line); background: var(--input);
 }
 .product-tabs button {

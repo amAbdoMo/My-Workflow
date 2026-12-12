@@ -39,8 +39,8 @@ function renewals() {
         "WHERE revoked=0 AND expires BETWEEN ? AND ? ORDER BY expires").all((0, installations_1.dateUTC)(-30), (0, installations_1.dateUTC)(30));
     if (!due.length)
         return [];
-    const names = new Map(products().map(p => [p.id, p.name]));
-    return due.map(row => ({ ...row, name: names.get(String(row.product)) || "Pro license" }));
+    const names = new Map(products().filter(products_1.hasPro).map(p => [p.id, p.name]));
+    return due.filter(row => names.has(String(row.product))).map(row => ({ ...row, name: names.get(String(row.product)) }));
 }
 function githubStatus(product) {
     return store_1.db.prepare("SELECT checked,downloads,error FROM github_checks WHERE product=? AND repo=?")
@@ -56,7 +56,8 @@ function mergeReleases(product, entries) {
         downloads += item.downloads;
         const version = item.version.trim().replace(/^v(?=\d)/i, "");
         const normalized = (0, products_1.tag)(version).toLowerCase();
-        if (!version || known.has(normalized) || product.releases.some(r => r.githubId === item.id))
+        if (!version || known.has(normalized) || product.releases.some(r => r.githubId === item.id) ||
+            product.pausedReleases?.some(r => r.githubId === item.id))
             continue;
         known.add(normalized);
         additions.push({ id: "github-" + item.id, githubId: item.id, version, edition, draft: false,

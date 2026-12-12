@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { editions, githubRepo, kinds, options, plans, releaseOrder, safeLink, tag, today, type Product, type Release } from "./productModel";
+import { changeEditions, editions, githubRepo, kinds, options, plans, releaseOrder, safeLink, tag, today, type Product, type Release } from "./productModel";
 import { apiFetch } from "./api";
 import { syncProductChanges } from "./sync";
 import type { Distribution } from "./productModel";
@@ -30,11 +30,8 @@ export function ProductForm({ product, close, save }: EditorProps & { product?: 
     if (form.syncGithub && !githubRepo(repo)) return setError("Use a GitHub repository URL or switch off automatic sync.");
     if (!form.name.trim()) return setError("Enter a product name.");
     if ((form.repo.trim() && !repo) || (form.website.trim() && !website)) return setError("Use a web address without embedded credentials.");
-    if (form.releases.some(r => !editions(form.plan).includes(r.edition))) {
-      return setError("Choose Free + Pro to keep the editions in your release history.");
-    }
-    setError(save({ ...form, name: form.name.trim(), summary: form.summary.trim(), repo, website,
-      hadPro: !!form.hadPro || form.plan !== "Free" }));
+    const updated = changeEditions({ ...form, plan: product?.plan ?? form.plan }, form.plan);
+    setError(save({ ...updated, name: form.name.trim(), summary: form.summary.trim(), repo, website }));
   }
   return <ProductDrawer title={product ? "Edit product" : "Add product"} context="Products" close={close}>
     <form className="product-form" onSubmit={submit}>
@@ -43,7 +40,14 @@ export function ProductForm({ product, close, save }: EditorProps & { product?: 
         <label>Type<WorkspaceSelect label="Type" options={options(kinds)} value={form.kind} onChange={kind => set({ ...form, kind })} /></label>
         <label>Editions<WorkspaceSelect label="Editions" options={options(plans)} value={form.plan} onChange={plan => set({ ...form, plan })} /></label>
       </div>
-      <p className="muted">{form.plan === "Free" ? "You can add a Pro edition later." : "Manage license keys for the Pro edition on your server."}</p>
+      <p className="muted">{form.plan === "Free" ? "Free updates work without a key." : "Only the Pro edition uses license keys."}</p>
+      {product && product.plan !== form.plan && <p className="product-secret" role="status">
+        {form.plan === "Free + Pro" ? "Both editions will be available." :
+          form.releases.some(r => r.edition === form.plan) || form.pausedReleases?.length
+            ? "Each edition keeps its history. Choose Free + Pro to see both."
+            : "Versions and changelogs move to " + form.plan + "."}
+        {form.plan === "Free" && " Pro keys and Pro downloads will pause."}
+      </p>}
       <label>Short description<input value={form.summary} maxLength={200} placeholder="What does it do?" onChange={e => set({ ...form, summary: e.target.value })} /></label>
       <label>Repository<input inputMode="url" placeholder="github.com/owner/repository" value={form.repo} onChange={e => set({ ...form, repo: e.target.value })} /></label>
       {product && <label className="product-check"><input type="checkbox" checked={!!form.syncGithub} onChange={e => set({ ...form, syncGithub: e.target.checked })}/>Sync GitHub releases</label>}
@@ -134,9 +138,10 @@ export function ReleaseForm({ product, release, build, close, save, refresh }: {
             disabled={!!build} onChange={edition => set({ ...form, edition })} /></label>}
         </div>
         <label>Changelog<textarea rows={5} placeholder={"Added…\nImproved…\nFixed…"} value={form.notes} onChange={e => set({ ...form, notes: e.target.value })} /></label>
-        {build ? <p className="product-secret">ZIP attached · {Math.ceil(build.size / 1024)} KB. Withdraw the ZIP from Releases to change its version or edition.</p> :
+        {build && build.edition !== form.edition ? <p className="product-secret">The {build.edition} ZIP is paused. Withdraw it in Releases before uploading a {form.edition} ZIP.</p> :
+          build ? <p className="product-secret">ZIP attached · {Math.ceil(build.size / 1024)} KB. Withdraw the ZIP from Releases to change its version or edition.</p> :
           <label>Upload ZIP (optional)<input type="file" accept=".zip,application/zip" onChange={e => setFile(e.target.files?.[0])}/></label>}
-        <p>{file || build ? "Drafts keep the ZIP private. Publishing offers it to connected " + form.edition + " installations." :
+        <p>{file || build?.edition === form.edition ? "Drafts keep the ZIP private. Publishing offers it to connected " + form.edition + " installations." :
           "Without a ZIP, publishing only adds this version to your release history."}</p>
         <details className="release-options" open={form.date > today() || undefined}>
           <summary>Date and release link</summary>

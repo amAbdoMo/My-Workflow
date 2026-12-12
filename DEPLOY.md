@@ -64,6 +64,10 @@ Server requirement for this to work: set `WIZARD_ALLOWED_ORIGIN=*` in the Hostin
 
 ## Connecting a Pro product
 
+Changing **Settings → Edit product → Editions** to **Free** pauses Pro key verification, renewals and Pro downloads. Existing keys stay stored and resume when Pro returns, subject to revocation and expiry. Free installs use the Free update connector without a key. Switching editions in WorkflowY does not change code already installed on customer sites.
+
+When a product has a single release history, switching its edition carries over versions and changelogs. Hosted ZIP files keep their original edition. Withdraw a paused ZIP before uploading a replacement for the new edition. If both editions have their own history, the hidden history returns when you select **Free + Pro** again.
+
 Open Products, add a Pro or Free + Pro product, then choose **Settings → Verify Pro licenses**. Copy the product ID. Each edition pair shares one product ID. Under **Licenses → Issue a key**, issue a separate key for each customer and save the full key when it appears. Lost keys can be revoked and replaced.
 
 Send an HTTPS POST to `https://workflow.abdom.me/api/licenses/verify` with JSON content type. Send the customer's key in the request body. Keep it out of URLs and logs. This endpoint needs no WorkflowY account or administrator token.

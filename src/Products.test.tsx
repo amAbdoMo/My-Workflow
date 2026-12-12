@@ -72,8 +72,8 @@ test("product tabs support keyboard navigation and isolate integration instructi
   fireEvent.keyDown(releases, { key: "ArrowLeft" });
   expect(screen.getByRole("tab", { name: "Settings" })).toHaveFocus();
   expect(screen.getByText("Connect WordPress or another app")).toBeInTheDocument();
-  selectTab("Licenses");
-  expect(screen.getByText("Free edition")).toBeInTheDocument();
+  expect(screen.queryByRole("tab", { name: "Licenses" })).toBeNull();
+  expect(screen.queryByText("Verify Pro licenses")).toBeNull();
   selectTab("Releases");
   click("Add version");
   fill("Version", "1.1");
@@ -82,4 +82,44 @@ test("product tabs support keyboard navigation and isolate integration instructi
   click("Edit draft");
   click("Publish release");
   expect(readProducts()?.[0].releases[0].draft).toBe(false);
+});
+
+test("switching a private GitHub import to Free keeps versions and removes Pro controls", () => {
+  const release = { id: "github-123", githubId: 123, version: "1.3.1", notes: "Manual changelog", edition: "Pro",
+    date: "2026-01-01", url: "", draft: false };
+  const product = { id: "private", name: "Plugin", plan: "Pro", githubPrivate: true, hadPro: true, kind: "Plugin",
+    syncGithub: true, repo: "https://github.com/example/private", archived: false, summary: "", website: "", releases: [release] };
+  localStorage.setItem(PRODUCTS_KEY, JSON.stringify([product]));
+  render(<div className="app"><Products /></div>);
+  selectTab("Settings");
+  expect(screen.getByText("Verify Pro licenses")).toBeInTheDocument();
+  click("Edit product");
+  choose("Editions", "Free");
+  click("Save changes");
+  expect(readProducts()?.[0]).toMatchObject({ plan: "Free", githubPrivate: true, releases: [{ ...release, edition: "Free" }] });
+  expect(screen.queryByRole("tab", { name: "Licenses" })).toBeNull();
+  expect(screen.queryByText("Verify Pro licenses")).toBeNull();
+  expect(document.body.textContent).not.toContain("CUSTOMER_KEY");
+  expect(screen.getByText("Free v1.3.1")).toBeInTheDocument();
+  selectTab("Releases");
+  expect(screen.getByText("Manual changelog")).toBeInTheDocument();
+});
+
+test("matching Free and Pro versions remain separate when removing and restoring Pro", () => {
+  const common = { version: "1.0", date: "2026-01-01", url: "", draft: false };
+  const releases = ["Free", "Pro"].map(edition => ({ ...common, id: edition, edition, notes: edition + " notes" }));
+  localStorage.setItem(PRODUCTS_KEY, JSON.stringify([{ id: "pair", name: "App", plan: "Free + Pro", kind: "App",
+    repo: "", archived: false, summary: "", website: "", releases }]));
+  render(<div className="app"><Products /></div>);
+  selectTab("Settings");
+  click("Edit product");
+  choose("Editions", "Free");
+  click("Save changes");
+  expect(readProducts()?.[0].releases).toEqual([releases[0]]);
+  expect(screen.queryByRole("tab", { name: "Licenses" })).toBeNull();
+  click("Edit product");
+  choose("Editions", "Free + Pro");
+  click("Save changes");
+  expect(readProducts()?.[0].releases).toEqual(releases);
+  expect(screen.getByRole("tab", { name: "Licenses" })).toBeInTheDocument();
 });

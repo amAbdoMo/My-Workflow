@@ -22,10 +22,12 @@ export interface Product {
   website: string;
   summary: string;
   archived: boolean;
-  hadPro?: boolean;
   syncGithub?: boolean;
   releases: Release[];
+  pausedReleases?: Release[];
 }
+
+export const hasPro = (p: Product) => p.plan === "Pro" || p.plan === "Free + Pro";
 
 export interface PrivatePlugin {
   id: number;
@@ -65,6 +67,7 @@ export interface PluginDiscovery {
 }
 
 export interface Distribution {
+  hasLicenses: boolean;
   checks: { edition: string; checked: number }[];
   active: number;
   downloads: number;

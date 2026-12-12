@@ -8,7 +8,7 @@ import { requireAuth } from "./auth";
 import { db, DATA_DIR } from "./store";
 import { checkLicense, dateUTC, noteFreeInstall } from "./installations";
 import { products, githubStatus, syncReleases, renewals } from "./catalog";
-import type { Product } from "../shared/products";
+import { hasPro, type Product } from "../shared/products";
 
 const folder = join(DATA_DIR, "product-packages");
 const numberVersion = /^\d+(?:\.\d+){0,3}$/;
@@ -50,7 +50,8 @@ function packages(product: Product) {
   return db.prepare("SELECT * FROM packages WHERE product=?").all(product.id).map(row => ({
     releaseId: String(row.releaseId), version: String(row.version), edition: String(row.edition),
     size: Number(row.size), downloads: Number(row.downloads), file: String(row.file), sha256: String(row.sha256),
-    live: !product.archived && !!row.file && product.releases.some(r => !r.draft && r.id === row.releaseId &&
+    live: !product.archived && !!row.file && product.plan.split(" + ").includes(String(row.edition)) &&
+      product.releases.some(r => !r.draft && r.id === row.releaseId &&
       r.version === row.version && r.edition === row.edition),
   }));
 }
@@ -100,10 +101,11 @@ export function distribution(notify: () => void) {
     if (!product) return res.status(404).json({ error: "Waiting for this product to sync. Refresh in a moment." });
     const builds = packages(product);
     const active = db.prepare("SELECT count(*) AS total FROM installations i LEFT JOIN product_licenses l ON i.license=l.id " +
-      "WHERE i.product=? AND i.last_seen>=? AND (i.license='' OR (l.revoked=0 AND (l.expires='' OR l.expires>=?)))")
-      .get(product.id, Date.now() - 30 * 86400000, dateUTC())!.total;
+      "WHERE i.product=? AND i.last_seen>=? AND ((? AND i.license='') OR (? AND l.revoked=0 AND (l.expires='' OR l.expires>=?)))")
+      .get(product.id, Date.now() - 30 * 86400000, Number(product.plan !== "Pro"), Number(hasPro(product)), dateUTC())!.total;
+    const hasLicenses = !!db.prepare("SELECT 1 FROM product_licenses WHERE product=? LIMIT 1").get(product.id);
     const checks = db.prepare("SELECT edition,checked FROM update_checks WHERE product=?").all(product.id);
-    res.json({ checks, github: githubStatus(product), active, downloads: builds.reduce((n, b) => n + b.downloads, 0),
+    res.json({ checks, hasLicenses, github: githubStatus(product), active, downloads: builds.reduce((n, b) => n + b.downloads, 0),
       packages: builds.filter(b => b.file).map(({ file, sha256, ...data }) => data) });
   });
   router.post("/:id/github", async (req, res) => {
@@ -123,7 +125,7 @@ export function distribution(notify: () => void) {
     try {
       const product = products().find(p => p.id === req.params.id && !p.archived);
       const release = product?.releases.find(r => r.id === req.params.release && r.draft === (req.query.draft === "true"));
-      if (!release || release.version !== req.query.version || release.edition !== req.query.edition ||
+      if (!release || !product?.plan.split(" + ").includes(release.edition) || release.version !== req.query.version || release.edition !== req.query.edition ||
           !numberVersion.test(release.version)) return res.status(409).json({ error: "The release changed or is still syncing. Reopen it and try again." });
       const file = randomUUID() + ".zip";
       mkdirSync(folder, { recursive: true, mode: 0o700 });

@@ -1,9 +1,22 @@
-import { PRODUCTS_KEY, tag, type Product, type Release } from "../platform/shared/products";
+import { PRODUCTS_KEY, releaseOrder, tag, type Product, type Release } from "../platform/shared/products";
 export * from "../platform/shared/products";
 
 export const kinds = ["Plugin", "App", "Extension", "Library", "Other"];
 export const plans = ["Free", "Pro", "Free + Pro"];
 export const editions = (plan: string) => plan.split(" + ");
+
+export function changeEditions(product: Product, plan: string): Product {
+  if (product.plan === plan) return product;
+  const { releases, pausedReleases = [], ...details } = product;
+  const history = [...releases, ...pausedReleases].sort(releaseOrder);
+  const active = history.filter(r => editions(plan).includes(r.edition));
+  // Keep separate histories when both editions exist, even for identical version numbers.
+  if (active.length && active.length < history.length) {
+    return { ...details, plan, releases: active, pausedReleases: history.filter(r => r.edition !== plan) };
+  }
+  if (active.length || !history.length) return { ...details, plan, releases: active };
+  return { ...details, plan, releases: history.map(r => ({ ...r, edition: plan })) };
+}
 export const options = (items: string[]) => items.map(value => ({ label: value, value }));
 export const today = () => {
   const date = new Date();
@@ -32,9 +45,13 @@ export function readProducts(): Product[] | null {
     const unique = (list: { id: string }[]) => new Set(list.map(item => item.id)).size === list.length;
     if (!Array.isArray(items) || !unique(items) || !items.every(p =>
       strings(p.id, p.name, p.summary, p.repo, p.website) && !!p.id && plans.includes(p.plan) && kinds.includes(p.kind) &&
-      typeof p.archived === "boolean" && Array.isArray(p.releases) && unique(p.releases) &&
-      p.releases.every(r => strings(r.id, r.notes, r.url, r.date, r.version) && !!r.id &&
-        editions(p.plan).includes(r.edition) && typeof r.draft === "boolean"))) return null;
+      typeof p.archived === "boolean" && Array.isArray(p.releases) &&
+      p.releases.every(r => editions(p.plan).includes(r.edition)) &&
+      (p.pausedReleases === undefined || (Array.isArray(p.pausedReleases) &&
+        p.pausedReleases.every(r => !editions(p.plan).includes(r.edition)))) &&
+      unique(p.releases.concat(p.pausedReleases ?? [])) &&
+      p.releases.concat(p.pausedReleases ?? []).every(r => strings(r.id, r.notes, r.url, r.date, r.version) && !!r.id &&
+        ["Free", "Pro"].includes(r.edition) && typeof r.draft === "boolean"))) return null;
     return items;
   } catch { return null; }
 }

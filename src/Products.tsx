@@ -3,7 +3,7 @@ import { Archive, ArchiveRestore, ArrowUpRight, Boxes, ChevronDown, GitBranch, G
 import { WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
-import { changelog, displayDate, editions, options, PRODUCTS_KEY, readProducts, safeLink, searchText, tag, type Product, type Release, type Distribution } from "./productModel";
+import { changelog, displayDate, editions, hasPro, options, PRODUCTS_KEY, readProducts, safeLink, searchText, tag, type Product, type Release, type Distribution } from "./productModel";
 import { ProductForm, ReleaseForm } from "./ProductForms";
 import { CopyText, PackageArt } from "./ProductTools";
 import ProductLicenses from "./ProductLicenses";
@@ -81,7 +81,7 @@ function Timeline({ product, edit, stats, refresh }: {
     </details>;})}
     {stats?.packages.filter(b => !product.releases.some(r => r.id === b.releaseId && r.version === b.version && r.edition === b.edition)).map(b =>
       <div className="product-bar release-zip" key={b.releaseId}>
-        <span>Unlinked ZIP · {b.edition} {tag(b.version)}</span>
+        <span>Paused ZIP · {b.edition} {tag(b.version)}</span>
         <button className="secondary-action" onClick={() => setTarget(b)}>Withdraw ZIP</button>
       </div>)}
     {target && <RemovalDialog context={product.name} title="Withdraw this ZIP?" action="Withdraw ZIP"
@@ -92,11 +92,13 @@ function Timeline({ product, edit, stats, refresh }: {
 }
 
 
-const sections = [["Releases", Tag], ["Licenses", KeyRound], ["Settings", Settings2]] as const;
+const productSections = [["Releases", Tag], ["Licenses", KeyRound], ["Settings", Settings2]] as const;
 function ProductWorkspace({ current, edit, save, archive, remove }: {
   current: Product; edit(): void; save(next: Product, previous: Product): string; archive(): void; remove(): void;
 }) {
-  const [tab, setTab] = useState("Releases");
+  const sections = productSections.filter(([name]) => name !== "Licenses" || hasPro(current));
+  const [selectedTab, setTab] = useState("Releases");
+  const tab = selectedTab === "Licenses" && !hasPro(current) ? "Releases" : selectedTab;
   const [editor, setEditor] = useState<{ product: Product; release?: Release }>();
   const { stats, error, refresh } = useDistribution(current);
   return <div className="product-detail">
@@ -138,18 +140,14 @@ function ProductWorkspace({ current, edit, save, archive, remove }: {
         <div id="product-panel" role="tabpanel" aria-labelledby={"product-tab-" + tab}>
         {tab === "Releases" && <Timeline key={current.plan} product={current} stats={stats} refresh={refresh}
           edit={release => setEditor({ product: current, release })} />}
-        {tab === "Licenses" && (current.hadPro || current.plan !== "Free" ? <ProductLicenses product={current}/> :
-          <div className="product-timeline product-form"><h3>Free edition</h3>
-            <p>Free installations don’t need a key. Add a Pro edition to start issuing licenses.</p>
-            {!current.archived && <button className="secondary-action" onClick={edit}>Edit product</button>}
-          </div>)}
+        {tab === "Licenses" && <ProductLicenses product={current}/>}
         {tab === "Settings" && <ProductSettings product={current} stats={stats} edit={edit} refresh={refresh}>
             <button type="button" className="secondary-action product-archive" aria-label={current.archived ? "Restore product" : "Archive product"}
               title={current.archived ? "Restore product" : "Archive product"} onClick={() => archive()}>
               {current.archived ? <><ArchiveRestore/>Restore</> : <><Archive/><span>Archive</span></>}
             </button>
             {current.archived && <button className="secondary-action product-danger" type="button" onClick={() => remove()}>Delete product</button>}
-          {current.archived && current.hadPro && <small>Archiving leaves existing license keys active.</small>}
+          {current.archived && hasPro(current) && <small>Archiving leaves existing license keys active.</small>}
 
         </ProductSettings>}
         </div>
@@ -194,12 +192,9 @@ export default function Products({ jump }: { jump?: { id: string } }) {
   async function remove(product: Product) {
     setRemoving(undefined);
     try {
-      const distribution = await apiFetch<{ packages: unknown[] }>("/api/updates/" + encodeURIComponent(product.id));
+      const distribution = await apiFetch<Distribution>("/api/updates/" + encodeURIComponent(product.id));
       if (distribution.packages.length) return setError("Withdraw the ZIP files in Releases before deleting this product.");
-      if (product.hadPro || product.plan !== "Free") {
-        const keys = await apiFetch<unknown[]>("/api/licenses/" + encodeURIComponent(product.id));
-        if (keys.length) return setError("Keep this product archived to retain access to its issued keys.");
-      }
+      if (distribution.hasLicenses) return setError("Keep this product archived to preserve its previous license records.");
       const latest = readProducts();
       if (!latest || JSON.stringify(latest.find(p => p.id === product.id)) !== JSON.stringify(product)) {
         return setError("This product has changed. Check it again before deleting.");
