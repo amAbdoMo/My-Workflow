@@ -6,8 +6,10 @@
 }
 
 .app-dark, .gate-dark {
-  --star-mint: #a1e9d4;
-  --star-ice: #b9cce9;
+  --star-mint: #adf5eb;
+  --star-ice: #b4ccff;
+  --star-gold: #ffdcac;
+  --star-core: #fff;
   --meteor-tip: #e5fff4;
   --meteor-mint: #55ffda;
   --hero: #183e48;
@@ -18,6 +20,8 @@
 .app-light {
   --star-mint: #357e6d;
   --star-ice: #536d8a;
+  --star-gold: #9e682c;
+  --star-core: #275071;
   --meteor-tip: #175746;
   --meteor-mint: #00a58c;
   --hero: #e0eee9;
@@ -56,7 +60,6 @@
   width: 25%;
 }
 
-.mint-star,
 .workspace-rail .tab-button-active::after {
   position: absolute;
   clip-path: var(--star-shape);
@@ -65,14 +68,37 @@
 }
 
 .mint-star {
+  position: absolute;
   top: var(--star-y);
   left: var(--star-x);
   width: var(--star-size);
-  height: calc(var(--star-size) * var(--star-stretch));
-  rotate: var(--star-tilt);
+  height: var(--star-size);
+  color: var(--star-hue);
+  border-radius: 50%;
   opacity: var(--star-rest);
-  background: color-mix(in srgb, var(--star-mint), var(--star-ice) var(--star-tint));
+  background: currentColor;
+  box-shadow: 0 0 3px currentColor;
 }
+
+.mint-star-bright {
+  background: var(--star-core);
+  box-shadow: 0 0 2px 1px currentColor, 0 0 7px 1px currentColor, 0 0 15px 2px currentColor;
+  rotate: var(--star-tilt);
+}
+.mint-star-bright::before, .mint-star-bright::after {
+  content: "";
+  position: absolute;
+  inset: 50% -230% auto;
+  height: 1px;
+  translate: 0 -50%;
+  background: linear-gradient(90deg, transparent, currentColor 42% 58%, transparent);
+}
+.mint-star-bright::after {
+  transform: rotate(90deg) scaleX(var(--star-stretch));
+}
+.mint-sky-feature .mint-star-bright, .mint-sky-drawer .mint-star-bright { scale: .72; }
+.app-light .mint-star { box-shadow: none; }
+.app-light .mint-sky { opacity: .68; }
 
 .workspace-rail .tab-button-active {
   position: relative;
@@ -87,12 +113,14 @@
 }
 
 .mint-star-twinkle {
-  animation: mint-star-drift var(--star-duration) ease-in-out var(--star-delay) infinite both;
+  animation: mint-scintillation var(--star-duration) ease-in-out var(--star-delay) infinite both;
 }
 
-@keyframes mint-star-drift {
-  0%, 100% { transform: translate(0, 0); opacity: var(--star-rest); }
-  48% { transform: translate(-5px, -3px); opacity: max(0.1, calc(var(--star-rest) * 0.38)); }
+@keyframes mint-scintillation {
+  0%, 100% { opacity: var(--star-rest); }
+  35% { opacity: calc(var(--star-rest) * .53); }
+  54% { opacity: calc(var(--star-rest) * .84); }
+  71% { opacity: calc(var(--star-rest) * .66); }
 }
 
 .mint-meteor-layer {

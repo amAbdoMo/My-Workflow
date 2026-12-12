@@ -92,9 +92,6 @@ export function MailIllustration() {
         <linearGradient id="mail-wing" x1="0" y1="0" x2=".85" y2="1">
           <stop stopColor="#eefffc" /><stop offset=".54" stopColor="#78f7d7" /><stop offset="1" stopColor="#38afa9" />
         </linearGradient>
-        <radialGradient id="mail-world" cx=".28" cy=".18" r=".85">
-          <stop stopColor="#e3f7ff" /><stop offset=".45" stopColor="#a79aff" /><stop offset="1" stopColor="#494685" />
-        </radialGradient>
       </defs>
       <path d="M-4 115C51 131 114 83 78 76S49 147 144 86" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 6" strokeLinecap="round" />
       <g transform="rotate(-9 166 68)" strokeLinejoin="round">
@@ -105,12 +102,12 @@ export function MailIllustration() {
         <path d="m158 77 74-54-38 97Z" fill="url(#mail-wing)" stroke="#c0fff0" strokeWidth=".7" />
         <path d="m105 54 127-31-74 54" stroke="#e2fffa" strokeWidth="1.3" />
       </g>
-      <g transform="translate(65 39) rotate(-19)">
-        <ellipse rx="19" ry="4.6" stroke="#aaa9ff" strokeWidth="1.8" />
-        <circle r="12" fill="url(#mail-world)" />
-        <path d="M-19 0a19 4.6 0 0 0 38 0" stroke="#dee5ff" strokeWidth="1.8" />
+      <image href="./mint-giant.webp" x="40" y="23" width="50" height="31.25" style={{ filter: "hue-rotate(67deg)" }} />
+      <g fill="currentColor" style={{ filter: "drop-shadow(0 0 3px currentColor)" }}>
+        <path d="M123 6l1 9 8 1-8 1-1 9-1-9-8-1 8-1Z" />
+        <circle cx="249" cy="90" r="2" />
+        <circle cx="28" cy="68" r="1.5" />
       </g>
-      <path d="M123 8q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8M249 83q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7M28 63q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5" fill="currentColor" />
     </svg>
   );
 }

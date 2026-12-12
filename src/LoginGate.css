@@ -33,6 +33,9 @@
   overflow: hidden;
   background: radial-gradient(ellipse at 65% 45%, #225568, transparent 62%), linear-gradient(145deg, #19384b, #111c35);
 }
+.gate-intro .mint-sky {
+  mask-image: linear-gradient(#0004, black 28% 56%, #0003 72%);
+}
 .gate-brand {
   display: flex;
   align-items: center;

@@ -31,17 +31,18 @@ function scatterStars(count: number, seed: number, aspect: number) {
       y = candidateY;
       if (stars.every((star) => Math.hypot((candidateX - star.x) * aspect, candidateY - star.y) >= gap + (star.bright ? 0.014 : 0))) break;
     }
-    const size = bright ? 8.3 + random() * 3.4 : 2.65 + random() ** 2 * 4.55;
-    const opacity = bright ? 0.7 + random() * 0.22 : 0.21 + size * 0.04 + random() * 0.14;
-    const stretch = 0.88 + random() * 0.59;
-    const tilt = -19 + random() * 38;
-    const tint = random() ** 1.6 * 66;
-    const duration = 3.1 + random() * 4.2;
+    const size = bright ? 2.3 + random() : 1.1 + random() ** 2 * 1.2;
+    const opacity = bright ? 0.78 + random() * 0.2 : 0.24 + size * 0.12 + random() * 0.18;
+    const stretch = 0.8 + random() * 0.5;
+    const tilt = -14 + random() * 28;
+    const tint = random();
+    const duration = 4.8 + random() * 5.2;
     const twinkle = bright || random() < 0.18;
     stars.push({ x, y, bright, twinkle, style: {
       "--star-x": `${x * 100}%`, "--star-y": `${y * 100}%`, "--star-size": `${size}px`,
       "--star-stretch": stretch, "--star-tilt": `${tilt}deg`, "--star-rest": opacity,
-      "--star-tint": `${tint}%`, "--star-duration": `${duration}s`, "--star-delay": `${-random() * duration}s`,
+      "--star-hue": tint < .15 ? "var(--star-gold)" : tint < .55 ? "var(--star-ice)" : "var(--star-mint)",
+      "--star-duration": `${duration}s`, "--star-delay": `${-random() * duration}s`,
     } });
   }
   return stars;
@@ -57,7 +58,9 @@ function Sky({ layer, scene = "" }: { layer: "rail" | "workspace" | "feature" | 
     : layer === "drawer" ? DRAWER_STARS[scene] : FEATURE_STARS[scene];
   return (
     <span className={`mint-sky mint-sky-${layer}`} data-sky={scene || layer} aria-hidden="true">
-      {stars.map(({ x, y, style, twinkle }) => <span key={`${x}:${y}`} className={`mint-star${twinkle ? " mint-star-twinkle" : ""}`} style={style} />)}
+      {stars.map(({ x, y, style, bright, twinkle }) => (
+        <span key={`${x}:${y}`} className={`mint-star${bright ? " mint-star-bright" : ""}${twinkle ? " mint-star-twinkle" : ""}`} style={style} />
+      ))}
     </span>
   );
 }
@@ -80,10 +83,8 @@ export function useStarfieldPaused() {
 export function Orbit() {
   return (
     <span className="orbit-art" aria-hidden="true">
-      <span className="orbit-ring" />
-      <span className="orbit-planet" />
-      <span className="orbit-ring orbit-front" />
-      <span className="orbit-moon" />
+      <img className="orbit-planet" src="./mint-giant.webp" alt="" />
+      <img className="orbit-moon" src="./rocky-moon.webp" alt="" />
     </span>
   );
 }
@@ -119,7 +120,6 @@ export function MintMeteor() {
                 <stop offset=".37" stopColor="var(--meteor-mint)" stopOpacity=".54" />
                 <stop offset="1" stopColor="var(--meteor-mint)" stopOpacity="0" />
               </radialGradient>
-              <path id="meteor-spark" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10" />
             </defs>
             <g fill="url(#meteor-wake)">
               <path d="M0 33C104 20 170 50 252 28V52C174 32 110 55 0 33Z" opacity=".35" />
@@ -129,18 +129,17 @@ export function MintMeteor() {
             </g>
             <path d="M134 39L247 40L214 42Z" fill="var(--meteor-tip)" />
             <g className="mint-meteor-dust" fill="var(--meteor-tip)">
-              <use href="#meteor-spark" transform="translate(200 19) scale(.82)" />
-              <use href="#meteor-spark" transform="translate(153 56) scale(.59)" />
-              <use href="#meteor-spark" transform="translate(94 25) scale(.38)" />
+              <circle cx="200" cy="19" r="1.7" />
+              <circle cx="153" cy="56" r="1.3" />
+              <circle cx="94" cy="25" r=".9" />
               <circle cx="177" cy="27" r="1.5" />
               <circle cx="216" cy="58" r="2" />
               <circle cx="122" cy="51" r="1.4" />
             </g>
             <g transform="translate(252 40)">
               <circle r="36" fill="url(#meteor-glow)" />
-              <path fill="var(--meteor-mint)" d="M0-21L6-6 19 0 6 6 0 21-6 6-19 0-6-6Z" />
-              <path fill="var(--iris)" d="M0 0L19 0 6 6 0 21ZM0 0L-19 0-6-6 0-21Z" />
-              <use href="#meteor-spark" transform="scale(1.82)" fill="var(--meteor-tip)" />
+              <ellipse rx="15" ry="8" fill="url(#meteor-glow)" />
+              <circle r="4.8" fill="var(--meteor-tip)" />
             </g>
           </svg>
         </span>

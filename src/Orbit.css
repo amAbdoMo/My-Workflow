@@ -218,71 +218,37 @@
   overflow-wrap: anywhere;
 }
 
-/* Glass planet, with the lower half of the ring passing in front. */
 .orbit-art {
   position: absolute;
   right: 5%;
   top: 50%;
   translate: 0 -50%;
   width: min(31%, 195px);
-  aspect-ratio: 1.62;
+  aspect-ratio: 1.6;
   pointer-events: none;
   isolation: isolate;
 }
 .orbit-art::before {
   content: "";
   position: absolute;
-  inset: -50%;
-  background: radial-gradient(ellipse, #32dab852, #7093ff17 40%, transparent 70%);
-}
-.orbit-art::after {
-  content: "";
-  position: absolute;
-  inset: 7% -31%;
-  transform: rotate(-23deg);
-  border: 1px solid #a2f7ef36;
-  border-radius: 50%;
+  inset: -30%;
+  background: radial-gradient(ellipse 45% 42% at 45% 42%, #40dabe36, #688aff14 62%, transparent);
 }
 .orbit-planet, .orbit-moon {
   position: absolute;
-  left: 27%;
-  top: 12.75%;
-  width: 46%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  box-shadow: inset 2px 3px 5px #e1fffd8f, inset -2px -2px 8px #879bff80, 0 9px 23px #10153866;
-  background:
-    radial-gradient(ellipse at 26% 13%, #fff9, transparent 20%),
-    radial-gradient(circle at 69% 80%, #0c194c85 8%, transparent 48%),
-    linear-gradient(144deg, #defdf2 6%, #72efd3 24%, #39c5b9 41%, #4789ce 61%, #28357f 79%, #171f46);
+  height: auto;
+  user-select: none;
 }
-.orbit-planet::after {
-  content: "";
-  position: absolute;
+.orbit-planet {
   inset: 0;
-  border-radius: inherit;
-  background: repeating-radial-gradient(ellipse 115% 65% at 63% -4%, transparent 0 6%, #c6fff32b 7%, transparent 8% 14%);
-  transform: rotate(-26deg);
-}
-.orbit-ring {
-  position: absolute;
-  inset: 31% 1%;
-  border: 3px solid #8bf7eb;
-  border-top-color: #7ba1ed;
-  border-bottom-color: #d7fff5;
-  border-radius: 50%;
-  transform: rotate(-23deg);
-  box-shadow: 0 0 0 2px #7ba9f85c, 0 0 13px #95ffe66b, inset 0 0 7px #8cf3f270;
-}
-.orbit-front {
-  clip-path: inset(49% -8% -38%);
+  width: 100%;
 }
 .orbit-moon {
-  width: 9%;
-  top: 7%;
+  width: 11%;
+  top: 10%;
   left: 9%;
-  background: radial-gradient(circle at 22% 20%, #f7daff, #a096fa 40%, #34487c 74%);
-  box-shadow: inset 0 1px 2px #fff9, 0 0 12px #a9ceff61;
+  border-radius: 50%;
+  box-shadow: 0 0 9px #96b5ff36;
 }
 .gate-intro .orbit-art {
   position: relative;
@@ -802,9 +768,9 @@
   }
   .workspace-rail .tab-button .workspace-icon { transition: transform 200ms ease; }
   .workspace-rail .tab-button:hover .workspace-icon { transform: translateY(-1px) rotate(-6deg); }
-  .orbit-art > span { transition: translate 550ms cubic-bezier(.2,.7,.25,1); }
+  .orbit-art > img { transition: translate 550ms cubic-bezier(.2,.7,.25,1); }
   .overview-card:hover .orbit-moon { translate: 65% -24%; }
-  .overview-card:hover .orbit-planet, .overview-card:hover .orbit-ring { translate: 0 -4px; }
+  .overview-card:hover .orbit-planet { translate: 0 -4px; }
 }
 @keyframes orbit-arrive {
   from { opacity: 0; transform: translateY(5px); }

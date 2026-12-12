@@ -28,12 +28,6 @@
       <stop offset=".36" stop-color="#72f6d1"/>
       <stop offset="1" stop-color="#199eaa"/>
     </linearGradient>
-    <radialGradient id="planet" cx=".24" cy=".16" r=".85">
-      <stop stop-color="#e4dbff"/>
-      <stop offset=".34" stop-color="#9a97fe"/>
-      <stop offset=".72" stop-color="#5254ba"/>
-      <stop offset="1" stop-color="#1c285f"/>
-    </radialGradient>
     <radialGradient id="halo">
       <stop stop-color="#b2fff3" stop-opacity=".85"/>
       <stop offset=".28" stop-color="#40ffd4" stop-opacity=".32"/>
@@ -44,7 +38,11 @@
       <stop offset=".53" stop-color="#849ede"/>
       <stop offset="1" stop-color="#526591"/>
     </linearGradient>
-    <path id="spark" d="M0-22C3-5 4-4 19 0 4 3 3 5 0 22-3 5-4 3-19 0-4-4-3-5 0-22Z"/>
+    <g id="spark">
+      <circle r="25" fill="url(#halo)"/>
+      <path d="M0-22 1.5-1.5 19 0 1.5 1.5 0 22-1.5 1.5-19 0-1.5-1.5Z"/>
+      <circle r="3" fill="#f7ffff"/>
+    </g>
     <path id="line" d="M205 169C144 154 153 266 101 247 59 232 106 187 122 224 135 256 48 304 0 258"/>
   </defs>
   <g stroke="#84d7f7" transform="rotate(-19 270 171)">
@@ -53,20 +51,9 @@
     <path d="M447 111Q477 122 497 139" stroke="#98f4f2" stroke-linecap="round"/>
     <circle cx="497" cy="139" r="3" fill="#cefffe"/>
   </g>
-  <g transform="translate(103 87) rotate(-24)">
-    <g class="launch-planet">
-      <ellipse rx="63" ry="12.5" stroke="#949aff" stroke-width="3"/>
-      <circle r="34" fill="url(#planet)"/>
-      <path d="M-26-21Q-6-11 28-19M-31-13Q-11-5 11-7M-18 18Q0 23 24 16" stroke="#d2c4ff" opacity=".31" stroke-width="3" stroke-linecap="round"/>
-      <path d="M-63 0a63 12.5 0 0 0 126 0" stroke="#c4cbff" stroke-width="4"/>
-      <path d="M-69 0a69 17 0 0 0 138 0" stroke="#9fa9ff" opacity=".5"/>
-    </g>
-  </g>
-  <g transform="translate(446 239)">
-    <circle r="17" fill="url(#mint)"/>
-    <path d="M-13-10Q-2 0 16-5M-17-3Q-7 7 5 5" stroke="#178897" stroke-width="3" opacity=".35"/>
-    <circle cx="25" cy="-19" r="4" fill="url(#pearl)"/>
-  </g>
+  <image class="launch-planet" href="./mint-giant.webp" x="31" y="42" width="144" height="90"/>
+  <image href="./ocean-world.webp" x="425" y="218" width="42" height="42"/>
+  <image href="./rocky-moon.webp" x="466" y="215" width="10" height="10"/>
   <g fill="#bbfdf5">
     <use href="#spark" transform="translate(34 154) scale(.34)"/>
     <use href="#spark" transform="translate(167 36) scale(.43)"/>
@@ -144,8 +131,9 @@
   <g transform="translate(405 91)">
     <g class="launch-spark">
       <circle r="72" fill="url(#halo)"/>
-      <use href="#spark" transform="scale(1.37)" fill="#73ffda"/>
-      <use href="#spark" fill="#effffc"/>
+      <use href="#spark" transform="scale(1.68)" fill="#73ffda"/>
+      <use href="#spark" transform="rotate(45) scale(.72)" fill="#effffc"/>
+      <circle r="7" fill="white"/>
       <use href="#spark" transform="translate(23 -20) scale(.35)" fill="#d5fffa"/>
     </g>
   </g>
