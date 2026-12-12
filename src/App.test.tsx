@@ -173,13 +173,13 @@ test('Collaborator payments track both directions under one filter and accept Ar
     fireEvent.click(screen.getByRole('option', { name }));
   };
   for (const [description, direction, amount] of [
-    ['باقي حساب موقع Travel', 'I owe them', '٤٬٠٠٠'],
-    ['تصميم جديد', 'They owe me', '٥٠٠٫٢٥'],
+    ['باقي حساب موقع Travel', 'To pay', '٤٬٠٠٠'],
+    ['تصميم جديد', 'To receive', '٥٠٠٫٢٥'],
   ]) {
     fireEvent.click(button('Add entry'));
     choose('Type', 'Collaborator payment');
-    fireEvent.click(button(direction));
-    expect(button(direction)).toHaveAttribute('aria-pressed', 'true');
+    choose('Direction', direction);
+    expect(screen.getByRole('combobox', { name: 'Direction' })).toHaveTextContent(direction);
     fireEvent.change(screen.getByRole('combobox', { name: 'Person or business' }), { target: { value: 'أحمد' } });
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: description } });
     fireEvent.change(screen.getByLabelText('Total amount'), { target: { value: amount } });
@@ -195,6 +195,55 @@ test('Collaborator payments track both directions under one filter and accept Ar
   fireEvent.click(button('Record payment'));
   expect(cards[0]).toHaveTextContent('E£400.25');
   expect(cards[1]).toHaveTextContent('E£4,000');
+});
+
+test('one Loan filter preserves both legacy directions and changing direction moves only the remaining balance', async () => {
+  const base = { person: 'Ada', notes: '', currency: 'USD', cents: 2400, dueAt: '', repeat: '', history: [] };
+  const payment = { id: 'p', cents: 400, date: '2026-01-01', note: 'Deposit', kind: 'payment' };
+  const entries = [
+    { ...base, kind: 'borrowed', id: 'one', text: 'Rent', history: [payment] },
+    { ...base, kind: 'lent', id: 'two', text: 'Lunch' },
+    { ...base, kind: 'collaborator', id: 'three', text: 'Logo', collaboratorDirection: 'receive' },
+  ];
+  localStorage.setItem('wizard-schedules-active-tab', 'payments');
+  localStorage.setItem('wizard-schedules-payments', JSON.stringify(entries));
+  await renderWorkspace();
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const select = (name: string) => screen.getByRole('combobox', { name });
+  const choose = (name: string) => fireEvent.click(screen.getByRole('option', { name }));
+  fireEvent.click(select('Filter by type'));
+  choose('Loan');
+  expect(screen.queryByText('Logo')).toBeNull();
+  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('article');
+  expect(cards[0]).toHaveTextContent('$24');
+  expect(cards[1]).toHaveTextContent('$20');
+  click('Manage Rent');
+  click('Edit entry');
+  expect(select('Type')).toHaveTextContent('Loan');
+  expect(select('Direction')).toHaveTextContent('To pay');
+  fireEvent.click(select('Direction'));
+  choose('To receive');
+  click('Save changes');
+  click('Close payment');
+  expect(cards[0]).toHaveTextContent('$44');
+  expect(cards[1]).toHaveTextContent('$0');
+  const saved = JSON.parse(localStorage.getItem('wizard-schedules-payments')!);
+  expect(saved[0]).toMatchObject({ direction: 'receive', kind: 'lent', history: [payment] });
+  expect(saved.slice(1)).toEqual(entries.slice(1));
+  click('Add entry');
+  expect(select('Type')).toHaveTextContent('Loan');
+  expect(select('Direction')).toHaveTextContent('To receive');
+  fireEvent.click(select('Type'));
+  expect(screen.getAllByRole('option').map(item => item.textContent)).toEqual([
+    'Client payment', 'Collaborator payment', 'Refund', 'Loan', 'Bill',
+  ]);
+  choose('Bill');
+  expect(select('Direction')).toHaveTextContent('To pay');
+  fireEvent.click(select('Direction'));
+  choose('To receive');
+  fireEvent.click(select('Type'));
+  choose('Collaborator payment');
+  expect(select('Direction')).toHaveTextContent('To receive');
 });
 
 test('payment drafts and pinned notes survive outside clicks and Escape', async () => {

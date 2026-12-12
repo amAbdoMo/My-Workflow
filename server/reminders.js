@@ -262,7 +262,7 @@ function* reminderItems(stores) {
             continue;
         const type = entry.kind === "collaborator"
             ? ((0, paymentModel_1.isIncoming)(entry) ? "Collect from collaborator" : "Pay collaborator")
-            : paymentModel_1.PAYMENT_TYPES[entry.kind]?.label || "Payment";
+            : `${paymentModel_1.PAYMENT_TYPES[entry.kind]?.label || "Payment"} · ${(0, paymentModel_1.isIncoming)(entry) ? "To receive" : "To pay"}`;
         yield { key: paymentModel_1.PAYMENTS_KEY, item: entry, id: entry.id, text: `${type} · ${entry.person} — ${entry.text}` };
     }
     const rate = Number(store.get("wizard-schedules-usd-egp-rate")?.value);

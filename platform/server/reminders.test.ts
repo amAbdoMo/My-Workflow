@@ -66,6 +66,8 @@ const PUSH_SCENARIO = String.raw`
         { ...refund, id: "removed", dueAt: "" },
         { ...refund, id: "shared-design", kind: "collaborator", person: "Ali", collaboratorDirection: "pay" },
         { ...refund, id: "shared-code", kind: "collaborator", person: "Nada", collaboratorDirection: "receive" },
+        { ...refund, id: "refund-out", direction: "pay" },
+        { ...refund, id: "loan", kind: "lent" },
       ]), updatedAt: Date.now() },
       { key: "wizard-schedules", value: JSON.stringify([
         project, { ...project, id: 43, paid: true },
@@ -183,11 +185,13 @@ function runPushScenario(mode: string) {
 
 test("payment reminders recur independently of tasks, skipping settled and cleared entries", () => {
   const { outcome, secondScan, entries, projects, notifications, requests } = runPushScenario("payments");
-  assert.equal(outcome.notificationsCreated, 5);
+  assert.equal(outcome.notificationsCreated, 7);
   assert.equal(secondScan.notificationsCreated, 0);
-  assert.equal(requests.length, 5);
+  assert.equal(requests.length, 7);
   assert.ok(requests.every((request: { headers: Record<string, string> }) => request.headers.Urgency === "high"));
-  assert.equal(notifications.filter((item: { category: string }) => item.category === "Payments").length, 4);
+  assert.equal(notifications.filter((item: { category: string }) => item.category === "Payments").length, 6);
+  assert.match(notifications.find((item: { paymentId?: string }) => item.paymentId === "refund-out").text, /Refund · To pay/);
+  assert.match(notifications.find((item: { paymentId?: string }) => item.paymentId === "loan").text, /Loan · To receive/);
   assert.match(notifications.find((item: { paymentId?: string }) => item.paymentId === "shared-design").text, /Pay collaborator · Ali/);
   assert.match(notifications.find((item: { paymentId?: string }) => item.paymentId === "shared-code").text, /Collect from collaborator · Nada/);
   assert.match(notifications.find((item: { paymentId?: string }) => item.paymentId === "refund").text, /Keyboard/);

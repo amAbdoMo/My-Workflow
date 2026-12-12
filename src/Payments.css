@@ -233,35 +233,39 @@
   align-items: end;
   gap: 8px;
 }
+.ledger-category {
+  grid-template-columns: minmax(0, 1fr) 40%;
+}
 .ledger-direction {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-block: 8px 14px;
+  position: relative;
+  min-width: 0;
 }
-.ledger-direction button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: max(44px, var(--control-height));
-  gap: 6px;
-  padding: 6px;
-  border-radius: 9px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: .82rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.ledger-direction button:is(:hover, [aria-pressed="true"]) {
-  border-color: color-mix(in srgb, var(--flow) 55%, var(--line));
-  background: color-mix(in srgb, var(--flow) 12%, var(--bg-soft));
+.ledger-direction > .workspace-icon {
+  position: absolute;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--flow);
+  pointer-events: none;
 }
-.ledger-direction button:focus-visible {
-  background: var(--focus-fill);
-  color: var(--focus-ink);
+.app .ledger-direction .workspace-select .client-select-button {
+  padding-left: 33px;
+  gap: 5px;
+}
+.ledger-loan-hint {
+  color: var(--muted);
+  font-size: .79rem;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+@media (max-width: 389px) {
+  .ledger-category {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }
 .ledger-form label, .ledger-form-pair > * {
   min-width: 0;
@@ -293,6 +297,8 @@
 }
 .ledger-drawer .ledger-reminder {
   width: 100%;
+  justify-content: center;
+  text-align: center;
   margin-top: 10px;
   padding: 6px 10px;
   border: 1px solid var(--line);

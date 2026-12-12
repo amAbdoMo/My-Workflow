@@ -90,14 +90,17 @@ const PAYMENT_TYPES = {
     client: { label: "Client payment", incoming: true },
     collaborator: { label: "Collaborator payment", incoming: false },
     refund: { label: "Refund", incoming: true },
-    lent: { label: "Money lent", incoming: true },
-    borrowed: { label: "Money borrowed", incoming: false },
+    lent: { label: "Loan", incoming: true },
+    borrowed: { label: "Loan", incoming: false },
     bill: { label: "Bill", incoming: false },
     project: { label: "Project", incoming: true },
 };
 exports.PAYMENT_TYPES = PAYMENT_TYPES;
 function isIncoming(entry) {
-    return entry.kind === "collaborator" ? entry.collaboratorDirection === "receive" : PAYMENT_TYPES[entry.kind].incoming;
+    if (entry.kind === "project")
+        return true;
+    const direction = entry.direction ?? (entry.kind === "collaborator" ? entry.collaboratorDirection : undefined);
+    return direction ? direction === "receive" : PAYMENT_TYPES[entry.kind]?.incoming;
 }
 function balanceCents(entry) {
     const applied = entry.history.reduce((sum, item) => sum + item?.cents, 0);

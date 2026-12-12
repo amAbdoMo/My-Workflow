@@ -35,13 +35,17 @@ import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
 import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
-import { entryTypes, loadEntries, readEntries } from "./paymentEntries";
+import { categoryOf, entryTypes, loadEntries, readEntries } from "./paymentEntries";
 import { apiFetch } from "./api";
 import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
 import ProductLicenses from "./ProductLicenses";
 import { NoteEditor, NotePeek, NoteText } from "./PaymentNotes";
 
 const noReminder = { dueAt: "", repeat: "" };
+const directions = [
+  { value: "receive", label: "To receive" },
+  { value: "pay", label: "To pay" },
+] as const;
 
 function parseCents(value: string) {
   const amount = value.trim().replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x660))
@@ -153,10 +157,12 @@ function ReminderButton({ entry, onChange, openReminder, formatDueLabel }: Remin
 function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorProps & { people: string[]; onCancel(): void }) {
   const [draft, setDraft] = useState<LedgerEntry & { amount: string }>({
     ...entry, amount: entry.cents ? String(entry.cents / 100) : "",
-    collaboratorDirection: entry.id && isIncoming(entry) ? "receive" : "pay",
+    kind: categoryOf(entry.kind),
+    direction: entry.id ? (isIncoming(entry) ? "receive" : "pay") : entry.direction,
   });
   const [error, setError] = useState("");
   const applied = entry.cents - balanceCents(entry);
+  const direction = isIncoming(draft) ? "receive" : "pay";
   function change(fields: Partial<typeof draft>) {
     setDraft((current) => ({ ...current, ...fields }));
     setError("");
@@ -164,35 +170,34 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    const { amount, collaboratorDirection, ...values } = draft;
+    const { amount, ...values } = draft;
     const cents = parseCents(amount);
     if (!values.person.trim() || !values.text.trim()) return setError("Enter a name and description.");
     if (!cents) return setError("Enter a positive amount with up to two decimal places.");
     if (cents < applied) return setError("The total must cover the payments and discounts already recorded.");
-    onSave({ ...values, text: values.text.trim(), person: values.person.trim(), notes: values.notes.trim(), cents,
-      ...(values.kind === "collaborator" && { collaboratorDirection }) });
+    const kind = values.kind === "lent" && direction === "pay" ? "borrowed" : values.kind;
+    onSave({ ...values, kind, direction, text: values.text.trim(), person: values.person.trim(), notes: values.notes.trim(), cents,
+      collaboratorDirection: kind === "collaborator" ? direction : undefined });
   }
 
   return (
     <form className="ledger-form" onSubmit={submit}>
-      <label>Type
-        <WorkspaceSelect label="Type" value={draft.kind} onChange={kind => change({ kind: kind as LedgerEntry["kind"] })}
-          options={entryTypes.map(([value, type]) => ({
-            value, label: value === "collaborator" ? type.label : type.label + " \u00b7 " + (type.incoming ? "To receive" : "To pay"),
-          }))} />
-      </label>
-      {draft.kind === "collaborator" && (
-        <div className="ledger-direction" role="group" aria-label="Who pays?">
-          <button type="button" aria-pressed={!isIncoming(draft)} className="ledger-out"
-            onClick={() => change({ collaboratorDirection: "pay" })}>
-            <WorkspaceIcon name="outgoing" /> I owe them
-          </button>
-          <button type="button" aria-pressed={isIncoming(draft)}
-            onClick={() => change({ collaboratorDirection: "receive" })}>
-            <WorkspaceIcon name="incoming" /> They owe me
-          </button>
-        </div>
-      )}
+      <div className="ledger-form-pair ledger-category">
+        <label>Type
+          <WorkspaceSelect label="Type" value={draft.kind} options={entryTypes}
+            onChange={kind => change({ kind: kind as LedgerEntry["kind"] })}/>
+        </label>
+        <label>Direction
+          <span className={`ledger-direction${direction === "pay" ? " ledger-out" : ""}`}>
+            <WorkspaceIcon name={direction === "pay" ? "outgoing" : "incoming"}/>
+            <WorkspaceSelect label="Direction" value={direction} options={[...directions]}
+              onChange={value => change({ direction: value === "receive" ? "receive" : "pay" })}/>
+          </span>
+        </label>
+      </div>
+      {draft.kind === "lent" && <p className="ledger-loan-hint">
+        {direction === "receive" ? "They borrowed from you and owe you the balance." : "You borrowed from them and owe them the balance."}
+      </p>}
       <label>Person or business
         <WorkspaceSelect editable label="Person or business" value={draft.person}
           onChange={person => change({ person })} options={people.map(name => ({ value: name, label: name }))} />
@@ -378,11 +383,13 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const filtered = rows.filter((row) => {
     if ((status === "removed") !== (row.kind === "project" && row.removed)) return false;
     if (contact && row.person !== contact) return false;
-    if (type && row.kind !== type) return false;
+    if (type && categoryOf(row.kind) !== type) return false;
     if (status === "open" && !row.remaining) return false;
     if (status === "settled" && row.remaining) return false;
     if (status === "reminders" && (!row.remaining || !row.dueAt)) return false;
-    return [row.person, row.text, row.notes, PAYMENT_TYPES[row.kind].label].some((value) => value?.toLowerCase().includes(query));
+    const loan = categoryOf(row.kind) === "lent" ? (isIncoming(row) ? "Money lent" : "Money borrowed") : "";
+    return [row.person, row.text, row.notes, PAYMENT_TYPES[row.kind].label, loan, isIncoming(row) ? "To receive" : "To pay"]
+      .some(value => value?.toLowerCase().includes(query));
   });
   const rank = (row: LedgerRow) => !row.remaining ? Infinity : row.dueAt ? Date.parse(row.dueAt) : Number.MAX_SAFE_INTEGER;
   filtered.sort((a, b) => rank(a) - rank(b));
@@ -449,7 +456,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   function startEntry() {
     setError("");
     setSelected({
-      kind: entryTypes.find(([key]) => key === type)?.[0] as LedgerEntry["kind"] || "client",
+      kind: entryTypes.find(option => option.value === type)?.value ?? "client",
       text: "", person: contact, currency: "EGP", cents: 0, notes: "", history: [], ...noReminder,
     });
     setEditing(true);
@@ -524,7 +531,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           ]} />
           <WorkspaceSelect label="Filter by type" value={type} onChange={setType} options={[
             { value: "", label: "All types" },
-            ...Object.entries(PAYMENT_TYPES).map(([value, item]) => ({ value, label: item.label })),
+            ...entryTypes, { value: "project", label: PAYMENT_TYPES.project.label },
           ]} />
           <WorkspaceSelect label="Filter by status" value={status} onChange={setStatus} options={[
             { value: "", label: "All statuses" },
