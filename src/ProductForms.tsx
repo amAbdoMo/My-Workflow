@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { editions, githubRepo, kinds, options, plans, releaseOrder, safeLink, tag, today, type Product, type Release } from "./productModel";
+import { apiFetch } from "./api";
+import { syncProductChanges } from "./sync";
+import type { Distribution } from "./productModel";
 import { ProductDrawer } from "./ProductTools";
 import WorkspaceSelect from "./WorkspaceSelect";
 import RemovalDialog from "./RemovalDialog";
@@ -43,8 +46,8 @@ export function ProductForm({ product, close, save }: EditorProps & { product?: 
       <p className="muted">{form.plan === "Free" ? "You can add a Pro edition later." : "Manage license keys for the Pro edition on your server."}</p>
       <label>Short description<input value={form.summary} maxLength={200} placeholder="What does it do?" onChange={e => set({ ...form, summary: e.target.value })} /></label>
       <label>Repository<input inputMode="url" placeholder="github.com/owner/repository" value={form.repo} onChange={e => set({ ...form, repo: e.target.value })} /></label>
-      <label className="product-check"><input type="checkbox" checked={!!form.syncGithub} onChange={e => set({ ...form, syncGithub: e.target.checked })}/>Sync public GitHub releases</label>
-      {form.syncGithub && <p className="muted">Import new stable releases into {form.plan === "Pro" ? "Pro" : "Free"} every six hours. Publish ZIPs separately under Updates.</p>}
+      {product && <label className="product-check"><input type="checkbox" checked={!!form.syncGithub} onChange={e => set({ ...form, syncGithub: e.target.checked })}/>Sync public GitHub releases</label>}
+      {form.syncGithub && <p className="muted">Import new stable releases into {form.plan === "Pro" ? "Pro" : "Free"} every six hours. Add a ZIP from Releases when you want to deliver an update.</p>}
       <label>Product page<input inputMode="url" placeholder="https://example.com/product" value={form.website} onChange={e => set({ ...form, website: e.target.value })} /></label>
       {error && <p role="alert">{error}</p>}
       <footer><button className="secondary-action" type="button" onClick={close}>Cancel</button>
@@ -53,52 +56,113 @@ export function ProductForm({ product, close, save }: EditorProps & { product?: 
   </ProductDrawer>;
 }
 
-export function ReleaseForm({ product, release, close, save }: EditorProps & { product: Product; release?: Release }) {
+
+export function ReleaseForm({ product, release, build, close, save, refresh }: {
+  product: Product; release?: Release; build?: Distribution["packages"][number];
+  close(): void; save(next: Product, previous: Product): string; refresh(): void;
+}) {
   const [form, set] = useState<Release>(() => release ?? {
-    id: crypto.randomUUID(), date: today(), edition: editions(product.plan)[0], version: "", draft: false, notes: "", url: "",
+    id: crypto.randomUUID(), date: today(), edition: editions(product.plan)[0], version: "", draft: true, notes: "", url: "",
   });
+  const [base, setBase] = useState(product);
+  const [file, setFile] = useState<File>();
   const [remove, setRemove] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const others = product.releases.filter(r => r.id !== form.id);
-  function submit(event: FormEvent) {
+  const others = base.releases.filter(r => r.id !== form.id);
+  const existing = base.releases.find(r => r.id === form.id);
+  const published = existing && !existing.draft;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
+    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+    const draft = action ? action === "draft" : !published;
     const version = form.version.trim().replace(/^v(?=\d)/i, "");
     if (!version || !form.date) return setError("Enter a version and a date.");
     if (others.some(r => r.edition === form.edition && tag(r.version).toLowerCase() === tag(version).toLowerCase())) {
       return setError("This edition already has that version. Edit the existing entry or choose another version.");
     }
-    if (!form.draft && form.date > today()) return setError("Save future releases as drafts until they ship.");
+    if (!draft && form.date > today()) return setError("Choose today or an earlier release date, or save a draft.");
     const url = link(form.url);
     if (form.url.trim() && !url) return setError("Use a web address without embedded credentials.");
-    const next = { ...form, version, notes: form.notes.trim(), url };
-    setError(save({ ...product, releases: [next, ...others].sort(releaseOrder) }));
+    if (file && (!/^\d+(?:\.\d+){0,3}$/.test(version) || !file.size || file.size > 32 * 1024 ** 2)) {
+      return setError("Use a numeric version like 1.2.0 and a ZIP up to 32 MB.");
+    }
+    const next = { ...form, version, draft, notes: form.notes.trim(), url };
+    const withRelease = (item: Release) => ({ ...base, releases: [item, ...others].sort(releaseOrder) });
+    let previous = base;
+    function persist(item: Release) {
+      const updated = withRelease(item);
+      const problem = save(updated, previous);
+      if (problem) throw new Error(problem);
+      previous = updated;
+      setBase(updated);
+    }
+    setBusy(true);
+    setError("");
+    try {
+      if (file && !build) {
+        // Stage a new ZIP privately. Only a successful upload may turn a draft into a release.
+        const stage = { ...next, draft: !published || draft };
+        persist(stage);
+        await syncProductChanges();
+        const query = new URLSearchParams({ version, edition: next.edition, draft: String(stage.draft) });
+        await apiFetch("/api/updates/" + encodeURIComponent(product.id) + "/" + encodeURIComponent(form.id) +
+          "/publish?" + query, { method: "POST", body: file });
+        setFile(undefined);
+        if (stage.draft !== draft) persist(next);
+      } else persist(next);
+      if (file || build) {
+        await syncProductChanges();
+        refresh();
+      }
+      close();
+    } catch (e) {
+      refresh();
+      const saved = previous !== base ? (previous.releases.find(r => r.id === form.id)?.draft ? "Draft saved. " : "Version saved. ") : "";
+      setError(saved + (e instanceof Error ? e.message : "Could not save this release."));
+    } finally { setBusy(false); }
   }
-  return <ProductDrawer title={release ? "Edit version" : "Add version"} context={product.name} close={close}>
+
+  return <ProductDrawer title={release ? "Edit version" : "Add version"} context={product.name} close={() => { if (!busy) close(); }}>
     <form className="product-form" onSubmit={submit}>
-      <div className="product-fields">
-        <label>Version<input data-dialog-focus required maxLength={50} placeholder="1.0.0" value={form.version} onChange={e => set({ ...form, version: e.target.value })} /></label>
-        <label>Edition<WorkspaceSelect label="Edition" value={form.edition} options={options(editions(product.plan))}
-          disabled={editions(product.plan).length === 1} onChange={edition => set({ ...form, edition })} /></label>
-      </div>
-      {release?.githubId && product.syncGithub && <p className="muted">GitHub sync keeps your edits. Deleted GitHub versions may return on the next sync.</p>}
-      <div className="product-fields">
-        <label>Status<WorkspaceSelect label="Status" options={options(["Released", "Draft"])} value={form.draft ? "Draft" : "Released"}
-          onChange={status => set({ ...form, draft: status === "Draft" })} /></label>
-        <label>{form.draft ? "Target date" : "Release date"}<input type="date" required value={form.date} onChange={e => set({ ...form, date: e.target.value })} /></label>
-      </div>
-      <label>Changelog<textarea rows={8} placeholder={"Added…\nImproved…\nFixed…"} value={form.notes} onChange={e => set({ ...form, notes: e.target.value })} /></label>
-      <label>Release link<input inputMode="url" placeholder="GitHub release or hosted download page" value={form.url} onChange={e => set({ ...form, url: e.target.value })} /></label>
-      <p className="muted">This records the version in WorkflowY. Publish the files on GitHub or your host separately.</p>
-      {error && <p role="alert">{error}</p>}
-      <footer>
-        {release && <button className="secondary-action product-danger" type="button" onClick={() => setRemove(true)}>Delete</button>}
-        <button className="secondary-action" type="button" onClick={close}>Cancel</button>
-        <button className="primary-action">{form.draft ? "Save draft" : "Save version"}</button>
-      </footer>
+      <fieldset disabled={busy} className="release-fields">
+        <div className="product-fields">
+          <label>Version<input data-dialog-focus required disabled={!!build} maxLength={50} placeholder="1.0.0" value={form.version} onChange={e => set({ ...form, version: e.target.value })} /></label>
+          {product.plan === "Free + Pro" && <label>Edition<WorkspaceSelect label="Edition" value={form.edition} options={options(editions(product.plan))}
+            disabled={!!build} onChange={edition => set({ ...form, edition })} /></label>}
+        </div>
+        <label>Changelog<textarea rows={5} placeholder={"Added…\nImproved…\nFixed…"} value={form.notes} onChange={e => set({ ...form, notes: e.target.value })} /></label>
+        {build ? <p className="product-secret">ZIP attached · {Math.ceil(build.size / 1024)} KB. Withdraw the ZIP from Releases to change its version or edition.</p> :
+          <label>Upload ZIP (optional)<input type="file" accept=".zip,application/zip" onChange={e => setFile(e.target.files?.[0])}/></label>}
+        <p>{file || build ? "Drafts keep the ZIP private. Publishing offers it to connected " + form.edition + " installations." :
+          "Without a ZIP, publishing only adds this version to your release history."}</p>
+        <details className="release-options" open={form.date > today() || undefined}>
+          <summary>Date and release link</summary>
+          <label>Release date<input type="date" value={form.date} onChange={e => set({ ...form, date: e.target.value })} /></label>
+          <label>Release link<input inputMode="url" placeholder="GitHub or product page" value={form.url} onChange={e => set({ ...form, url: e.target.value })} /></label>
+          {release?.githubId && product.syncGithub && <p>GitHub sync keeps your edits. Deleted versions may return on the next sync.</p>}
+        </details>
+        {error && <p role="alert">{error}</p>}
+        {busy && <p role="status">{file ? "Uploading ZIP…" : "Saving…"}</p>}
+        <footer>
+          {existing && !build && <button className="secondary-action product-danger" type="button" onClick={() => setRemove(true)}>Delete</button>}
+          <button className="secondary-action" type="button" onClick={close}>Cancel</button>
+          {!published && <button className="secondary-action" value="draft">Save draft</button>}
+          <button className="primary-action" value="publish">{published && !file ? "Save changes" : "Publish release"}</button>
+          {published && <button className="secondary-action" value="draft">Move to draft</button>}
+        </footer>
+      </fieldset>
     </form>
-    {remove && release && <RemovalDialog context={product.name} title={"Delete " + tag(release.version) + "?"} action="Delete version"
-      onCancel={() => setRemove(false)} onConfirm={() => { setRemove(false); setError(save({ ...product, releases: others })); }}>
-      This removes the version and its changelog from WorkflowY. Files on GitHub or your host will stay in place.
+    {remove && existing && <RemovalDialog context={product.name} title={"Delete " + tag(existing.version) + "?"} action="Delete version"
+      onCancel={() => setRemove(false)} onConfirm={() => {
+        setRemove(false);
+        const error = save({ ...base, releases: others }, base);
+        if (error) setError(error);
+        else close();
+      }}>
+      This removes the version and its changelog from WorkflowY. Files on GitHub stay in place.
     </RemovalDialog>}
   </ProductDrawer>;
 }

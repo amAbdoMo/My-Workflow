@@ -26,6 +26,7 @@ export interface Product {
 }
 
 export interface Distribution {
+  checks: { edition: string; checked: number }[];
   active: number;
   downloads: number;
   github?: { checked: string; error: string; downloads: number };

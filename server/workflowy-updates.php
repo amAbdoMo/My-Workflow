@@ -1,6 +1,6 @@
 <?php
 /**
- * Include from your plugin's main file. See WorkflowY > Products > Updates.
+ * Include from your plugin's main file. See WorkflowY > Products > Settings.
  * Keep this file and the registration call in every version you ship.
  */
 defined( 'ABSPATH' ) || exit;

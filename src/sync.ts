@@ -98,7 +98,19 @@ function schedulePush(delay = 800) {
   }, delay);
 }
 
-async function push() {
+let pendingPush: Promise<void> | undefined;
+function push() {
+  return pendingPush ??= sendChanges().finally(() => { pendingPush = undefined; });
+}
+
+// The ZIP endpoint checks the exact version and draft state in the synced catalog.
+export async function syncProductChanges() {
+  if (pendingPush) await pendingPush;
+  if (localStorage.getItem(dirty(PRODUCTS_KEY))) await push();
+  if (localStorage.getItem(dirty(PRODUCTS_KEY))) throw new Error("Waiting for sync. Check your connection and retry.");
+}
+
+async function sendChanges() {
   const session = lifetime;
   if (!session || pushing) return;
   const entries = SYNCED_KEYS.filter(key => localStorage.getItem(dirty(key))).map(key => ({

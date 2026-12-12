@@ -99,3 +99,28 @@ test("one renewal reminder per expiry and an extension removes it from the upcom
   await call("licenses/test/" + entry.id, { expires: dateUTC(60) }, true, "PUT");
   assert.equal(catalog.renewals().length, 0);
 });
+
+test("a staged ZIP stays private until publication and follows the draft state", async () => {
+  const draft = { ...product.releases[1], id: "private", version: "4.0", draft: true };
+  function save(isDraft: boolean) {
+    const items = catalog.products();
+    items[0].releases = [{ ...draft, draft: isDraft }, ...items[0].releases.filter(r => r.id !== draft.id)];
+    store.mergeEntries([{ key: PRODUCTS_KEY, value: JSON.stringify(items), updatedAt: Number(store.get(PRODUCTS_KEY)?.updatedAt) + 1 }]);
+  }
+  save(true);
+  const path = "updates/test/private/publish?edition=Free&version=4.0";
+  assert.equal((await call(path, zip)).status, 409);
+  assert.equal((await call(path + "&draft=true", zip)).status, 200);
+  const body = { productId: "test", edition: "Free", installation: "site.test", version: "4.0" };
+  const download = () => call("updates/download", body, false);
+  assert.equal((await download()).status, 404);
+  const check = async () => await (await call("updates/check", { ...body, version: "1.0" }, false)).json() as { update: boolean };
+  assert.equal((await check()).update, false);
+  const stats = await (await call("updates/test")).json() as { checks: { edition: string }[] };
+  assert.ok(stats.checks.some(c => c.edition === "Free"));
+  save(false);
+  assert.equal((await check()).update, true);
+  assert.equal((await download()).status, 200);
+  save(true);
+  assert.equal((await download()).status, 404);
+});

@@ -67,7 +67,6 @@
 .product-info .product-actions:empty { display: none; }
 .product-actions, .product-bar, .product-form footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .product-bar { justify-content: space-between; }
-.product-controls { margin-top: 20px; position: relative; }
 :is(.products, .product-form) :is(.primary-action, .secondary-action, a) {
   display: inline-flex; justify-content: center; align-items: center; gap: 6px; font-size: .85rem; padding-inline: 12px;
   font-weight: 700; width: auto;
@@ -138,17 +137,68 @@
 .product-form .product-check { display: flex; gap: 9px; align-items: center; cursor: pointer; }
 .app .product-form .product-check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .app .product-form input[type=file] { height: auto; padding: 12px; }
-.distribution-totals { display: flex; flex-wrap: wrap; gap: 8px; }
-.distribution-totals div {
-  flex: 1 0 97px; padding: 13px; font-size: .8rem; color: var(--muted); background: var(--panel-soft);
-  border: 1px solid var(--line); border-radius: 11px;
+
+.product-tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 5px; gap: 5px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--input);
 }
-.distribution-totals b { display: block; font: 700 1.5rem var(--heading); color: var(--accent-strong); }
+.product-tabs button {
+  display: flex; gap: 8px; justify-content: center; align-items: center; color: var(--muted); background: transparent;
+  min-height: 44px; border: 1px solid transparent; border-radius: 9px; font-weight: 700; font-size: .88rem;
+}
+.product-tabs button:hover { color: var(--text); background: var(--panel-soft); }
+.product-tabs button[aria-selected="true"] {
+  color: var(--accent-strong); background: var(--selected-fill);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+}
+.products .product-tabs button:focus-visible, .product-form summary:focus-visible {
+  background: var(--focus-fill); color: var(--focus-ink);
+}
+.delivery-list, .release-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.delivery-list { margin-top: 14px; }
+.delivery-status {
+  display: inline-flex; align-items: center; color: var(--muted); gap: 7px; font-weight: 600; font-size: .8rem;
+}
+.delivery-status::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.delivery-status[data-ready="yes"]::before { color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.delivery-status[data-ready="partial"]::before { color: var(--warning); }
+.release-stats { margin-block: 8px 0; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.release-zip { background: var(--panel-soft); border-radius: 9px; padding: 8px; }
+.product-maintenance { border-top: 1px solid var(--line); padding-top: 14px; }
+.products .product-maintenance .product-danger { margin: 0; }
+.product-form .release-fields { display: grid; min-width: 0; border: 0; margin: 0; padding: 0; gap: 16px; }
+.release-fields .product-fields:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
+.release-options summary { cursor: pointer; color: var(--accent-strong); font-weight: 700; }
+.release-options > label { margin-top: 14px; }
+.release-fields .product-fields { gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.product-detail [role=tabpanel] { min-width: 0; }
+.product-license + .product-license { margin-top: 0; }
+.product-form .license-issue { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.product-form input[type=file]::file-selector-button {
+  background: var(--selected-fill); color: var(--accent-strong); font: inherit; cursor: pointer;
+  border: 1px solid var(--line); padding: 7px 10px; border-radius: 7px; margin-right: 9px;
+}
+.product-form input[type=file]:hover::file-selector-button { background: var(--accent); color: var(--accent-ink); }
+.product-form summary:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.product-detail .product-api > a { background: var(--input); color: var(--accent-strong); }
+.product-detail .product-form > .product-bar small { margin: 0; }
+@container products (max-width: 470px) {
+  .product-tabs button { flex-direction: column; gap: 4px; font-size: .78rem; min-height: 54px; }
+  .product-release time { flex-basis: 75%; margin-left: 0; }
+  .product-release summary > svg:last-child { margin-left: auto; }
+  .release-stats { gap: 4px 10px; }
+}
+@media (max-width: 490px) {
+  .release-fields footer { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .release-fields footer button { padding-inline: 4px; margin: 0; }
+  .release-fields footer .primary-action { grid-column: 1/-1; }
+}
 .distribution .product-api strong { display: block; }
 .license-slots summary { cursor: pointer; color: var(--accent-strong); }
 .license-slots .product-bar { margin-top: 10px; align-items: end; }
 .license-slots .product-bar label { flex: 1 1 135px; }
-.product-controls .secondary-action { flex: 0 1 auto; }
 @container products (max-width: 850px) {
   .product-layout { grid-template-columns: minmax(0,1fr); }
   .product-rows { display: none; }
@@ -160,16 +210,10 @@
   .product-start .product-art { width: 170px; }
   .products .product-cover, .product-timeline { padding: 14px; }
   .product-cover .product-art { height: 94px; right: 3%; top: 10px; }
-  .product-controls { margin-top: 14px; }
   .product-info { width: 100%; }
   .product-info > :is(h3, p) { width: 72%; }
   .product-info .product-actions:not(:empty) { gap: 10px; }
   .product-info .product-actions a { padding: 0; font-size: .8rem; gap: 4px; min-height: 36px; }
-  .product-archive span { display: none; }
-  .product-controls .product-archive { min-width: 44px; }
-  .product-controls { gap: 6px; }
-  .product-controls:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
-  .product-controls:has(> :nth-child(4)) .product-archive span { display: inline; }
   .product-history-tools { grid-template-columns: minmax(0, 1fr) auto; }
   .product-history-tools input { grid-column: 1/-1; }
   .product-history-tools .workspace-select { width: 100%; }
@@ -180,8 +224,6 @@
   .product-actions .secondary-action, .products .product-bar .primary-action { padding-inline: 9px; font-size: .8rem; }
 }
 @container products (max-width: 335px) {
-  .product-controls .secondary-action { padding-inline: 7px; font-size: .755rem; }
-  .product-controls .secondary-action:not(.product-archive) svg { display: none; }
   .product-history-tools { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 400px) {

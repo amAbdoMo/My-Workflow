@@ -51,6 +51,8 @@ store_1.db.exec("CREATE TABLE IF NOT EXISTS packages (" +
     "file TEXT NOT NULL, size INTEGER NOT NULL, sha256 TEXT NOT NULL, downloads INTEGER NOT NULL DEFAULT 0," +
     "PRIMARY KEY(product,releaseId)) STRICT");
 store_1.db.exec("CREATE INDEX IF NOT EXISTS free_install_last_seen ON installations(last_seen) WHERE license=''");
+store_1.db.exec("CREATE TABLE IF NOT EXISTS update_checks (product TEXT NOT NULL, edition TEXT NOT NULL, " +
+    "checked INTEGER NOT NULL, PRIMARY KEY(product,edition)) STRICT");
 function packages(product) {
     return store_1.db.prepare("SELECT * FROM packages WHERE product=?").all(product.id).map(row => ({
         releaseId: String(row.releaseId), version: String(row.version), edition: String(row.edition),
@@ -68,7 +70,7 @@ function distribution(notify) {
             return res.status(400).json({ error: "Send a product ID and version." });
         }
         const product = (0, catalog_1.products)().find(p => p.id === productId && !p.archived);
-        if (!product || !["Free", "Pro"].includes(edition))
+        if (!product || !product.plan.split(" + ").includes(edition))
             return res.status(404).json({ error: "Unknown product or edition." });
         if (edition === "Pro" && !(0, installations_1.checkLicense)(store_1.db, product.id, key, installation)) {
             return res.status(403).json({ error: "Check your license and installation limit." });
@@ -78,6 +80,9 @@ function distribution(notify) {
         if (req.path === "/check") {
             if (edition === "Free" && builds.length)
                 (0, installations_1.noteFreeInstall)(store_1.db, product.id, installation);
+            if (version && typeof installation === "string" && installation.trim()) {
+                store_1.db.prepare("INSERT OR REPLACE INTO update_checks VALUES (?,?,?)").run(product.id, edition, Date.now());
+            }
             if (!builds.length)
                 return res.json({ update: false });
             const latest = builds[0];
@@ -110,7 +115,8 @@ function distribution(notify) {
         const active = store_1.db.prepare("SELECT count(*) AS total FROM installations i LEFT JOIN product_licenses l ON i.license=l.id " +
             "WHERE i.product=? AND i.last_seen>=? AND (i.license='' OR (l.revoked=0 AND (l.expires='' OR l.expires>=?)))")
             .get(product.id, Date.now() - 30 * 86400000, (0, installations_1.dateUTC)()).total;
-        res.json({ github: (0, catalog_1.githubStatus)(product), active, downloads: builds.reduce((n, b) => n + b.downloads, 0),
+        const checks = store_1.db.prepare("SELECT edition,checked FROM update_checks WHERE product=?").all(product.id);
+        res.json({ checks, github: (0, catalog_1.githubStatus)(product), active, downloads: builds.reduce((n, b) => n + b.downloads, 0),
             packages: builds.filter(b => b.file).map(({ file, sha256, ...data }) => data) });
     });
     router.post("/:id/github", async (req, res) => {
@@ -135,10 +141,10 @@ function distribution(notify) {
         }
         try {
             const product = (0, catalog_1.products)().find(p => p.id === req.params.id && !p.archived);
-            const release = product?.releases.find(r => r.id === req.params.release && !r.draft);
+            const release = product?.releases.find(r => r.id === req.params.release && r.draft === (req.query.draft === "true"));
             if (!release || release.version !== req.query.version || release.edition !== req.query.edition ||
                 !numberVersion.test(release.version))
-                return res.status(409).json({ error: "Choose a synced, released version with a numeric version number." });
+                return res.status(409).json({ error: "The release changed or is still syncing. Reopen it and try again." });
             const file = (0, node_crypto_1.randomUUID)() + ".zip";
             (0, node_fs_1.mkdirSync)(folder, { recursive: true, mode: 0o700 });
             (0, node_fs_1.writeFileSync)((0, node_path_1.join)(folder, file), req.body, { mode: 0o600, flag: "wx" });
