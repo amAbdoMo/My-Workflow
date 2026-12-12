@@ -1,9 +1,10 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { Router } from "express";
 import { requireAuth } from "./auth";
 
-const digest = (key: string) => createHash("sha256").update(key).digest("hex");
+import { checkLicense, digest } from "./installations";
+const validSeats = (n: number) => Number.isInteger(n) && n >= 0 && n <= 10000;
 const identifier = (id: unknown): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(id);
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -16,13 +17,9 @@ function validExpiry(value: unknown): value is string {
 
 // Keep hashes and revocations outside the last-write-wins workspace and its client backups.
 export function licenseRegistry(db: DatabaseSync) {
-  db.exec("CREATE TABLE IF NOT EXISTS product_licenses (" +
-    "id TEXT PRIMARY KEY, product TEXT NOT NULL, digest TEXT UNIQUE NOT NULL, suffix TEXT NOT NULL, " +
-    "customer TEXT NOT NULL, issued TEXT NOT NULL, expires TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0) STRICT;" +
-    "CREATE INDEX IF NOT EXISTS product_license_list ON product_licenses(product, issued DESC)");
-  const lookup = db.prepare("SELECT expires FROM product_licenses WHERE digest=? AND product=? AND revoked=0");
-  const list = db.prepare("SELECT id, customer, issued, expires, suffix, revoked FROM product_licenses WHERE product=? ORDER BY issued DESC");
-  const issue = db.prepare("INSERT INTO product_licenses(id, product, digest, suffix, customer, issued, expires) VALUES (?,?,?,?,?,?,?)");
+  const list = db.prepare("SELECT id, customer, issued, expires, suffix, revoked, seats FROM product_licenses WHERE product=? ORDER BY issued DESC");
+  const sites = db.prepare("SELECT site FROM installations WHERE product=? AND license=? ORDER BY last_seen DESC");
+  const issue = db.prepare("INSERT INTO product_licenses(id, product, digest, suffix, customer, issued, expires, seats) VALUES (?,?,?,?,?,?,?,?)");
   const revoke = db.prepare("UPDATE product_licenses SET revoked=? WHERE product=? AND id=?");
   const renew = db.prepare("UPDATE product_licenses SET expires=? WHERE product=? AND id=?");
   const routes = Router();
@@ -31,28 +28,40 @@ export function licenseRegistry(db: DatabaseSync) {
     next();
   });
   routes.post("/verify", (req, res) => {
-    const { key, productId } = req.body ?? {};
-    const match = identifier(productId) && typeof key === "string" && /^wy_[a-f0-9]{48}$/.test(key)
-      ? lookup.get(digest(key), productId) : undefined;
-    if (!match || (match.expires && String(match.expires) < today())) return res.json({ valid: false });
-    res.json({ valid: true, expires: match.expires || null });
+    const { key, productId, installation } = req.body ?? {};
+    const match = identifier(productId) && checkLicense(db, productId, key, installation);
+    res.json(match || { valid: false });
   });
 
   routes.use((req, res, next) => { if (requireAuth(req, res)) next(); });
   routes.get("/:product", (req, res) => {
-    res.json(list.all(req.params.product).map(row => ({ ...row, revoked: !!row.revoked })));
+    res.json(list.all(req.params.product).map(row => ({ ...row, revoked: !!row.revoked,
+      installations: sites.all(req.params.product, row.id).map(item => item.site) })));
   });
   routes.post("/:product", (req, res) => {
-    const { customer, expires } = req.body ?? {};
+    const { customer, expires, seats = 0 } = req.body ?? {};
+    if (!validSeats(seats)) return res.status(400).json({ error: "Invalid installation limit." });
     if (!identifier(req.params.product) || typeof customer !== "string" || !customer.trim() || customer.length > 160 ||
         !validExpiry(expires)) return res.status(400).json({ error: "Enter a customer and a valid expiration date or leave the date blank." });
     const key = "wy_" + randomBytes(24).toString("hex");
     const license = { id: randomUUID(), customer: customer.trim(), suffix: key.slice(-6), issued: new Date().toISOString(), expires, revoked: false };
-    issue.run(license.id, req.params.product, digest(key), license.suffix, license.customer, license.issued, expires);
-    res.status(201).json({ key, license });
+    issue.run(license.id, req.params.product, digest(key), license.suffix, license.customer, license.issued, expires, seats);
+    res.status(201).json({ key, license: { ...license, seats, installations: [] } });
   });
   routes.put("/:product/:id", (req, res) => {
-    const { revoked, expires } = req.body ?? {};
+    const { revoked, expires, seats, release } = req.body ?? {};
+    const { product, id } = req.params;
+    if (typeof release === "string") {
+      db.prepare("DELETE FROM installations WHERE product=? AND license=? AND site=?").run(product, id, release);
+      return res.json({ ok: true });
+    }
+    if (seats !== undefined) {
+      if (!validSeats(seats) || (seats && sites.all(product, id).length > seats)) {
+        return res.status(400).json({ error: "Release unused installations before lowering this limit." });
+      }
+      const changed = db.prepare("UPDATE product_licenses SET seats=? WHERE product=? AND id=?").run(seats, product, id);
+      return res.status(changed.changes ? 200 : 404).json({ ok: !!changed.changes });
+    }
     const result = typeof revoked === "boolean" ? revoke.run(Number(revoked), req.params.product, req.params.id)
       : validExpiry(expires) ? renew.run(expires, req.params.product, req.params.id) : undefined;
     if (!result) return res.status(400).json({ error: "Select a valid date or leave the date blank." });

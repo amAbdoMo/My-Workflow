@@ -14,6 +14,7 @@ const node_util_1 = require("node:util");
 const node_sqlite_1 = require("node:sqlite");
 const data_dir_1 = require("./data-dir");
 Object.defineProperty(exports, "DATA_DIR", { enumerable: true, get: function () { return data_dir_1.DATA_DIR; } });
+const installations_1 = require("./installations");
 const workspace_backup_1 = require("./workspace-backup");
 fs.mkdirSync(data_dir_1.DATA_DIR, { recursive: true, mode: 0o700 });
 const db = new node_sqlite_1.DatabaseSync(path.join(data_dir_1.DATA_DIR, "workspace.sqlite"));
@@ -34,6 +35,7 @@ function transaction(work) {
 // One row per existing sync key keeps older clients and backups compatible.
 // The revision is independent of device clocks and survives a server restart.
 transaction(() => {
+    (0, installations_1.prepareLicenses)(db);
     db.exec(`
     CREATE TABLE IF NOT EXISTS workspace (
       key TEXT PRIMARY KEY, payload TEXT NOT NULL, revision INTEGER NOT NULL

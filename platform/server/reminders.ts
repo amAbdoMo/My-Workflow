@@ -19,6 +19,7 @@ import crypto = require("crypto");
 import store = require("./store");
 import { PAYMENTS_KEY, PAYMENT_TYPES, balanceCents, getPaymentSummary } from "../shared/paymentModel";
 import { DATA_DIR } from "./data-dir";
+import { renewals } from "./catalog";
 
 const TODOS_KEY = "wizard-schedules-todo-items";
 const PROJECTS_KEY = "wizard-schedules";
@@ -253,6 +254,16 @@ function readItems<K extends keyof ReminderStores>(key: K): ReminderStores[K] {
 }
 
 function* reminderItems(stores: ReminderStores) {
+  for (const license of renewals()) {
+    const id = "renewal-" + license.id + "-" + license.expires;
+    const payment = stores[PAYMENTS_KEY].find(entry => entry?.renewalId === id);
+    if (payment && (payment.dueAt || balanceCents(payment) <= 0)) continue;
+    const due = new Date(license.expires + "T09:00:00Z");
+    due.setUTCDate(due.getUTCDate() - 7);
+    if (Date.now() > Date.parse(license.expires + "T23:59:59.999Z")) continue;
+    const item = { dueAt: due.toISOString(), repeat: "" };
+    yield { key: PAYMENTS_KEY, item, id, text: `Renewal · ${license.customer} — ${license.name} expires ${license.expires}` } as const;
+  }
   for (const todo of stores[TODOS_KEY]) {
     if (todo && !todo.done && todo.text) {
       yield { key: TODOS_KEY, item: todo, id: todo.id, text: todo.text } as const;

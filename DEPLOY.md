@@ -69,12 +69,40 @@ Open Products, add a Pro or Free + Pro product, then choose License keys and exp
 Send an HTTPS POST to `https://workflow.abdom.me/api/licenses/verify` with JSON content type. Send the customer's key in the request body. Keep it out of URLs and logs. This endpoint needs no WorkflowY account or administrator token.
 
 ```json
-{"productId":"YOUR_PRODUCT_ID","key":"CUSTOMER_KEY"}
+{"productId":"YOUR_PRODUCT_ID","key":"CUSTOMER_KEY","installation":"example.com"}
 ```
 
-An active key returns `{"valid":true,"expires":"2030-12-31"}` or a null expiry for lifetime access. Expiration dates include the full UTC day. Unknown, revoked, expired and mismatched keys return `{"valid":false}`. Treat network failures separately so customers can retry. Check again periodically and enforce paid downloads on the hosting server. This API verifies a key and does not handle checkout, bind installations, publish releases or protect public file URLs.
+An active key returns `{"valid":true,"expires":"2030-12-31"}` or a null expiry for lifetime access. Expiration dates include the full UTC day. Unknown, revoked, expired, mismatched and over-limit keys return `{"valid":false}`. Treat network failures separately so customers can retry.
+
+New keys default to one installation. The first successful check reserves a slot for the supplied domain or stable device ID. Tell customers what the client sends. These identifiers are client-reported and can be copied. Use **License keys** to change the limit or release an old installation before moving sites. A released site can reclaim a free slot if it still has the key. Older keys keep unlimited access (limit 0) and allow key-only checks until you set a limit.
 
 Product details and releases sync through the workspace. License records live in the private `product_licenses` table in `workspace.sqlite`. Back up the database with SQLite's backup tools. Device JSON exports and legacy exports exclude license records. Archiving a product leaves its licenses active. Revoke keys explicitly to end access.
+
+## Importing releases and delivering updates
+
+1. In **Products**, edit a product, enter a public GitHub repository and enable **Sync public GitHub releases**. WorkflowY checks on setup and every six hours through the running server or reminder cron. **Updates → Sync now** checks on demand. The importer scans up to 500 recent GitHub entries for stable releases, including changelogs. It imports into Free unless the product is Pro only. It keeps existing edits. Deleted releases can return on the next sync.
+2. In **Updates**, select a released version with one to four numeric parts, such as `1.2.0`. Upload and publish the ZIP for that edition. Imports never publish files. The limits are 32 MiB compressed, 150 MiB unpacked and 10,000 entries. Keep the private `WIZARD_DATA_DIR/product-packages` directory in your database backups. Keep Pro files out of public repositories and public download links.
+3. The highest published version in each edition is offered. Archiving pauses updates and sync. **Withdraw ZIP** removes the file while keeping release history. An earlier published version may remain available. WorkflowY verifies Pro access at both check and download time.
+
+### WordPress plugins
+
+Expand **Updates → Connect WordPress or another app**. Choose the edition, put the [PHP connector](https://workflow.abdom.me/api/updates/wordpress) beside the main plugin file, and copy the generated registration code into that file. For Pro, replace the sample option name with your plugin's customer license setting. Add the following header with the actual product ID.
+
+```
+Update URI: https://workflow.abdom.me/products/PRODUCT_ID
+```
+
+Install the connected version once and enable auto-updates on the site's Plugins screen. Ship the same plugin folder, connector and registration in every future ZIP. Match the plugin header version to the published release.
+
+### Other apps
+
+POST JSON to `https://workflow.abdom.me/api/updates/check` with `productId`, `edition` (Free or Pro), installed `version`, `installation` and the Pro customer's `key` when applicable. When `update` is true, POST the same fields with the offered version to `https://workflow.abdom.me/api/updates/download`. Check the ZIP against the returned SHA-256 before installing.
+
+### Statistics and renewals
+
+**Updates** counts installations seen in the past 30 days and completed ZIP transfers. GitHub asset download totals are separate and cover the stable releases scanned. Only connected clients can report installations.
+
+**Payments → License renewals** shows keys expiring in the next 30 days and those expired in the last 30 days. The reminder is due at 09:00 UTC seven days before expiry. A settled payment or a custom payment reminder suppresses the default alert. **Add payment** prefills the customer and product. Enter the amount and record the payment yourself. Use **Manage key → Edit expiry** to extend access. WorkflowY never charges customers automatically.
 
 ## Storage and rollback
 

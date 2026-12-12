@@ -4,15 +4,17 @@ import { apiFetch, getApiBase } from "./api";
 import { displayDate, type Product } from "./productModel";
 import { CopyText, ProductDrawer } from "./ProductTools";
 import RemovalDialog from "./RemovalDialog";
+import "./Products.css";
 
 const endpoint = "/api/licenses/";
 const message = (e: unknown) => e instanceof Error ? e.message : "Unable to reach the license server.";
 
-export default function ProductLicenses({ product, close }: { product: Product; close(): void }) {
+export default function ProductLicenses({ product, close, filter = "" }: { product: Product; close(): void; filter?: string }) {
   const base = endpoint + encodeURIComponent(product.id);
   const [licenses, setLicenses] = useState<ProductLicense[]>([]);
   const [customer, setCustomer] = useState("");
   const [expires, setExpires] = useState("");
+  const [seats, setSeats] = useState("1");
   const [change, setChange] = useState<ProductLicense>();
   const [key, setKey] = useState("");
   const [issuing, setIssuing] = useState(false);
@@ -20,10 +22,10 @@ export default function ProductLicenses({ product, close }: { product: Product; 
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(filter);
   const today = new Date().toISOString().slice(0, 10);
   const verify = (getApiBase() || location.origin) + endpoint + "verify";
-  const canIssue = !product.archived && product.plan !== "Free";
+  const canIssue = !filter && !product.archived && product.plan !== "Free";
   useEffect(() => {
     let active = true;
     setBusy(true);
@@ -39,7 +41,7 @@ export default function ProductLicenses({ product, close }: { product: Product; 
     setIssuing(true);
     setError("");
     try {
-      const result = await apiFetch<{ key: string; license: ProductLicense }>(base, { method: "POST", body: { customer, expires } });
+      const result = await apiFetch<{ key: string; license: ProductLicense }>(base, { method: "POST", body: { customer, expires, seats: Number(seats) } });
       setKey(result.key);
       setLicenses(list => [result.license, ...list]);
       setCustomer("");
@@ -49,12 +51,13 @@ export default function ProductLicenses({ product, close }: { product: Product; 
     finally { setBusy(false); setIssuing(false); }
   }
 
-  async function update(item: ProductLicense, patch: { revoked: boolean } | { expires: string }) {
+  async function update(item: ProductLicense, patch: { revoked: boolean } | { expires: string } | { seats: number } | { release: string }) {
     setBusy(true);
     setError("");
     try {
       await apiFetch(base + "/" + item.id, { method: "PUT", body: patch });
-      setLicenses(list => list.map(row => row.id === item.id ? { ...row, ...patch } : row));
+      const change = "release" in patch ? { installations: item.installations.filter(site => site !== patch.release) } : patch;
+      setLicenses(list => list.map(row => row.id === item.id ? { ...row, ...change } : row));
       setChange(undefined);
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
@@ -76,14 +79,17 @@ export default function ProductLicenses({ product, close }: { product: Product; 
       </div> : canIssue && <form className="product-form" onSubmit={event => { event.preventDefault(); void issue(); }}>
         <label>Customer<input required maxLength={160} placeholder="Name or email" value={customer} onChange={e => setCustomer(e.target.value)} /></label>
         <label>Expires on<input type="date" min={today} value={expires} onChange={e => setExpires(e.target.value)} /></label>
-        <p className="muted">Leave blank for a lifetime key. Dates run through the end of the day in UTC.</p>
+        <p className="muted">Blank means lifetime. For dated keys, Payments reminds you seven days before expiry at 09:00 UTC.</p>
+        <label>Installation limit<input type="number" required min="0" max="10000" value={seats} onChange={e => setSeats(e.target.value)}/></label>
+        <p>Use 0 for unlimited installations or clients that only send a key.</p>
         <button disabled={busy || !customer.trim()} className="primary-action">Issue key</button>
       </form>}
       <details className="product-api">
         <summary>Connect your plugin or app</summary>
         <p>Send a JSON POST request to this URL from your product. Require a valid response before enabling Pro features.</p>
         <code>{verify}</code>
-        <code>{JSON.stringify({ productId: product.id, key: "CUSTOMER_KEY" }, null, 2)}</code>
+        <code>{JSON.stringify({ productId: product.id, key: "CUSTOMER_KEY", installation: "example.com" }, null, 2)}</code>
+        <p>Use a domain or stable device ID. The first successful check registers the installation. Future checks reuse that slot.</p>
         <p>Check that <code>valid</code> is true. The response also includes the expiration date for valid keys.</p>
         <div className="product-actions"><CopyText label="Copy URL" text={verify}/><CopyText label="Copy product ID" text={product.id}/></div>
       </details>
@@ -97,6 +103,19 @@ export default function ProductLicenses({ product, close }: { product: Product; 
         <strong>{item.customer}</strong>
         <p>•••• {item.suffix} · {item.revoked ? "Revoked" : item.expires && item.expires < today ? "Expired" : "Active"}</p>
         <small>Issued {displayDate(item.issued.slice(0, 10))} · {item.expires ? "Expires " + displayDate(item.expires) : "Lifetime"}</small>
+        <details className="license-slots">
+          <summary>Installations · {item.installations.length} / {item.seats || "Unlimited"}</summary>
+          {item.installations.map(site => <div className="product-bar" key={site}><span>{site}</span>
+            <button className="secondary-action" disabled={busy} onClick={() => update(item, { release: site })}>Free slot</button>
+          </div>)}
+          <form key={item.seats} className="product-bar" onSubmit={e => {
+            e.preventDefault();
+            void update(item, { seats: Number(new FormData(e.currentTarget).get("limit")) });
+          }}>
+            <label>Limit (0 for unlimited)<input type="number" name="limit" required min="0" max="10000" defaultValue={item.seats}/></label>
+            <button className="secondary-action" disabled={busy}>Save limit</button>
+          </form>
+        </details>
         {change?.id === item.id ? <>
           <label>New expiry<input type="date" min={today} value={change.expires} onChange={e => setChange({ ...item, expires: e.target.value })} /></label>
           <div className="product-actions">

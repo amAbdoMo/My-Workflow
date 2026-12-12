@@ -105,6 +105,13 @@
 .app .product-drawer { z-index: 19; }
 .product-drawer .modal { width: min(510px, 100%); padding: 16px; }
 .product-drawer .modal-header > div { min-width: 0; }
+.app .product-drawer .modal > .product-form {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 8px 0;
+  overscroll-behavior: contain;
+}
 .product-form { display: grid; gap: 16px; min-width: 0; }
 .product-form label { display: grid; gap: 7px; min-width: 0; font-weight: 650; font-size: .84rem; }
 .product-fields { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; gap: 12px; }
@@ -128,6 +135,20 @@
 .product-api summary { color: var(--accent-strong); font-weight: 700; cursor: pointer; }
 .product-api > code, .product-secret > code { display: block; padding: 10px; background: var(--input); white-space: pre-wrap; border-radius: 8px; user-select: text; }
 .product-api > :not(summary) { margin-top: 10px; }
+.product-form .product-check { display: flex; gap: 9px; align-items: center; cursor: pointer; }
+.app .product-form .product-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.app .product-form input[type=file] { height: auto; padding: 12px; }
+.distribution-totals { display: flex; flex-wrap: wrap; gap: 8px; }
+.distribution-totals div {
+  flex: 1 0 97px; padding: 13px; font-size: .8rem; color: var(--muted); background: var(--panel-soft);
+  border: 1px solid var(--line); border-radius: 11px;
+}
+.distribution-totals b { display: block; font: 700 1.5rem var(--heading); color: var(--accent-strong); }
+.distribution .product-api strong { display: block; }
+.license-slots summary { cursor: pointer; color: var(--accent-strong); }
+.license-slots .product-bar { margin-top: 10px; align-items: end; }
+.license-slots .product-bar label { flex: 1 1 135px; }
+.product-controls .secondary-action { flex: 0 1 auto; }
 @container products (max-width: 850px) {
   .product-layout { grid-template-columns: minmax(0,1fr); }
   .product-rows { display: none; }
@@ -147,6 +168,8 @@
   .product-archive span { display: none; }
   .product-controls .product-archive { min-width: 44px; }
   .product-controls { gap: 6px; }
+  .product-controls:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+  .product-controls:has(> :nth-child(4)) .product-archive span { display: inline; }
   .product-history-tools { grid-template-columns: minmax(0, 1fr) auto; }
   .product-history-tools input { grid-column: 1/-1; }
   .product-history-tools .workspace-select { width: 100%; }

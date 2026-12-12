@@ -7,11 +7,13 @@ import { changelog, displayDate, editions, options, PRODUCTS_KEY, readProducts, 
 import { ProductForm, ReleaseForm } from "./ProductForms";
 import { CopyText, PackageArt } from "./ProductTools";
 import ProductLicenses from "./ProductLicenses";
+import ProductUpdates from "./ProductUpdates";
 import { apiFetch } from "./api";
 import RemovalDialog from "./RemovalDialog";
 import "./Products.css";
 
 type Editor = { type: "product"; product?: Product } |
+  { type: "updates"; product: Product } |
   { type: "version"; product: Product; release?: Release } |
   { type: "licenses"; product: Product };
 
@@ -90,6 +92,8 @@ export default function Products({ jump }: { jump?: { id: string } }) {
   async function remove(product: Product) {
     setRemoving(undefined);
     try {
+      const distribution = await apiFetch<{ packages: unknown[] }>("/api/updates/" + encodeURIComponent(product.id));
+      if (distribution.packages.length) return setError("Withdraw the ZIP files in Updates before deleting this product.");
       if (product.hadPro || product.plan !== "Free") {
         const keys = await apiFetch<unknown[]>("/api/licenses/" + encodeURIComponent(product.id));
         if (keys.length) return setError("Keep this product archived to retain access to its issued keys.");
@@ -176,6 +180,7 @@ export default function Products({ jump }: { jump?: { id: string } }) {
             </div>
           </div>
           <div className="product-actions product-controls">
+            <button className="secondary-action" type="button" onClick={() => setEditor({ type: "updates", product: current })}><WorkspaceIcon name="upload"/>Updates</button>
             {(current.hadPro || current.plan !== "Free") && <button className="secondary-action" type="button" onClick={() => setEditor({ type: "licenses", product: current })}><KeyRound/>License keys</button>}
             {!current.archived && <button className="secondary-action" type="button" onClick={() => setEditor({ type: "product", product: current })}><Pencil/>Edit product</button>}
             <button type="button" className="secondary-action product-archive" aria-label={current.archived ? "Restore product" : "Archive product"}
@@ -192,6 +197,8 @@ export default function Products({ jump }: { jump?: { id: string } }) {
     {editor?.type === "product" && <ProductForm product={editor.product} close={close} save={save} />}
     {editor?.type === "version" && <ReleaseForm product={editor.product} release={editor.release} close={close} save={save} />}
     {editor?.type === "licenses" && <ProductLicenses product={editor.product} close={close}/>}
+    {editor?.type === "updates" && <ProductUpdates product={products.find(p => p.id === editor.product.id) ?? editor.product} close={close}
+      edit={product => setEditor({ type: "product", product })} />}
     {removing && <RemovalDialog title={"Delete " + removing.name + "?"} action="Delete product" context="Products"
       onCancel={() => setRemoving(undefined)} onConfirm={() => remove(removing)}>
       This permanently removes its versions and changelogs from WorkflowY. External repositories and downloads stay in place.

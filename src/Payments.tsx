@@ -36,6 +36,9 @@ import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
 import { CURRENCIES, balanceCents, convertMoney, formatMoney, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
 import { entryTypes, loadEntries, readEntries } from "./paymentEntries";
+import { apiFetch } from "./api";
+import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
+import ProductLicenses from "./ProductLicenses";
 
 const noReminder = { dueAt: "", repeat: "" };
 
@@ -289,8 +292,22 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
 
 export default function Payments({ projects, clients, currency, usdEgpRate, currencyControls, rateLabel, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectRemoved, setProjectReminder, selected, setSelected }: PaymentProps) {
   const [entries, setEntries] = useState(loadEntries);
+  const [renewals, setRenewals] = useState<Renewal[]>([]);
+  const [renewal, setRenewal] = useState<{ product: Product; suffix: string }>();
+  const [renewalError, setRenewalError] = useState(false);
+  useEffect(() => {
+    if (renewal) return;
+    let active = true;
+    const reload = () => apiFetch<Renewal[]>("/api/updates/renewals").then(items => {
+      if (active) { setRenewals(items); setRenewalError(false); }
+    }).catch(() => { if (active) setRenewalError(true); });
+    void reload();
+    window.addEventListener("focus", reload);
+    return () => { active = false; window.removeEventListener("focus", reload); };
+  }, [renewal]);
   const [removing, setRemoving] = useState<ReturnType<typeof projectRow> | LedgerEntry | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const closePayment = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
@@ -341,6 +358,12 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   function save(previous: LedgerEntry, next: LedgerEntry | null) {
     try {
       const current = readEntries();
+      const renewalId = next?.renewalId;
+      if (!previous.id && renewalId && current.some(entry => entry.renewalId === renewalId)) {
+        setEntries(current);
+        setError("A payment already exists for this renewal. Close this form and open that payment.");
+        return false;
+      }
       const original = current.find((item) => item.id === previous.id);
       if (previous.id && JSON.stringify(original) !== JSON.stringify(previous)) {
         setEntries(current);
@@ -369,6 +392,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       if (selected) {
         setSelected(next);
         setEditing(false);
+        if (editing && next) closePayment.current?.focus();
       }
       return true;
     } catch {
@@ -420,6 +444,32 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
         <BalanceCard {...balanceProps} incoming />
         <BalanceCard {...balanceProps} incoming={false} />
       </div>
+      {renewalError && <p className="muted">License renewals are unavailable. Check your connection.</p>}
+      {renewal && <ProductLicenses product={renewal.product} filter={renewal.suffix} close={() => setRenewal(undefined)} />}
+      {renewals.length > 0 && <details className="ledger-renewals" open>
+        <summary>License renewals · {renewals.length}</summary>
+        {renewals.map(license => {
+          const renewalId = "renewal-" + license.id + "-" + license.expires;
+          const existing = entries.find(entry => entry.renewalId === renewalId);
+          const expired = license.expires < new Date().toISOString().slice(0, 10);
+          return <article key={renewalId}>
+            <div><strong>{license.customer} · {license.name}</strong>
+              <small>•••• {license.suffix} · {expired ? "Expired" : "Expires"} {displayDate(license.expires)}</small>
+            </div>
+            <button className="secondary-action" onClick={() => {
+              const product = readProducts()?.find(p => p.id === license.product);
+              if (product) setRenewal({ product, suffix: license.suffix });
+              else setRenewalError(true);
+            }}>Manage key</button>
+            <button className="secondary-action" onClick={() => {
+              setError("");
+              setSelected(existing ?? { renewalId, kind: "client", text: license.name + " renewal", person: license.customer,
+                notes: "License ending " + license.suffix + " · " + displayDate(license.expires), cents: 0, currency, history: [], ...noReminder });
+              setEditing(!existing);
+            }}>{existing ? balanceCents(existing) ? "View payment" : "Paid" : "Add payment"}</button>
+          </article>;
+        })}
+      </details>}
       <div className="ledger-list">
         <div className="ledger-filters">
           <input ref={searchInput} type="search" className="search-input" aria-label="Search payments" placeholder="Search payments" value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -530,7 +580,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
             <div className="modal-header">
               <MintSky layer="feature" scene="payments" />
               <div><p className="card-kicker">Payments</p><h2 dir="auto">{drawerTitle}</h2></div>
-              <button type="button" className="icon-action" aria-label="Close payment" onClick={close}><WorkspaceIcon name="close" /></button>
+              <button ref={closePayment} type="button" className="icon-action" aria-label="Close payment" onClick={close}><WorkspaceIcon name="close" /></button>
             </div>
             {error && <p role="alert" className="ledger-error">{error}</p>}
             {editing ? (

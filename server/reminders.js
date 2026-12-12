@@ -23,6 +23,7 @@ const crypto = require("crypto");
 const store = require("./store");
 const paymentModel_1 = require("../shared/paymentModel");
 const data_dir_1 = require("./data-dir");
+const catalog_1 = require("./catalog");
 const TODOS_KEY = "wizard-schedules-todo-items";
 const PROJECTS_KEY = "wizard-schedules";
 const NOTIFICATIONS_FILE = path.join(data_dir_1.DATA_DIR, "notifications.json");
@@ -239,6 +240,18 @@ function readItems(key) {
     }
 }
 function* reminderItems(stores) {
+    for (const license of (0, catalog_1.renewals)()) {
+        const id = "renewal-" + license.id + "-" + license.expires;
+        const payment = stores[paymentModel_1.PAYMENTS_KEY].find(entry => entry?.renewalId === id);
+        if (payment && (payment.dueAt || (0, paymentModel_1.balanceCents)(payment) <= 0))
+            continue;
+        const due = new Date(license.expires + "T09:00:00Z");
+        due.setUTCDate(due.getUTCDate() - 7);
+        if (Date.now() > Date.parse(license.expires + "T23:59:59.999Z"))
+            continue;
+        const item = { dueAt: due.toISOString(), repeat: "" };
+        yield { key: paymentModel_1.PAYMENTS_KEY, item, id, text: `Renewal · ${license.customer} — ${license.name} expires ${license.expires}` };
+    }
     for (const todo of stores[TODOS_KEY]) {
         if (todo && !todo.done && todo.text) {
             yield { key: TODOS_KEY, item: todo, id: todo.id, text: todo.text };

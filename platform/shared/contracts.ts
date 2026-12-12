@@ -44,6 +44,7 @@ export interface Snippet {
   updatedAt?: string;
 }
 export interface LedgerEntry extends Reminder {
+  renewalId?: string;
   id?: string;
   kind: Exclude<keyof typeof PAYMENT_TYPES, "project">;
   cents: number;
@@ -96,6 +97,8 @@ export interface TransferEvent {
 }
 export interface MailBackup { id: string; createdAt: string; total: number; accounts?: string[] }
 export interface ProductLicense {
+  seats: number;
+  installations: string[];
   id: string;
   customer: string;
   suffix: string;

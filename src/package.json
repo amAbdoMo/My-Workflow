@@ -27,6 +27,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/web-push": "^3.6.4",
+    "@types/yauzl": "3.4.0",
     "electron": "41.0.0",
     "jsdom": "^26.1.0",
     "rcedit": "5.0.2",

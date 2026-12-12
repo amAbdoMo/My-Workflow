@@ -49,7 +49,7 @@ export function onUnauthorized(handler: UnauthorizedHandler) {
 
 export async function apiFetch<T>(path: string, { method = "GET", body }: { method?: string; body?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined) headers["Content-Type"] = body instanceof Blob ? "application/zip" : "application/json";
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -59,7 +59,7 @@ export async function apiFetch<T>(path: string, { method = "GET", body }: { meth
       method,
       headers,
       credentials: "include",
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
     throw new Error("Cannot reach the server. Check your connection.");

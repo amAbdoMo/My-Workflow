@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { DatabaseSync } from "node:sqlite";
 import { DATA_DIR } from "./data-dir";
+import { prepareLicenses } from "./installations";
 import { snapshotLegacyStore } from "./workspace-backup";
 
 fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
@@ -29,6 +30,7 @@ function transaction<T>(work: () => T): T {
 // One row per existing sync key keeps older clients and backups compatible.
 // The revision is independent of device clocks and survives a server restart.
 transaction(() => {
+  prepareLicenses(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS workspace (
       key TEXT PRIMARY KEY, payload TEXT NOT NULL, revision INTEGER NOT NULL

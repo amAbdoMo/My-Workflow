@@ -1,27 +1,5 @@
-export const PRODUCTS_KEY = "wizard-schedules-products";
-
-export interface Release {
-  id: string;
-  version: string;
-  edition: string;
-  date: string;
-  notes: string;
-  url: string;
-  draft: boolean;
-}
-
-export interface Product {
-  id: string;
-  name: string;
-  kind: string;
-  plan: string;
-  repo: string;
-  website: string;
-  summary: string;
-  archived: boolean;
-  hadPro?: boolean;
-  releases: Release[];
-}
+import { PRODUCTS_KEY, tag, type Product, type Release } from "../platform/shared/products";
+export * from "../platform/shared/products";
 
 export const kinds = ["Plugin", "App", "Extension", "Library", "Other"];
 export const plans = ["Free", "Pro", "Free + Pro"];
@@ -32,7 +10,6 @@ export const today = () => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 export const displayDate = (date: string) => date.split("-").reverse().join("/");
-export const tag = (version: string) => /^v/i.test(version) ? version : "v" + version;
 export const searchText = (p: Product) => [p.name, p.summary, p.kind, p.plan, p.repo, p.website,
   ...p.releases.map(r => [tag(r.version), r.notes, r.date, r.edition].join(" "))].join(" ").toLowerCase();
 
@@ -41,11 +18,6 @@ export function safeLink(value: string) {
     const url = new URL(value);
     return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";
   } catch { return ""; }
-}
-
-export function releaseOrder(a: Release, b: Release) {
-  return Number(b.draft) - Number(a.draft) || b.date.localeCompare(a.date) ||
-    tag(b.version).localeCompare(tag(a.version), "en", { numeric: true });
 }
 
 export function changelog(items: Release[]) {

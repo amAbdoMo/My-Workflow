@@ -12,13 +12,16 @@ const imap = require("./imap-service");
 const reminders = require("./reminders");
 const reminder_cron_token_1 = require("./reminder-cron-token");
 const licenses_1 = require("./licenses");
+const distribution_1 = require("./distribution");
+const catalog_1 = require("./catalog");
+const products_1 = require("../shared/products");
 // Hostinger's proxy expects port 3000 when it does not inject PORT.
 const PORT = Number(process.env.PORT || 3000);
 const APP_NAME_HEADER = "WorkflowY API";
 const app = express();
 exports.app = app;
 app.disable("x-powered-by");
-app.use("/api/licenses", express.json({ limit: "4kb" }));
+app.use(["/api/licenses", "/api/updates"], express.json({ limit: "4kb" }));
 // Snippet libraries and full-store imports can be large.
 app.use(express.json({ limit: "80mb" }));
 app.use((req, res, next) => {
@@ -96,7 +99,23 @@ app.post("/api/logout", (req, res) => {
     auth.clearSessionCookie(req, res);
     res.json({ ok: true });
 });
+const updateRequests = new Map();
+app.post(["/api/updates/check", "/api/updates/download", "/api/licenses/verify"], (req, res, next) => {
+    const ip = clientIp(req);
+    const now = Date.now();
+    let window = updateRequests.get(ip);
+    if (!window || now >= window.reset) {
+        if (updateRequests.size >= 4096)
+            updateRequests.delete(updateRequests.keys().next().value);
+        window = { count: 0, reset: now + 60000 };
+        updateRequests.set(ip, window);
+    }
+    if (++window.count > 120)
+        return res.status(429).json({ error: "Try again in one minute." });
+    next();
+});
 app.use("/api/licenses", (0, licenses_1.licenseRegistry)(store.db));
+app.use("/api/updates", (0, distribution_1.distribution)(broadcastDataChanged));
 // ---------- data sync (last-write-wins) ----------
 app.get("/api/data", (req, res) => {
     if (!auth.requireAuth(req, res))
@@ -122,6 +141,8 @@ app.put("/api/data", (req, res) => {
         }
     }
     res.json({ results, before, cursor });
+    if (results[products_1.PRODUCTS_KEY]?.accepted && cursor !== before)
+        void (0, catalog_1.syncDue)(broadcastDataChanged).catch(() => { });
 });
 // ---------- live updates (SSE) ----------
 const sseClients = new Set();
@@ -242,6 +263,7 @@ app.post("/api/internal/reminders/scan", async (req, res) => {
         if (!cronSecretMatches(req, configured))
             return res.status(401).json({ error: "Invalid cron credentials." });
         const scan = await reminders.scanNow(broadcastEvent);
+        await (0, catalog_1.syncDue)(broadcastDataChanged);
         res.json({ ok: true, ...scan });
     }
     catch (error) {
@@ -396,6 +418,9 @@ app.use((error, req, res, next) => {
 });
 function start() {
     reminders.startScheduler(broadcastEvent);
+    const sync = () => (0, catalog_1.syncDue)(broadcastDataChanged).catch(() => console.warn("Could not check GitHub releases."));
+    setInterval(sync, 10 * 60_000).unref();
+    void sync();
     return app.listen(PORT, () => {
         console.log(`${APP_NAME_HEADER} listening on port ${PORT}`);
         console.log(`Serving static build from ${staticDir}`);
