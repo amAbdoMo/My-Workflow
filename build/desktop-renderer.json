@@ -22,34 +22,19 @@
       "hash": "2a0fb412671793bcc339e0cd2c3c7c95a25b98e518076435433b6895f2ce9111"
     },
     {
-      "name": "assets/WorkspaceSelect-aff15d08.css",
-      "size": 1484,
-      "hash": "2d6f0223d344cff330840111ab9d66e33cb869ba99575d8836cb76940386eb09"
-    },
-    {
       "name": "assets/cairo-arabic-wght-normal-8958c206.woff2",
       "size": 30896,
       "hash": "748022f50c427456ad66031e855349be3448ee1f05a5f1eb59574ebe0c686749"
     },
     {
-      "name": "assets/chunk-09e75769.js",
-      "size": 609046,
-      "hash": "8adcf81c3711493c57f32237cb7333aecc4b494dddad337e4446a129e6a218a0"
+      "name": "assets/chunk-0dcfac30.js",
+      "size": 26992,
+      "hash": "4ddbe2b03c6f89ca2033d1910e0b35319ab460b308831bee48a423a5924c6ee1"
     },
     {
-      "name": "assets/chunk-0f5b90c0.js",
-      "size": 2264,
-      "hash": "094e8b5c2cd9bed35a432488382188db7950c14b5218e230b4179eb8133f2900"
-    },
-    {
-      "name": "assets/chunk-1569a89f.js",
-      "size": 27456,
-      "hash": "be27656180f36c3284b2620de954278d7ae4a6206ebcc309ad6d506ee2d61abf"
-    },
-    {
-      "name": "assets/chunk-55387314.js",
-      "size": 35385,
-      "hash": "2cd9aa50771e7115ff7d13a83084a7afd4b975c2ce3a78e0b40c3c518e035ec2"
+      "name": "assets/chunk-21c30df1.js",
+      "size": 9008,
+      "hash": "ead72508e995c30a0ff4422fd2b6c6b734cf7cdd5f7a8358617ee078506581cd"
     },
     {
       "name": "assets/chunk-5ce8aaf1.js",
@@ -57,19 +42,24 @@
       "hash": "d4fd9c567ebeccd875d249ffe5859b6a20e16677dff7d9c6a61029c568be61a0"
     },
     {
-      "name": "assets/chunk-5cf1ea93.js",
-      "size": 3521,
-      "hash": "0ad21e29e695ca2e7f3ebbcb52e8a8aa759c063da28fa94e4ee3af402adf567b"
+      "name": "assets/chunk-70701115.js",
+      "size": 2264,
+      "hash": "0345e2279d2b1b15dd3f73a96ced49f80ec939a612216e348c827983cdd59ed7"
     },
     {
-      "name": "assets/chunk-cbe5a905.js",
-      "size": 27025,
-      "hash": "69cc6107d06ea9c9ce50e3f078e78bbf6b82dea07c62181f7776823bbbe6fc72"
+      "name": "assets/chunk-8e45bb39.js",
+      "size": 609013,
+      "hash": "e47fb08c4c03b51c087c0e771415fb5088b0ce615c9035869618cd1c74ff7e8e"
     },
     {
-      "name": "assets/chunk-d5d12ab8.js",
-      "size": 9041,
-      "hash": "f6cb3355dbc8d71cac1f1ddd41b0830f0c283262782f8be6a18d5b5ccb33c2b2"
+      "name": "assets/chunk-aad45924.js",
+      "size": 27423,
+      "hash": "626c88de23ee5d125cd1acb7206720e8e92f5bbada8138f3442deb189bafecde"
+    },
+    {
+      "name": "assets/chunk-dd1e6776.js",
+      "size": 35354,
+      "hash": "643b6252925d7b9760f26d8292755031445c5cfdab150c919bd7d4661e8b6388"
     },
     {
       "name": "assets/chunk-f6262c6f.js",
@@ -82,9 +72,9 @@
       "hash": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543"
     },
     {
-      "name": "assets/index-24b84736.css",
-      "size": 140391,
-      "hash": "4f1315c1edd57026fcee5d537e40a4399bc00bdbeafd2c52f445b54cac9dff47"
+      "name": "assets/index-6a4d114f.css",
+      "size": 141770,
+      "hash": "6d207b45a8f912993d8eb9afbbf833e5d1540523045ad354321cd6fd88e5faf1"
     },
     {
       "name": "assets/jetbrains-mono-latin-wght-normal-7d088157.woff2",
@@ -92,9 +82,9 @@
       "hash": "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e"
     },
     {
-      "name": "assets/main-d966d19a.js",
-      "size": 342636,
-      "hash": "0cf637320f761b9184b9a826df2ffe08cc56481daadf84c9b3a8704a1045ed86"
+      "name": "assets/main-5aef0b99.js",
+      "size": 345946,
+      "hash": "0278d2aa5c93b93a1cf9ce33fd240caf1a2632bb5bc8561f7c2fa92b6ad53a57"
     },
     {
       "name": "assets/space-grotesk-latin-wght-normal-6153d417.woff2",
@@ -109,7 +99,7 @@
     {
       "name": "index.html",
       "size": 771,
-      "hash": "a82c323f25e77668c7ba2224b072f75b924764b8fb87285928342a8845233b02"
+      "hash": "a59c6941fa3668321a829fb0e22ac4456cf5d2d50aefef50f2f49d950de9d85e"
     },
     {
       "name": "manifest.json",

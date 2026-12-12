@@ -21,6 +21,7 @@ import ProjectIcon from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
 import SnippetList from "./SnippetList";
+import WorkspaceSelect from "./WorkspaceSelect";
 import { languages, snippetLanguage } from "./snippetLanguage";
 import { PRODUCTS_KEY } from "./productModel";
 
@@ -75,6 +76,19 @@ const MONEY_VISIBILITY_KEY = "wizard-schedules-money-visible";
 const USD_EGP_RATE_KEY = "wizard-schedules-usd-egp-rate";
 const EMPTY_FORM_FIELDS = { name: "", url: "", clientId: "", price: "", currency: "USD", paid: false, payments: [], start: "", deadlineDays: "", deadline: "" };
 const EMPTY_SNIPPET = { title: "", category: "WooCommerce", content: "", language: "" };
+const snippetLanguageOptions = [
+  { value: "", label: "All languages" },
+  ...Object.entries(languages).map(([value, label]) => ({ value, label })),
+];
+
+function matchesSnippetSearch(snippet: Omit<Snippet, "id">, query: string, language: string) {
+  if (!query && !language) return true;
+  const lang = snippetLanguage(snippet);
+  if (language && lang !== language) return false;
+  return !query || lang === query || languages[lang].toLowerCase().includes(query)
+    || `${snippet.title} ${snippet.category} ${snippet.content}`.toLowerCase().includes(query);
+}
+
 function createBlankNote() {
   return { id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, text: "", done: false };
 }
@@ -669,7 +683,6 @@ export default function App() {
   const [showClients, setShowClients] = useState(false);
   const [clientMenuOpen, setClientMenuOpen] = useState(false);
   const [clientFilterMenuOpen, setClientFilterMenuOpen] = useState(false);
-  const [snippetFilterMenuOpen, setSnippetFilterMenuOpen] = useState(false);
   const [snippetCategoryMenuOpen, setSnippetCategoryMenuOpen] = useState(false);
   const [clientName, setClientName] = useState("");
   const [search, setSearch] = useState("");
@@ -679,6 +692,7 @@ export default function App() {
   const mobileSchedule = useSyncExternalStore(subscribeToScheduleWidth, isMobileSchedule);
   const [snippetSearch, setSnippetSearch] = useState("");
   const [snippetCategory, setSnippetCategory] = useState("All");
+  const [languageFilter, setLanguageFilter] = useState("");
   const [editId, setEditId] = useState<Id | null>(() => initialProjectDraft?.editId || null);
   const editIdRef = useRef(editId);
   const [snippetEditId, setSnippetEditId] = useState<string | null>(null);
@@ -1165,15 +1179,10 @@ export default function App() {
     const query = snippetSearch.toLowerCase().trim();
     return snippets
       .filter((snippet) => snippetCategory === "All" || (snippet.category || "Uncategorized") === snippetCategory)
-      .filter((snippet) => {
-        if (!query) return true;
-        const lang = snippetLanguage(snippet);
-        return lang === query || languages[lang].toLowerCase().includes(query)
-          || `${snippet.title} ${snippet.category} ${snippet.content}`.toLowerCase().includes(query);
-      })
+      .filter(snippet => matchesSnippetSearch(snippet, query, languageFilter))
       .sort((a, b) => a.title.localeCompare(b.title));
-  }, [snippetCategory, snippetSearch, snippets]);
-  const selectedSnippet = snippets.find((snippet) => snippet.id === selectedSnippetId) || null;
+  }, [snippetCategory, snippetSearch, languageFilter, snippets]);
+  const selectedSnippet = filteredSnippets.find(snippet => snippet.id === selectedSnippetId) || null;
   const formNotes = getFormNotes(form.notes);
   const todoCategories = ["General", ...Array.from(new Set(todoItems.map((todo) => todo.category || "General"))).filter((category) => category !== "General").sort()];
   const unreadNotificationCount = notifications.filter((notification) => !notification.read).length;
@@ -1767,6 +1776,9 @@ export default function App() {
 
     setSnippets(nextSnippets);
     localStorage.setItem(SNIPPETS_KEY, JSON.stringify(nextSnippets));
+    if (languageFilter && languageFilter !== snippetLanguage(payload)) setLanguageFilter("");
+    if (snippetCategory !== "All" && snippetCategory !== payload.category) setSnippetCategory("All");
+    if (!matchesSnippetSearch(payload, snippetSearch.toLowerCase().trim(), "")) setSnippetSearch("");
     setSelectedSnippetId(id);
     resetSnippetForm();
     return true;
@@ -1912,11 +1924,11 @@ export default function App() {
   function handleDeleteSnippet(snippetId: string) {
     setSnippets((current) => current.filter((snippet) => snippet.id !== snippetId));
     if (selectedSnippetId === snippetId) {
-      const next = snippets.find((snippet) => snippet.id !== snippetId);
+      const next = filteredSnippets.find((snippet) => snippet.id !== snippetId);
       setSelectedSnippetId(next?.id || null);
     }
     if (snippetEditId === snippetId) resetSnippetForm();
-    if (snippets.length === 1) setSnippetView("browse");
+    if (filteredSnippets.length === 1) setSnippetView("browse");
   }
 
   async function handleCopySnippet(snippet: Snippet) {
@@ -2077,6 +2089,7 @@ export default function App() {
     if (tab === "snippets") {
       setSnippetSearch("");
       setSnippetCategory("All");
+      setLanguageFilter("");
       setSelectedSnippetId(item.id);
       setSnippetView("preview");
     }
@@ -2474,37 +2487,10 @@ export default function App() {
               value={snippetSearch}
               onChange={(event) => setSnippetSearch(event.target.value)}
             />
-            <div className="client-select snippet-category-filter-mobile" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSnippetFilterMenuOpen(false); }}>
-              <button
-                className="client-select-button"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={snippetFilterMenuOpen}
-                onClick={() => setSnippetFilterMenuOpen((open) => !open)}
-              >
-                <span>{snippetCategory === "All" ? "All categories" : snippetCategory}</span>
-                <WorkspaceIcon name="down" />
-              </button>
-              {snippetFilterMenuOpen && (
-                <div className="client-select-menu" role="listbox">
-                  {snippetCategories.map((category) => (
-                    <button
-                      className={snippetCategory === category ? "client-option client-option-active" : "client-option"}
-                      type="button"
-                      role="option"
-                      aria-selected={snippetCategory === category}
-                      key={category}
-                      onClick={() => {
-                        setSnippetCategory(category);
-                        setSnippetFilterMenuOpen(false);
-                      }}
-                    >
-                      <span>{category === "All" ? "All categories" : category}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <WorkspaceSelect label="Filter by category" value={snippetCategory} onChange={setSnippetCategory}
+              options={snippetCategories.map(value => ({ value, label: value === "All" ? "All categories" : value }))} />
+            <WorkspaceSelect label="Filter by language" value={languageFilter} onChange={setLanguageFilter}
+              options={snippetLanguageOptions} />
             <div className="snippet-export-actions">
               <button className="secondary-action" type="button" onClick={() => handleExportSnippets("selected")} disabled={!selectedSnippet}>
                 Export Selected

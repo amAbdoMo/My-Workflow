@@ -702,10 +702,6 @@ button:disabled {
   gap: 8px;
 }
 
-.snippet-category-filter-mobile {
-  display: none;
-}
-
 .snippet-export-actions {
   display: contents;
 }
@@ -3241,11 +3237,6 @@ html[data-web="1"] * {
 
   .category-filter {
     display: none;
-  }
-
-  .snippet-category-filter-mobile {
-    display: block;
-    width: 100%;
   }
 
   .snippet-export-actions {

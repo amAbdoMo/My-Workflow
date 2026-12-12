@@ -789,8 +789,10 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
 }
 
 @media (max-width: 374px) {
-  .workspace-content .snippet-toolbar { grid-template-columns: 1fr; }
-  .workspace-content .snippet-toolbar .snippet-category-filter-mobile { width: 100%; }
+  .app .snippet-toolbar .workspace-select .client-select-button {
+    padding-inline: 10px;
+    font-size: 0.76rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

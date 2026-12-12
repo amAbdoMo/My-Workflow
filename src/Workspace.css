@@ -785,7 +785,7 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 /* Snippet library, preview and editor */
 .workspace-content .snippet-toolbar {
   display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(125px, 0.45fr) auto;
+  grid-template-columns: 1fr minmax(160px, 20%) minmax(155px, 16%) auto;
   align-items: center;
   gap: 8px;
   margin: 0 0 11px;
@@ -793,11 +793,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 .workspace-content .snippet-toolbar .search-input {
   min-width: 0;
   max-width: none;
-}
-.workspace-content .snippet-category-filter-mobile {
-  display: block;
-  width: auto;
-  min-width: 0;
 }
 .workspace-content .snippet-export-actions {
   display: flex;
@@ -1256,6 +1251,12 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
     min-width: 33px;
     flex-basis: 33px;
   }
+  .workspace-content .snippet-toolbar {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .workspace-content .snippet-toolbar .search-input {
+    grid-column: 1 / -1;
+  }
   .workspace-content .snippet-export-actions button {
     padding-inline: 9px;
   }
@@ -1664,7 +1665,7 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
     display: block;
   }
   .workspace-content .snippet-toolbar {
-    grid-template-columns: minmax(120px, 1fr) minmax(100px, 0.78fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
   .workspace-content .snippet-export-actions {

@@ -32,6 +32,38 @@ async function renderWorkspace() {
   });
 }
 
+test('Snippet language filters respect overrides and combine with category and search', async () => {
+  localStorage.setItem('wizard-schedules-active-tab', 'snippets');
+  const code = "add_filter('woocommerce_states', 'custom_states');";
+  localStorage.setItem('wizard-schedule-snippets', JSON.stringify([
+    { id: '1', title: 'Checkout', category: 'Shop', content: code },
+    { id: '2', title: 'Example', category: 'Shop', content: code, language: 'text' },
+    { id: '3', title: 'Shipping', category: 'Shop', content: 'add_action("init", setup);' },
+    { id: '4', title: 'Global', category: 'General', content: code },
+  ]));
+  await renderWorkspace();
+  const choose = (filter: string, name: string) => {
+    fireEvent.click(screen.getByRole('combobox', { name: 'Filter by ' + filter }));
+    fireEvent.click(screen.getByRole('option', { name }));
+  };
+  const library = within(screen.getByRole('complementary', { name: 'Snippet library' }));
+  choose('language', 'PHP');
+  expect(library.getByText('3 shown')).toBeVisible();
+  expect(library.queryByText('Example')).toBeNull();
+  choose('category', 'Shop');
+  expect(library.getByText('2 shown')).toBeVisible();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'woocommerce_states' } });
+  expect(library.getByText('1 shown')).toBeVisible();
+  expect(library.getByText('Checkout')).toBeVisible();
+  choose('language', 'Plain text');
+  expect(library.getByText('Example')).toBeVisible();
+  expect(library.queryByText('Checkout')).toBeNull();
+  choose('language', 'CSS');
+  expect(library.getByText('No snippets found.')).toBeVisible();
+  choose('language', 'All languages');
+  expect(library.getByText('2 shown')).toBeVisible();
+});
+
 test('Projects is the dashboard name and the old name still finds it', async () => {
   await renderWorkspace();
   const heading = screen.getByRole('heading', { name: /workflow\s*y/i });
