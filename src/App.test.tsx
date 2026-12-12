@@ -197,6 +197,47 @@ test('Collaborator payments track both directions under one filter and accept Ar
   expect(cards[1]).toHaveTextContent('E£4,000');
 });
 
+test('payment drafts and pinned notes survive outside clicks and Escape', async () => {
+  localStorage.setItem('wizard-schedules-active-tab', 'payments');
+  localStorage.setItem('wizard-schedules-payments', JSON.stringify([{
+    id: 'test', kind: 'lent', text: 'Travel', person: 'Ada', currency: 'USD', cents: 2500,
+    notes: 'Flight\nHotel', history: [], dueAt: '', repeat: '',
+  }]));
+  await renderWorkspace();
+  const button = (name: string) => screen.getByRole('button', { name });
+  const backdrop = () => screen.getByRole('dialog').parentElement!;
+  fireEvent.click(button('Manage Travel'));
+  fireEvent.click(button('Edit entry'));
+  const field = screen.getByLabelText('Notes (optional)') as HTMLTextAreaElement;
+  field.select();
+  fireEvent.click(button('Numbered list'));
+  field.setSelectionRange(0, 0);
+  fireEvent.click(button('Move line down'));
+  expect(field).toHaveValue('1. Hotel\n2. Flight');
+  field.setSelectionRange(field.value.length, field.value.length);
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(field).toHaveValue('1. Hotel\n2. Flight\n3. ');
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(field).toHaveValue('1. Hotel\n2. Flight\n');
+  field.select();
+  fireEvent.click(button('Checklist'));
+  fireEvent.click(backdrop());
+  fireEvent.keyDown(field, { key: 'Escape' });
+  expect(field).toHaveValue('- [ ] Hotel\n- [ ] Flight\n');
+  expect(button('Close payment')).toHaveFocus();
+  fireEvent.click(button('Preview'));
+  fireEvent.click(button('Check item 1'));
+  fireEvent.click(button('Save changes'));
+  fireEvent.click(button('Close payment'));
+  expect(JSON.parse(localStorage.getItem('wizard-schedules-payments')!)[0].notes).toBe('- [x] Hotel\n- [ ] Flight');
+  fireEvent.click(button('Notes for Travel'));
+  fireEvent.click(backdrop());
+  fireEvent.keyDown(button('Close notes'), { key: 'Escape' });
+  expect(screen.getByRole('dialog')).toHaveTextContent('Hotel');
+  fireEvent.click(button('Close notes'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 test('Payments combines currencies using the Projects rate and preserves original entries', async () => {
   localStorage.setItem('wizard-schedules-usd-egp-rate', '50');
   localStorage.setItem('wizard-schedules-unpaid-currency', 'EGP');

@@ -39,6 +39,7 @@ import { entryTypes, loadEntries, readEntries } from "./paymentEntries";
 import { apiFetch } from "./api";
 import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
 import ProductLicenses from "./ProductLicenses";
+import { NoteEditor, NotePeek, NoteText } from "./PaymentNotes";
 
 const noReminder = { dueAt: "", repeat: "" };
 
@@ -64,11 +65,30 @@ function projectRow(site: ProjectSummary) {
     kind: "project" as const,
     person: site.clientName,
     text: site.name,
+    projectNotes: site.notesList,
     currency: site.currency,
     cents: Math.round(site.priceValue * 100),
     remaining: site.effectivePaid ? 0 : site.remainingValue * 100,
     ...site.paymentReminder,
   };
+}
+
+function RowNotes({ row }: { row: LedgerRow }) {
+  if (row.kind === "project") {
+    if (!row.projectNotes.length) return null;
+    return <NotePeek title={row.text}>
+      {row.projectNotes.map(note => <NoteText key={note.id} text={`- [${note.done ? "x" : " "}] ${note.text}`}/>)}
+    </NotePeek>;
+  }
+  const records = row.history.filter(item => item.note?.trim());
+  if (!row.notes?.trim() && !records.length) return null;
+  return <NotePeek title={row.text}>
+    {row.notes && <NoteText text={row.notes}/>}
+    {records.reverse().map(item => <div key={item.id} className="note-record">
+      <small>{item.kind === "discount" ? "Discount" : "Payment"} · {item.date.split("-").reverse().join("/")}</small>
+      <NoteText text={item.note}/>
+    </div>)}
+  </NotePeek>;
 }
 
 interface BalanceProps {
@@ -189,15 +209,13 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
             onChange={currency => change({ currency })} options={Object.values(CURRENCIES).map(({ code, label }) => ({ value: code, label }))} />
         </label>
       </div>
-      <label>Notes (optional)
-        <textarea rows={3} dir="auto" value={draft.notes} onChange={(event) => change({ notes: event.target.value })} />
-      </label>
+      <NoteEditor value={draft.notes ?? ""} onChange={notes => change({ notes })}/>
       {(!applied || parseCents(draft.amount) > applied) && (
         <ReminderButton entry={draft} onChange={change} {...reminderProps} />
       )}
       {error && <p className="ledger-error" role="alert">{error}</p>}
       <div className="modal-actions">
-        <button type="button" className="secondary-action" onClick={onCancel}>Cancel</button>
+        {entry.id && <button type="button" className="secondary-action" onClick={onCancel}>Cancel edit</button>}
         <button type="submit" className="primary-action">{entry.id ? "Save changes" : "Save entry"}</button>
       </div>
     </form>
@@ -241,7 +259,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
       <div className="ledger-info">
         <strong><bdi>{entry.person}</bdi></strong>
         <span>{PAYMENT_TYPES[entry.kind].label} · {incoming ? "To receive" : "To pay"}</span>
-        {entry.notes && <p><bdi>{entry.notes}</bdi></p>}
+        {entry.notes && <NoteText text={entry.notes}/>}
       </div>
       <dl className="ledger-breakdown">
         <div><dt>Total</dt><dd>{display(entry.cents)}</dd></div>
@@ -278,7 +296,10 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
                   </label>
                   <button type="button" className="secondary-action" onClick={() => { setAmount(String(remaining / 100)); setError(""); }}>Full balance</button>
                 </div>
-                <label>Note (optional)<input dir="auto" value={note} onChange={(event) => setNote(event.target.value)} /></label>
+                <details className="record-note">
+                  <summary>{note ? "Record note" : "Add a note"}</summary>
+                  <NoteEditor label="Note (optional)" value={note} onChange={setNote}/>
+                </details>
                 {error && <p className="ledger-error" role="alert">{error}</p>}
                 <button className="primary-action" type="submit">{kind === "payment" ? "Record payment" : "Apply discount"}</button>
               </form>
@@ -290,7 +311,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
               <div key={item.id}>
                 <div><strong>{item.kind === "discount" ? "Discount" : incoming ? "Received" : "Paid"}</strong>
                   <small>{item.date.split("-").reverse().join("/")}</small>
-                  {item.note && <span><bdi>{item.note}</bdi></span>}
+                  {item.note && <NoteText text={item.note}/>}
                 </div>
                 <b>{display(item.cents)}</b>
                 <button type="button" className="icon-action" aria-label={`Remove ${item.kind} from ${item.date}`} onClick={() => setConfirm(item.id)}><WorkspaceIcon name="trash" /></button>
@@ -372,6 +393,13 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     setError("");
   }
 
+  function switchEditor(open: boolean) {
+    setEditing(open);
+    const panel = closePayment.current?.closest(".modal");
+    if (panel) panel.scrollTop = 0;
+    closePayment.current?.focus({ preventScroll: true });
+  }
+
   function save(previous: LedgerEntry, next: LedgerEntry | null) {
     try {
       const current = readEntries();
@@ -408,8 +436,8 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       }
       if (selected) {
         setSelected(next);
-        setEditing(false);
-        if (editing && next) closePayment.current?.focus();
+        if (editing && next) switchEditor(false);
+        else setEditing(false);
       }
       return true;
     } catch {
@@ -519,10 +547,13 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
               const removeLabel = entry.kind === "project" ? "Remove " + entry.text + " from Payments" : "Delete " + entry.text;
               return (
                 <article className={`ledger-columns ledger-row${incoming ? "" : " ledger-out"}`} key={row.id}>
-                  <button type="button" className="ledger-title" onClick={open}>
-                    <strong><bdi>{row.text}</bdi></strong>
-                    {row.person && <span><bdi>{row.person}</bdi></span>}
-                  </button>
+                  <div className="ledger-entry">
+                    <button type="button" className="ledger-title" onClick={open}>
+                      <strong><bdi>{row.text}</bdi></strong>
+                      {row.person && <span><bdi>{row.person}</bdi></span>}
+                    </button>
+                    <RowNotes row={row}/>
+                  </div>
                   <span className="ledger-type">
                     <WorkspaceIcon name={incoming ? "incoming" : "outgoing"} />
                     {PAYMENT_TYPES[row.kind].label}
@@ -592,8 +623,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
         </RemovalDialog>
       )}
       {selected && createPortal(
-        <div className="modal-backdrop workspace-drawer mint-drawer ledger-drawer" onClick={close}>
-          <WorkspaceDialog className="modal" aria-label={drawerTitle} onDismiss={close} onClick={(event) => event.stopPropagation()}>
+        <WorkspaceDialog backdropClassName="workspace-drawer mint-drawer ledger-drawer" className="modal" aria-label={drawerTitle}>
             <div className="modal-header">
               <MintSky layer="feature" scene="payments" />
               <div><p className="card-kicker">Payments</p><h2><bdi>{drawerTitle}</bdi></h2></div>
@@ -602,14 +632,13 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
             {error && <p role="alert" className="ledger-error">{error}</p>}
             {editing ? (
               <EntryForm entry={selected} people={suggestions} onSave={(next) => save(selected, next)}
-                onCancel={() => selected.id ? setEditing(false) : close()} reminderProps={reminderProps} />
+                onCancel={() => switchEditor(false)} reminderProps={reminderProps} />
             ) : (
-              <EntryDetails entry={selected} money={money} onEdit={() => setEditing(true)}
+              <EntryDetails entry={selected} money={money} onEdit={() => switchEditor(true)}
                 onSave={(next) => save(selected, next)} onDelete={() => save(selected, null)} reminderProps={reminderProps} />
             )}
             <MintSky layer="drawer" scene="payments" />
-          </WorkspaceDialog>
-        </div>,
+          </WorkspaceDialog>,
         document.querySelector(".app")!
       )}
     </section>

@@ -47,8 +47,7 @@ interface ToolProps {
 export function MailTools({ tool, close, clear, logs, source, target }: ToolProps) {
   const title = tool === "help" ? "Help & DNS" : "Activity";
   return createPortal(
-    <div className="modal-backdrop workspace-drawer mail-workspace mail-overlay" onClick={close}>
-      <WorkspaceDialog className="modal mail-tools" aria-label={title} onDismiss={close} onClick={e => e.stopPropagation()}>
+    <WorkspaceDialog backdropClassName="workspace-drawer mail-workspace mail-overlay" className="modal mail-tools" aria-label={title}>
         <div className="modal-header">
           <h2>{title}</h2>
           <button type="button" className="icon-action" aria-label="Close" onClick={close}><WorkspaceIcon name="close" /></button>
@@ -79,8 +78,7 @@ export function MailTools({ tool, close, clear, logs, source, target }: ToolProp
             </div>
           ))}</div>
         </>}
-      </WorkspaceDialog>
-    </div>,
+      </WorkspaceDialog>,
     document.querySelector(".app") ?? document.body
   );
 }

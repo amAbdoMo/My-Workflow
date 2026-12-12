@@ -215,6 +215,8 @@
 .ledger-drawer {
   z-index: 19;
 }
+.ledger-drawer .modal { scroll-padding-top: 98px; }
+.ledger-drawer .modal .modal-header { background-color: var(--panel); }
 .ledger-drawer .modal-header > div,
 .ledger-info, .ledger-breakdown, .ledger-history {
   min-width: 0;
@@ -374,7 +376,7 @@
     grid-template-areas: "title balance action" "type reminder action";
     gap: 3px 6px;
   }
-  .ledger-title { grid-area: title; }
+  .ledger-entry { grid-area: title; }
   .ledger-balance { grid-area: balance; }
   .ledger-row-actions { grid-area: action; }
   .ledger-type { grid-area: type; }

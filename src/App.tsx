@@ -1105,17 +1105,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [closePrompt]);
 
-  useEffect(() => {
-    if (!notesProjectId) return undefined;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setNotesProjectId(null);
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [notesProjectId]);
-
   // Reset the modal payment draft whenever a different project's notes open.
   useEffect(() => {
     if (!notesProjectId) return;
@@ -2972,8 +2961,7 @@ export default function App() {
       </div>
 
       {showUnpaid && (
-        <div className="modal-backdrop workspace-drawer" onClick={() => setShowUnpaid(false)}>
-          <WorkspaceDialog className="modal unpaid-projects-modal" onDismiss={() => setShowUnpaid(false)} aria-label="Unpaid projects" onClick={(event) => event.stopPropagation()}>
+        <WorkspaceDialog backdropClassName="workspace-drawer" className="modal unpaid-projects-modal" aria-label="Unpaid projects">
             <div className="modal-header"><div><h2>Unpaid projects</h2><p className="muted">Outstanding balances across clients.</p></div>
               <button className="icon-action" type="button" aria-label="Close unpaid projects" onClick={() => setShowUnpaid(false)}><WorkspaceIcon name="close" /></button>
             </div>
@@ -3002,15 +2990,12 @@ export default function App() {
             )}
           </div>
           </WorkspaceDialog>
-        </div>
       )}
 
       {notesProject && (
-        <div className="modal-backdrop workspace-drawer" onClick={() => setNotesProjectId(null)}>
-          <WorkspaceDialog
-            className="modal project-notes-modal" onDismiss={() => setNotesProjectId(null)}
+        <WorkspaceDialog backdropClassName="workspace-drawer"
+            className="modal project-notes-modal"
             aria-labelledby="project-notes-title"
-            onClick={(event) => event.stopPropagation()}
           >
             <div className="modal-header">
               <ProjectIcon href={notesProject.href} name={notesProject.name} />
@@ -3160,13 +3145,11 @@ export default function App() {
               </ol>
             </div>
           </WorkspaceDialog>
-        </div>
       )}
 
       {showForm && (
-        <div className="modal-backdrop workspace-drawer" onClick={closeForm}>
-          <WorkspaceDialog
-            className="modal project-form-modal" onDismiss={closeForm}
+        <WorkspaceDialog backdropClassName="workspace-drawer"
+            className="modal project-form-modal"
             onClick={(event) => {
               event.stopPropagation();
               setClientMenuOpen(false);
@@ -3466,12 +3449,10 @@ export default function App() {
               </button>
             </div>
           </WorkspaceDialog>
-        </div>
       )}
 
       {showClients && (
-        <div className="modal-backdrop workspace-drawer mint-drawer" onClick={() => setShowClients(false)}>
-          <WorkspaceDialog className="modal clients-modal" onDismiss={() => setShowClients(false)} onClick={(event) => event.stopPropagation()} aria-label="Clients">
+        <WorkspaceDialog backdropClassName="workspace-drawer mint-drawer" className="modal clients-modal" aria-label="Clients">
             <div className="modal-header mint-feature">
               <MintSky layer="feature" scene="clients" />
               <div>
@@ -3511,7 +3492,6 @@ export default function App() {
             </div>
             <MintSky layer="drawer" scene="clients" />
           </WorkspaceDialog>
-        </div>
       )}
 
       {searchOpen && (
@@ -3520,8 +3500,7 @@ export default function App() {
       )}
 
       {todoDueId && (
-        <div className="modal-backdrop" onClick={closeTodoDue}>
-          <WorkspaceDialog className="modal todo-due-modal" onDismiss={closeTodoDue} onClick={(event) => { event.stopPropagation(); setDueTimeMenu(null); }} aria-label="Set due date and time">
+        <WorkspaceDialog className="modal todo-due-modal" onClick={(event) => { event.stopPropagation(); setDueTimeMenu(null); }} aria-label="Set due date and time">
             <div className="modal-header">
               <div>
                 <p className="card-kicker">{todoDueId === PAYMENT_DUE_ID ? "Payment reminder" : "To-Do reminder"}</p>
@@ -3724,12 +3703,10 @@ export default function App() {
               </button>
             </div>
           </WorkspaceDialog>
-        </div>
       )}
 
       {notificationsOpen && (
-        <div className="modal-backdrop workspace-drawer mint-drawer" onClick={() => setNotificationsOpen(false)}>
-          <WorkspaceDialog className="modal notifications-modal" onDismiss={() => setNotificationsOpen(false)} onClick={(event) => event.stopPropagation()} aria-label="Notifications">
+        <WorkspaceDialog backdropClassName="workspace-drawer mint-drawer" className="modal notifications-modal" aria-label="Notifications">
             <div className="modal-header mint-feature">
               <MintSky layer="feature" scene="notifications" />
               <div>
@@ -3785,11 +3762,10 @@ export default function App() {
             </div>
             <MintSky layer="drawer" scene="notifications" />
           </WorkspaceDialog>
-        </div>
       )}
 
       {backupMessage && (
-        <div className="modal-backdrop" onClick={() => { if (backupMessage.reload) return; setBackupMessage(null); }}>
+        <div className="modal-backdrop">
           <section
             className="modal unsaved-modal"
             role="dialog"
@@ -3826,7 +3802,7 @@ export default function App() {
       )}
 
       {closePrompt && (
-        <div className="modal-backdrop" onClick={() => resolveClosePrompt("cancel")}>
+        <div className="modal-backdrop">
           <section
             className="modal unsaved-modal"
             role="dialog"

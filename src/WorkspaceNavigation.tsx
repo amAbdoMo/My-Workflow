@@ -96,11 +96,12 @@ function visibleTabStops(panel: HTMLElement) {
     .filter((element) => !element.matches(":disabled") && element.getClientRects().length > 0);
 }
 
-function keepDialogFocus(event: React.KeyboardEvent<HTMLElement>, onDismiss: () => void) {
-  if (event.key === "Escape" && !event.defaultPrevented) {
+function keepDialogFocus(event: React.KeyboardEvent<HTMLElement>, onEscape?: () => void) {
+  if (event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing) {
     event.preventDefault();
     event.stopPropagation();
-    onDismiss();
+    if (onEscape) onEscape();
+    else event.currentTarget.querySelector<HTMLElement>(".modal-header button")?.focus();
   }
   if (event.key !== "Tab") return;
   const stops = visibleTabStops(event.currentTarget);
@@ -110,7 +111,10 @@ function keepDialogFocus(event: React.KeyboardEvent<HTMLElement>, onDismiss: () 
   (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
 }
 
-export function WorkspaceDialog({ onDismiss, children, ...props }: React.HTMLAttributes<HTMLElement> & { onDismiss(): void }) {
+export function WorkspaceDialog({ backdropClassName = "", onEscape, children, ...props }: React.HTMLAttributes<HTMLElement> & {
+  backdropClassName?: string;
+  onEscape?(): void;
+}) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const opener = document.activeElement;
@@ -118,8 +122,12 @@ export function WorkspaceDialog({ onDismiss, children, ...props }: React.HTMLAtt
     return () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
   return (
-    <section {...props} ref={panel} role="dialog" aria-modal="true" onKeyDown={(event) => keepDialogFocus(event, onDismiss)}>
-      {children}
-    </section>
+    <div className={`modal-backdrop ${backdropClassName}`} onMouseDown={event => {
+      if (event.target === event.currentTarget) event.preventDefault();
+    }}>
+      <section {...props} ref={panel} role="dialog" aria-modal="true" onKeyDown={event => keepDialogFocus(event, onEscape)}>
+        {children}
+      </section>
+    </div>
   );
 }

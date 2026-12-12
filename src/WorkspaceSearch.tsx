@@ -97,8 +97,7 @@ export default function WorkspaceSearch({ projects, tasks, snippets, clients, on
   }
 
   return (
-    <div className="modal-backdrop find-backdrop" onClick={onClose}>
-      <WorkspaceDialog className="modal find-dialog" aria-label="Search workspace" onDismiss={onClose} onClick={(event) => event.stopPropagation()}>
+    <WorkspaceDialog backdropClassName="find-backdrop" className="modal find-dialog" aria-label="Search workspace" onEscape={onClose}>
         <div className="find-box">
           <WorkspaceIcon name="search" />
           <input data-dialog-focus role="combobox" aria-expanded="true" aria-controls={id}
@@ -119,6 +118,5 @@ export default function WorkspaceSearch({ projects, tasks, snippets, clients, on
         </div>
         {!results.length && <p className="muted" role="status">No matches. Try a different name or keyword.</p>}
       </WorkspaceDialog>
-    </div>
   );
 }

@@ -7,8 +7,7 @@ export function ProductDrawer({ title, context, close, children }: {
   title: string; context: string; close(): void; children: ReactNode;
 }) {
   return createPortal(
-    <div className="modal-backdrop workspace-drawer mint-drawer product-drawer" onClick={close}>
-      <WorkspaceDialog className="modal" aria-label={title} onDismiss={close} onClick={event => event.stopPropagation()}>
+    <WorkspaceDialog backdropClassName="workspace-drawer mint-drawer product-drawer" className="modal" aria-label={title}>
         <div className="modal-header">
           <MintSky layer="feature" scene="products" />
           <div><p className="card-kicker">{context}</p><h2>{title}</h2></div>
@@ -16,8 +15,7 @@ export function ProductDrawer({ title, context, close, children }: {
         </div>
         {children}
         <MintSky layer="drawer" scene="products" />
-      </WorkspaceDialog>
-    </div>, document.querySelector(".app") ?? document.body
+      </WorkspaceDialog>, document.querySelector(".app") ?? document.body
   );
 }
 
