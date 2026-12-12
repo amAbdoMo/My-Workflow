@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
+import { MASKED_MONEY } from "../platform/shared/paymentModel";
 
 export const PrivacyMode = createContext(false);
 
@@ -11,7 +12,12 @@ export function PrivateText({ value, label = "client name", href }: Props) {
   return <Reveal key={value} value={value} label={label} href={href} />;
 }
 
-function Reveal({ value, label, href }: Props) {
+export function PrivateAmount({ value }: { value: string }) {
+  const hidden = useContext(PrivacyMode);
+  return hidden ? <Reveal key={value} value={value} label="amount" mask={MASKED_MONEY} /> : value;
+}
+
+function Reveal({ value, label, href, mask }: Props & { mask?: string }) {
   const [shown, setShown] = useState(false);
   const action = shown ? "Hide " + label : "Reveal " + label;
   const props = {
@@ -35,7 +41,7 @@ function Reveal({ value, label, href }: Props) {
       setShown(!shown);
     },
   };
-  const text = <bdi className={shown ? undefined : "private-blur"} aria-hidden={!shown}>{value}</bdi>;
+  const text = <bdi className={shown ? undefined : "private-blur"} aria-hidden={!shown}>{shown ? value : mask ?? value}</bdi>;
   if (href) {
     return <a {...props} tabIndex={0} role={shown ? undefined : "button"} href={shown ? href : undefined}
       target="_blank" rel="noreferrer">{text}</a>;

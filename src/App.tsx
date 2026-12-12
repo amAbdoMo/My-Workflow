@@ -4,7 +4,7 @@ type ReminderTarget = { text: string; dueAt?: string; repeat?: string };
 type PaymentDraft = { date?: string; amount: string; currency: string; label: string };
 type BackupMessage = { type: string; title: string; message: string; path?: string; reload?: boolean };
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { PrivacyMode, PrivateText } from "./PrivateText";
+import { PrivacyMode, PrivateAmount, PrivateText } from "./PrivateText";
 import "./App.css";
 import "./Workspace.css";
 import "./MintStarfield.css";
@@ -16,7 +16,7 @@ import WorkspaceSearch, { SearchButton } from "./WorkspaceSearch";
 import "./Orbit.css";
 import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
-  formatMoney, MASKED_MONEY, convertMoney, normalizePayments, getPaymentSummary,
+  formatMoney, convertMoney, normalizePayments, getPaymentSummary,
 } from "../platform/shared/paymentModel";
 import ProjectIcon from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
@@ -2225,7 +2225,7 @@ export default function App() {
           <div className="unpaid-card-head">
             <div>
               <p className="card-kicker"><WorkspaceIcon name="wallet" />Unpaid projects</p>
-              <h2>{moneyVisible ? formatMoney(unpaidTotal, unpaidCurrency) : MASKED_MONEY}</h2>
+              <h2><PrivateAmount value={formatMoney(unpaidTotal, unpaidCurrency)} /></h2>
               <small>{rateLabel}</small>
             </div>
             <div className="unpaid-card-tools">
@@ -2405,7 +2405,9 @@ export default function App() {
                       {hasPaymentInfo && (
                         <div className="project-meta-row">
                           {site.price ? (
-                            <span className="project-price" title={moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.paidTotal, site.currency)} paid of ${formatMoney(site.priceValue, site.currency)}` : formatMoney(site.priceValue, site.currency)) : undefined}><span className="badge-text">{moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.remainingValue, site.currency)} left` : formatMoney(site.priceValue, site.currency)) : MASKED_MONEY}</span></span>
+                            <span className="project-price" title={moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.paidTotal, site.currency)} paid of ${formatMoney(site.priceValue, site.currency)}` : formatMoney(site.priceValue, site.currency)) : undefined}><span className="badge-text">
+                              <PrivateAmount value={site.paymentStatus === "partial" ? `${formatMoney(site.remainingValue, site.currency)} left` : formatMoney(site.priceValue, site.currency)} />
+                            </span></span>
                           ) : (
                             <span className="project-price project-price-empty"><span className="badge-text">No price</span></span>
                           )}
@@ -2919,7 +2921,7 @@ export default function App() {
               <button className="icon-action" type="button" aria-label="Close unpaid projects" onClick={() => setShowUnpaid(false)}><WorkspaceIcon name="close" /></button>
             </div>
             <div className="unpaid-panel-total">
-              <div><strong>{moneyVisible ? formatMoney(unpaidTotal, unpaidCurrency) : MASKED_MONEY}</strong><span className="muted">{rateLabel}</span></div>
+              <div><strong><PrivateAmount value={formatMoney(unpaidTotal, unpaidCurrency)} /></strong><span className="muted">{rateLabel}</span></div>
               {currencyControls}
             </div>
           <div className="unpaid-list">
@@ -2933,11 +2935,12 @@ export default function App() {
                     {site.clientName && <small><PrivateText value={site.clientName} /></small>}
                     {site.paymentsList.length > 0 ? (
                       <small className="unpaid-row-detail">
-                        {`${site.paymentsList.length} payment${site.paymentsList.length === 1 ? "" : "s"} • ${moneyVisible ? `${formatMoney(site.paidTotal, site.currency)} of ${formatMoney(site.priceValue, site.currency)}` : "Tap to manage"}`}
+                        {site.paymentsList.length} payment{site.paymentsList.length === 1 ? "" : "s"} •{" "}
+                        <PrivateAmount value={formatMoney(site.paidTotal, site.currency)} /> of <PrivateAmount value={formatMoney(site.priceValue, site.currency)} />
                       </small>
                     ) : null}
                   </span>
-                  <b>{moneyVisible ? formatMoney(convertMoney(site.remainingValue, site.currency, unpaidCurrency, usdEgpRate), unpaidCurrency) : MASKED_MONEY}</b>
+                  <b><PrivateAmount value={formatMoney(convertMoney(site.remainingValue, site.currency, unpaidCurrency, usdEgpRate), unpaidCurrency)} /></b>
                 </div>
               ))
             )}
@@ -2970,15 +2973,15 @@ export default function App() {
                 <div className="payment-totals">
                   <div>
                     <small>{notesProject.paid ? "Logged" : "Paid"}</small>
-                    <strong>{moneyVisible ? formatMoney(notesProject.paidTotal, notesProject.currency) : MASKED_MONEY}</strong>
+                    <strong><PrivateAmount value={formatMoney(notesProject.paidTotal, notesProject.currency)} /></strong>
                   </div>
                   <div>
                     <small>Remaining</small>
-                    <strong>{moneyVisible ? formatMoney(notesProject.remainingValue, notesProject.currency) : MASKED_MONEY}</strong>
+                    <strong><PrivateAmount value={formatMoney(notesProject.remainingValue, notesProject.currency)} /></strong>
                   </div>
                   <div>
                     <small>Total</small>
-                    <strong>{moneyVisible ? formatMoney(notesProject.priceValue, notesProject.currency) : MASKED_MONEY}</strong>
+                    <strong><PrivateAmount value={formatMoney(notesProject.priceValue, notesProject.currency)} /></strong>
                   </div>
                 </div>
                 <div className="progress-track payment-progress" aria-label={`${Math.round(notesProject.paymentPercent)} percent paid`}>
@@ -2990,7 +2993,7 @@ export default function App() {
                       <li key={payment.id}>
                         <span className="payment-part-num" aria-hidden="true">{index + 1}</span>
                         <span className="payment-info">
-                          <strong>{moneyVisible ? formatMoney(payment.amount, payment.currency) : MASKED_MONEY}</strong>
+                          <strong><PrivateAmount value={formatMoney(payment.amount, payment.currency)} /></strong>
                           {(payment.label || payment.date) ? (
                             <small>{[payment.label, payment.date].filter(Boolean).join(" • ")}</small>
                           ) : null}
@@ -3275,7 +3278,7 @@ export default function App() {
                     <li key={payment.id}>
                       <span className="payment-part-num" aria-hidden="true">{index + 1}</span>
                       <span className="payment-info">
-                        <strong>{moneyVisible ? formatMoney(payment.amount, payment.currency) : MASKED_MONEY}</strong>
+                        <strong><PrivateAmount value={formatMoney(payment.amount, payment.currency)} /></strong>
                         {payment.label ? <small>{payment.label}</small> : null}
                       </span>
                       <button

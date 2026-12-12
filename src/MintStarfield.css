@@ -249,7 +249,8 @@ html:not([data-web="1"]) .app .mint-drawer {
   background: transparent;
 }
 
-.mint-drawer .client-row span {
+.mint-drawer .client-row > span {
+  overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
   font-weight: 650;

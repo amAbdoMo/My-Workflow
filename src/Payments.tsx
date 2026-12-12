@@ -1,7 +1,6 @@
-import { PrivateText } from "./PrivateText";
+import { PrivateAmount, PrivateText } from "./PrivateText";
 import type { ProjectSummary, Id, LedgerEntry, Client, Reminder } from "../platform/shared/contracts";
 
-type Money = (cents: number, currency: string) => string;
 type ReminderTarget = Partial<Reminder> & { text: string };
 type ChangeReminder = (reminder: Reminder) => void;
 type LedgerRow = (LedgerEntry & { remaining: number; original: LedgerEntry }) | (ReturnType<typeof projectRow> & { history?: never; notes?: never });
@@ -35,7 +34,7 @@ import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceSummary } fr
 import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
-import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, MASKED_MONEY, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
+import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
 import { categoryOf, entryTypes, loadEntries, readEntries } from "./paymentEntries";
 import { apiFetch } from "./api";
 import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
@@ -98,7 +97,6 @@ function RowNotes({ row }: { row: LedgerRow }) {
 
 interface BalanceProps {
   rows: LedgerRow[];
-  money: Money;
   currency: string;
   usdEgpRate: number;
   direction: typeof directions[number];
@@ -107,7 +105,11 @@ interface BalanceProps {
   showBreakdown: boolean;
 }
 
-function BalanceCard({ rows, direction, selected, onToggle, money, currency, usdEgpRate, showBreakdown }: BalanceProps) {
+function money(cents: number, currency: string) {
+  return <PrivateAmount value={formatMoney(cents / 100, currency)} />;
+}
+
+function BalanceCard({ rows, direction, selected, onToggle, currency, usdEgpRate, showBreakdown }: BalanceProps) {
   const incoming = direction.value === "receive";
   let total = 0, remaining = 0, discounts = 0, open = 0, count = 0;
   for (const row of rows) {
@@ -125,13 +127,12 @@ function BalanceCard({ rows, direction, selected, onToggle, money, currency, usd
     }
   }
   return (
-    <button type="button" className={incoming ? "ledger-total mint-feature" : "ledger-total ledger-out"}
-      aria-pressed={selected} onClick={onToggle}>
+    <div role="group" aria-label={direction.label} className={incoming ? "ledger-total mint-feature" : "ledger-total ledger-out"}>
       {incoming && <MintSky layer="feature" scene="payments" />}
-      <span className="ledger-total-head">
+      <button type="button" className="ledger-total-head" aria-pressed={selected} onClick={onToggle}>
         <WorkspaceIcon name={selected ? "check" : incoming ? "incoming" : "outgoing"} />
         <span>{direction.label}</span>
-      </span>
+      </button>
       <span className="ledger-amounts">
         <strong>{money(remaining, currency)}</strong>
       </span>
@@ -143,7 +144,7 @@ function BalanceCard({ rows, direction, selected, onToggle, money, currency, usd
           {discounts > 0 && <span>Discounts {money(discounts, currency)}</span>}
         </small>
       )}
-    </button>
+    </div>
   );
 }
 
@@ -232,7 +233,7 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
   );
 }
 
-function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }: EditorProps & { money: Money; onEdit(): void; onDelete(): void }) {
+function EntryDetails({ entry, onSave, onEdit, onDelete, reminderProps }: EditorProps & { onEdit(): void; onDelete(): void }) {
   const [kind, setKind] = useState("payment");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(localDate);
@@ -364,7 +365,6 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const reminderProps = { openReminder, formatDueLabel };
-  const money = (cents: number, currency: string) => moneyVisible ? formatMoney(cents / 100, currency) : MASKED_MONEY;
 
   useEffect(() => {
     const reload = () => setEntries(loadEntries());
@@ -487,7 +487,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     searchInput.current?.focus({ preventScroll: true });
   }
 
-  const balanceProps = { rows: matching, currency, usdEgpRate, money, showBreakdown: Boolean(contact) };
+  const balanceProps = { rows: matching, currency, usdEgpRate, showBreakdown: Boolean(contact) };
   const drawerTitle = editing ? selected?.id ? "Edit entry" : "Add entry" : selected?.text;
   return (
     <section className="ledger" aria-label="Payments">
@@ -656,7 +656,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
               <EntryForm entry={selected} people={suggestions} onSave={(next) => save(selected, next)}
                 onCancel={() => switchEditor(false)} reminderProps={reminderProps} />
             ) : (
-              <EntryDetails entry={selected} money={money} onEdit={() => switchEditor(true)}
+              <EntryDetails entry={selected} onEdit={() => switchEditor(true)}
                 onSave={(next) => save(selected, next)} onDelete={() => save(selected, null)} reminderProps={reminderProps} />
             )}
             <MintSky layer="drawer" scene="payments" />

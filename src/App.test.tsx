@@ -274,7 +274,7 @@ test('Collaborator payments track both directions under one filter and accept Ar
     fireEvent.click(button('Close payment'));
   }
   choose('Filter by type', 'Collaborator payment');
-  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('button');
+  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('group');
   expect(cards[0]).toHaveTextContent('E£500.25');
   expect(cards[1]).toHaveTextContent('E£4,000');
   fireEvent.click(button('Manage تصميم جديد'));
@@ -301,7 +301,7 @@ test('one Loan filter preserves both legacy directions and changing direction mo
   fireEvent.click(select('Filter by type'));
   choose('Loan');
   expect(screen.queryByText('Logo')).toBeNull();
-  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('button');
+  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('group');
   expect(cards[0]).toHaveTextContent('$24');
   expect(cards[1]).toHaveTextContent('$20');
   click('Manage Rent');
@@ -358,10 +358,10 @@ test('Payments balance cards filter projects and manual entries, combine with st
   fireEvent.click(receive);
   expect(visible().sort()).toEqual(['Manage Design', 'Manage Logo']);
   expect(receive).toHaveAttribute('aria-pressed', 'true');
-  expect(pay).toHaveTextContent('$17');
+  expect(within(totals).getByRole('group', { name: 'To pay' })).toHaveTextContent('$17');
   fireEvent.click(pay);
   expect(receive).toHaveAttribute('aria-pressed', 'false');
-  expect(receive).toHaveTextContent('$70');
+  expect(within(totals).getByRole('group', { name: 'To receive' })).toHaveTextContent('$70');
   expect(pay).toHaveAttribute('aria-pressed', 'true');
   expect(visible().sort()).toEqual(['Manage Deposit', 'Manage Travel']);
   expect(totals).toHaveTextContent('$17');
@@ -455,7 +455,12 @@ test('Payments combines currencies using the Projects rate and preserves origina
   expect(totals).toHaveTextContent('Discounts $1');
   fireEvent.click(screen.getByRole('button', { name: 'Hide amounts, names and websites' }));
   expect(totals).not.toHaveTextContent('$47');
-  expect(totals).toHaveTextContent('••••••');
+  const balance = within(totals).getAllByRole('button', { name: 'Reveal amount' })[0];
+  fireEvent.click(balance);
+  expect(balance).toHaveAccessibleName('$47');
+  expect(within(totals).getByRole('button', { name: /To receive/i })).toHaveAttribute('aria-pressed', 'false');
+  expect(totals).not.toHaveTextContent('$50');
+  fireEvent.click(balance);
   expect(totals).not.toHaveTextContent(/[$£]/);
   const person = screen.getAllByRole('button', { name: 'Reveal person' })[0];
   fireEvent.click(person);
@@ -483,13 +488,21 @@ test('privacy hides whole prices and reveals one project detail at a time withou
   fireEvent.click(screen.getByRole('button', { name: 'Hide amounts, names and websites' }));
   expect(localStorage.getItem('wizard-schedules-money-visible')).toBe('hidden');
   expect(screen.getByLabelText('Project overview')).not.toHaveTextContent(/[$£]/);
-  expect(card.getByText('••••••')).toBeInTheDocument();
+  const price = card.getByRole('button', { name: 'Reveal amount' });
+  expect(price).not.toHaveTextContent('E£800');
+  fireEvent.click(price);
+  expect(price).toHaveAccessibleName('E£800');
+  expect(screen.getByLabelText('Project overview')).not.toHaveTextContent('E£800');
+  fireEvent.keyDown(price, { key: 'Escape' });
+  expect(price).toHaveAccessibleName('Reveal amount');
+  fireEvent.click(price);
   const name = card.getByRole('button', { name: 'Reveal client name' });
   const site = card.getByRole('button', { name: 'Reveal website' });
   expect(site).not.toHaveAttribute('href');
   expect(site).not.toHaveAttribute('title', url);
   fireEvent.click(name);
   expect(name).toHaveAccessibleName('Acme');
+  expect(price).toHaveAccessibleName('Reveal amount');
   expect(site).not.toHaveAttribute('href');
   expect(fireEvent.click(site)).toBe(false);
   expect(name).toHaveAccessibleName('Reveal client name');

@@ -32,6 +32,7 @@
   border-radius: var(--radius);
 }
 .ledger-total {
+  position: relative;
   display: grid;
   cursor: pointer;
   text-align: start;
@@ -49,23 +50,23 @@
     border-color: color-mix(in srgb, var(--flow) 55%, var(--line));
   }
 }
-.ledger .ledger-total[aria-pressed="true"] {
+.ledger .ledger-total:has(> .ledger-total-head[aria-pressed="true"]) {
   border-color: var(--flow);
   background: color-mix(in srgb, var(--flow) 12%, var(--panel));
 }
-.ledger-total[aria-pressed="true"] .ledger-total-head {
+.ledger-total-head[aria-pressed="true"] {
   color: var(--flow);
 }
-.ledger-total[aria-pressed="true"] .ledger-total-head .workspace-icon {
+.ledger-total-head[aria-pressed="true"] .workspace-icon {
   color: var(--panel);
   background: var(--flow);
 }
-.app .ledger .ledger-total:focus-visible {
+.app .ledger .ledger-total:has(> .ledger-total-head:focus-visible) {
   background: var(--focus-fill);
   color: var(--focus-ink);
   text-decoration: none;
 }
-.app .ledger-total:focus-visible :is(.ledger-count, .ledger-total-head .workspace-icon) {
+.app .ledger-total:has(> .ledger-total-head:focus-visible) :is(.ledger-count, .ledger-total-head .workspace-icon) {
   background: transparent;
   border-color: currentColor;
   color: inherit;
@@ -79,7 +80,16 @@
   font-weight: 600;
 }
 .ledger-amounts, .ledger-summary { grid-column: 1 / -1; }
+.ledger-total-head::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .ledger-total-head {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;

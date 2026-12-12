@@ -1900,12 +1900,79 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   cursor: pointer;
 }
 .app[data-private] .private-blur {
+  position: relative;
   display: inline-block;
+  min-width: min(3.2em, 100%);
   max-width: 100%;
   vertical-align: bottom;
-  filter: blur(4px);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
   user-select: none;
   pointer-events: none;
+  --mist: #81f4db;
+  --haze: #9398ff;
+  --dust: #dcf7ff;
+}
+.app-light[data-private] .private-blur {
+  --mist: #279889;
+  --haze: #7165c6;
+  --dust: #488ac5;
+}
+.app[data-private] .private-blur::before {
+  content: "";
+  position: absolute;
+  inset: -.08em -.1em;
+  background:
+    radial-gradient(ellipse 12% 27% at 36% 37%, var(--dust) 5%, transparent 96%),
+    radial-gradient(ellipse 17% 32% at 64% 51%, var(--mist) 12%, transparent 97%),
+    radial-gradient(ellipse 20% 30% at 23% 55%, var(--mist) 14%, transparent 98%),
+    radial-gradient(ellipse 17% 26% at 82% 54%, var(--haze) 12%, transparent 99%),
+    radial-gradient(ellipse 24% 44% at 47% 48%, var(--haze) 22%, transparent 99%),
+    radial-gradient(ellipse 50% 24% at 50% 61%, var(--dust) 16%, transparent);
+  filter: blur(.105em);
+  opacity: .69;
+}
+.app[data-private] .private-blur::after {
+  content: "";
+  position: absolute;
+  left: 67%;
+  top: 32%;
+  width: .46em;
+  aspect-ratio: 1;
+  clip-path: var(--star-shape);
+  background: var(--dust);
+}
+.app[data-private] .private-value {
+  min-width: min(3.2em, 100%);
+}
+.app[data-private] .client-row > span {
+  flex: 1;
+}
+.app[data-private] .client-row .private-value {
+  min-width: min(6em, 100%);
+  min-height: 32px;
+}
+.app[data-private] .client-row .private-blur {
+  width: 100%;
+  max-width: 9em;
+  line-height: 1.65;
+  white-space: nowrap;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+.app[data-private] .client-row:nth-child(even) .private-blur::before {
+  transform: scaleX(-1);
+}
+.app[data-private] .client-row:nth-child(even) .private-blur::after {
+  left: 27%;
+  top: 43%;
+}
+.app[data-private] .private-value:hover .private-blur::before {
+  opacity: 1;
+}
+.app[data-private] .private-value:has(.private-blur) {
+  text-decoration: none;
 }
 .app[data-private] .private-input:not(:focus):not(:placeholder-shown) {
   -webkit-text-security: disc;
