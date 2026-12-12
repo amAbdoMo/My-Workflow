@@ -834,98 +834,10 @@ button:disabled {
 }
 
 .snippet-actions .primary-action {
+  min-width: 120px;
   color: var(--accent-ink);
   background: var(--accent);
   border-color: transparent;
-}
-
-.editor-chrome {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: var(--radius);
-  background: #171412;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 60px rgba(0, 0, 0, 0.22);
-}
-
-.editor-titlebar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  color: #bdb7af;
-  background: #1e1a17;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: "Cascadia Code", Consolas, monospace;
-  font-size: 0.78rem;
-}
-
-.editor-titlebar strong {
-  margin-left: 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-
-.editor-dot {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-}
-
-.editor-dot-red {
-  background: #ff5f57;
-}
-
-.editor-dot-yellow {
-  background: #ffbd2e;
-}
-
-.editor-dot-green {
-  background: #28c840;
-}
-
-.code-preview {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-  overflow: auto;
-  margin: 0;
-  padding: 16px 18px;
-  color: #d7d1cb;
-  background:
-    linear-gradient(90deg, rgba(255, 122, 0, 0.12) 0 2px, transparent 2px),
-    #1b1715;
-  font-family: "Cascadia Code", Consolas, "Segoe UI", Tahoma, monospace;
-  font-size: 0.86rem;
-  line-height: 1.65;
-  scrollbar-color: color-mix(in srgb, var(--accent), transparent 30%) #241f1b;
-}
-
-.code-preview::-webkit-scrollbar-track,
-.editor-input-wrap::-webkit-scrollbar-track {
-  margin: 6px;
-  background: transparent;
-  border-radius: 999px;
-}
-
-.code-preview::-webkit-scrollbar-thumb,
-.editor-input-wrap::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--warning), transparent 45%);
-}
-
-.code-preview code {
-  display: block;
-  white-space: pre-wrap;
-  overflow-wrap: normal;
-  word-break: normal;
-  unicode-bidi: plaintext;
 }
 
 .snippet-editor {
@@ -936,11 +848,6 @@ button:disabled {
 
 .snippet-editor-row .snippet-editor {
   display: block;
-}
-
-.snippet-editor-row .snippet-editor > .card-kicker,
-.snippet-editor-row .snippet-editor > label {
-  margin-bottom: 12px;
 }
 
 .snippet-editor-fields {
@@ -961,7 +868,7 @@ button:disabled {
   margin-top: 0;
 }
 
-.snippet-editor label {
+.snippet-editor-fields label {
   display: grid;
   gap: 8px;
   color: var(--muted);
@@ -970,9 +877,7 @@ button:disabled {
   text-transform: uppercase;
 }
 
-.snippet-editor input,
-.snippet-editor select,
-.snippet-editor textarea {
+.snippet-editor-fields input {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
@@ -983,71 +888,13 @@ button:disabled {
   outline: none;
 }
 
-.snippet-editor select {
-  cursor: pointer;
-}
-
-.snippet-editor input,
-.snippet-editor select,
+.snippet-editor-fields input,
 .snippet-editor .client-select-button {
   height: 48px;
   min-height: 48px;
 }
 
-.snippet-editor textarea {
-  min-height: 330px;
-  padding: 12px 14px;
-  font-family: "Cascadia Code", Consolas, "Segoe UI", Tahoma, monospace;
-  font-size: 0.86rem;
-  line-height: 1.65;
-  resize: none;
-}
-
-.editor-input-wrap {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
-  height: clamp(360px, 48vh, 520px);
-  min-height: 0;
-  overflow: hidden;
-  background: #1b1715;
-}
-
-.editor-gutter {
-  display: grid;
-  align-content: start;
-  min-height: 0;
-  overflow: hidden;
-  padding: 12px 16px 12px 0;
-  color: #746e68;
-  background: #171412;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  font-family: "Cascadia Code", Consolas, "Segoe UI", Tahoma, monospace;
-  font-size: 0.86rem;
-  line-height: 1.65;
-  text-align: right;
-  user-select: none;
-}
-
-.editor-input-wrap textarea {
-  height: 100%;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
-  color: #d7d1cb;
-  background:
-    linear-gradient(90deg, rgba(255, 122, 0, 0.16) 0 2px, transparent 2px),
-    #1b1715;
-  caret-color: #ff7a00;
-  direction: ltr;
-  unicode-bidi: plaintext;
-  white-space: pre;
-  overflow: auto;
-  overflow-wrap: normal;
-}
-
-.snippet-editor input:focus,
-.snippet-editor select:focus,
-.snippet-editor textarea:focus {
+.snippet-editor-fields input:focus {
   border-color: var(--accent);
 }
 

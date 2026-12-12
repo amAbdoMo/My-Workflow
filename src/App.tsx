@@ -21,6 +21,7 @@ import ProjectIcon from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
 import SnippetList from "./SnippetList";
+import { languages, snippetLanguage } from "./snippetLanguage";
 import { PRODUCTS_KEY } from "./productModel";
 
 function section<P extends object>(load: () => Promise<{ default: React.ComponentType<P> }>) {
@@ -34,6 +35,7 @@ function section<P extends object>(load: () => Promise<{ default: React.Componen
   })));
 }
 
+const SnippetCode = section(() => import("./SnippetCode"));
 const EmailMigration = section(() => import("./EmailMigration"));
 const Payments = section(() => import("./Payments"));
 const Products = section(() => import("./Products"));
@@ -72,7 +74,7 @@ const UNPAID_CURRENCY_KEY = "wizard-schedules-unpaid-currency";
 const MONEY_VISIBILITY_KEY = "wizard-schedules-money-visible";
 const USD_EGP_RATE_KEY = "wizard-schedules-usd-egp-rate";
 const EMPTY_FORM_FIELDS = { name: "", url: "", clientId: "", price: "", currency: "USD", paid: false, payments: [], start: "", deadlineDays: "", deadline: "" };
-const EMPTY_SNIPPET = { title: "", category: "WooCommerce", content: "" };
+const EMPTY_SNIPPET = { title: "", category: "WooCommerce", content: "", language: "" };
 function createBlankNote() {
   return { id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, text: "", done: false };
 }
@@ -385,33 +387,6 @@ function PaymentBadge({ status }: { status: string }) {
   );
 }
 
-function EditorChrome({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="editor-chrome">
-      <div className="editor-titlebar">
-        <span className="editor-dot editor-dot-red" />
-        <span className="editor-dot editor-dot-yellow" />
-        <span className="editor-dot-green" />
-        <strong>{title}</strong>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function CodePreview({ title, content }: { title: string; content: string }) {
-  const lines = String(content || " ").split(/\r?\n/);
-  return (
-    <EditorChrome title={title}>
-      <pre className="code-preview" role="region" tabIndex={0} aria-label={`${title} code preview`}>
-        <code>{lines.map((line, index) => (
-          <span className="code-line" key={index}><span className="code-line-number" aria-hidden="true">{index + 1}</span>{line}</span>
-        ))}</code>
-      </pre>
-    </EditorChrome>
-  );
-}
-
 const PTR_THRESHOLD = 76;
 const PTR_START_SLOP = 8;
 const PTR_MAX_PULL = 132;
@@ -421,7 +396,7 @@ const PTR_MAX_PULL = 132;
 const PTR_RETURN_MS = 320;
 const PTR_BLOCKED_TARGETS = [
   "input", "textarea", "select", "button", "a", "label", "[contenteditable]", "[role='slider']",
-  ".modal", ".client-select-menu", ".snippet-list", ".email-log-list", ".code-preview", ".editor-input-wrap",
+  ".modal", ".client-select-menu", ".snippet-list", ".email-log-list", ".snippet-code",
 ].join(", ");
 
 function usePullToRefresh(scrollRef: React.RefObject<HTMLElement | null>) {
@@ -717,7 +692,8 @@ export default function App() {
   const [modalPayAmount, setModalPayAmount] = useState("");
   const [modalPayCurrency, setModalPayCurrency] = useState("USD");
   const [modalPayLabel, setModalPayLabel] = useState("");
-  const [copyState, setCopyState] = useState("");
+  const [copiedSnippet, setCopiedSnippet] = useState<string | null>(null);
+  const [snippetError, setSnippetError] = useState("");
   const [theme, setTheme] = useState<string>(getInitialTheme);
   const [draggingNoteId, setDraggingNoteId] = useState<string | null>(null);
   const [unpaidCurrency, setUnpaidCurrency] = useState(() => normalizeCurrency(localStorage.getItem(UNPAID_CURRENCY_KEY)));
@@ -732,7 +708,6 @@ export default function App() {
 
   const [backupMessage, setBackupMessage] = useState<BackupMessage | null>(null);
   const closePromptResolverRef = useRef<((action: string) => void) | null>(null);
-  const snippetEditorGutterRef = useRef<HTMLDivElement>(null);
   const topbarActionsRef = useRef<HTMLDivElement>(null);
   const topbarMenuButtonRef = useRef<HTMLButtonElement>(null);
   const appScrollRef = useRef<HTMLDivElement>(null);
@@ -1192,7 +1167,9 @@ export default function App() {
       .filter((snippet) => snippetCategory === "All" || (snippet.category || "Uncategorized") === snippetCategory)
       .filter((snippet) => {
         if (!query) return true;
-        return `${snippet.title} ${snippet.category} ${snippet.content}`.toLowerCase().includes(query);
+        const lang = snippetLanguage(snippet);
+        return lang === query || languages[lang].toLowerCase().includes(query)
+          || `${snippet.title} ${snippet.category} ${snippet.content}`.toLowerCase().includes(query);
       })
       .sort((a, b) => a.title.localeCompare(b.title));
   }, [snippetCategory, snippetSearch, snippets]);
@@ -1780,6 +1757,7 @@ export default function App() {
       title,
       category: snippetForm.category.trim() || "Uncategorized",
       content: snippetForm.content,
+      language: snippetForm.language || undefined,
       updatedAt: now,
     };
     const id = snippetEditId || `snippet-${Date.now()}`;
@@ -1917,6 +1895,7 @@ export default function App() {
       title: snippet.title || "",
       category: snippet.category || "WooCommerce",
       content: snippet.content || "",
+      language: snippet.language || "",
     });
     setSnippetEditId(snippet.id);
     setSelectedSnippetId(snippet.id);
@@ -1925,35 +1904,9 @@ export default function App() {
   }
 
   function handleSaveSnippet() {
-    const title = snippetForm.title.trim();
-    if (!title || !snippetForm.content.trim()) return;
-    const now = new Date().toISOString();
-    const payload = {
-      title,
-      category: snippetForm.category.trim() || "Uncategorized",
-      content: snippetForm.content,
-      updatedAt: now,
-    };
-
-    if (snippetEditId) {
-      setSnippets((current) => current.map((snippet) => (snippet.id === snippetEditId ? { ...snippet, ...payload } : snippet)));
-      setSelectedSnippetId(snippetEditId);
-    } else {
-      const id = `snippet-${Date.now()}`;
-      const nextSnippet = { ...payload, id, createdAt: now };
-      setSnippets((current) => [...current, nextSnippet]);
-      setSelectedSnippetId(id);
-    }
-
-    resetSnippetForm();
+    if (!saveSnippetForm()) return;
     setSnippetView("preview");
     appScrollRef.current?.scrollTo?.(0, 0);
-  }
-
-  function handleSnippetEditorScroll(event: React.UIEvent<HTMLTextAreaElement>) {
-    if (snippetEditorGutterRef.current) {
-      snippetEditorGutterRef.current.scrollTop = event.currentTarget.scrollTop;
-    }
   }
 
   function handleDeleteSnippet(snippetId: string) {
@@ -1968,6 +1921,7 @@ export default function App() {
 
   async function handleCopySnippet(snippet: Snippet) {
     if (!snippet) return;
+    setSnippetError("");
     try {
       let clipboardOk = false;
       try { clipboardOk = navigator.clipboard?.writeText != null; } catch {}
@@ -1983,11 +1937,11 @@ export default function App() {
         document.execCommand("copy");
         document.body.removeChild(textarea);
       }
-      setCopyState(`Copied ${snippet.title}`);
+      setCopiedSnippet(snippet.id);
+      window.setTimeout(() => setCopiedSnippet(current => current === snippet.id ? null : current), 1800);
     } catch {
-      setCopyState("Copy failed");
+      setSnippetError("Copy failed. Select the code and copy it manually.");
     }
-    window.setTimeout(() => setCopyState(""), 1800);
   }
 
   function downloadBlob(blob: Blob, filename: string) {
@@ -2000,9 +1954,10 @@ export default function App() {
   }
 
   async function handleExportSnippets(scope: string) {
+    setSnippetError("");
     const tools = await import("./zipTools").catch(() => null);
     if (!tools) {
-      setCopyState("Export could not load. Check your connection and reload.");
+      setSnippetError("Export could not load. Check your connection and reload.");
       return;
     }
     const { createZip, snippetFileName } = tools;
@@ -2515,7 +2470,7 @@ export default function App() {
               className="search-input"
               type="search"
               placeholder="Search snippets"
-              aria-label="Search titles, categories, or code"
+              aria-label="Search titles, categories, languages, or code"
               value={snippetSearch}
               onChange={(event) => setSnippetSearch(event.target.value)}
             />
@@ -2560,7 +2515,7 @@ export default function App() {
             </div>
           </section>
 
-          {copyState && <div className="snippet-toast">{copyState}</div>}
+          {snippetError && <div className="snippet-toast" role="alert">{snippetError}</div>}
 
           <section className="snippet-workspace">
             <SnippetList {...{ filteredSnippets, showSnippetLibrarySky, selectedSnippet, setSelectedSnippetId, setSnippetView, appScrollRef }} />
@@ -2575,8 +2530,10 @@ export default function App() {
                       <h2>{selectedSnippet.title}</h2>
                     </div>
                     <div className="snippet-actions">
-                      <button className="primary-action" type="button" onClick={() => handleCopySnippet(selectedSnippet)}>
-                        <WorkspaceIcon name="copy" />Copy code
+                      <button className="primary-action" type="button" aria-live="polite" onClick={() => handleCopySnippet(selectedSnippet)}>
+                        {copiedSnippet === selectedSnippet.id
+                          ? <><WorkspaceIcon name="check" />Copied</>
+                          : <><WorkspaceIcon name="copy" />Copy code</>}
                       </button>
                       <button type="button" onClick={() => handleEditSnippet(selectedSnippet)}>
                         <WorkspaceIcon name="edit" />Edit
@@ -2586,14 +2543,15 @@ export default function App() {
                       </WorkspaceActions>
                     </div>
                   </div>
-                  <CodePreview title={selectedSnippet.title} content={selectedSnippet.content} />
-                  <p className="snippet-scroll-hint muted">Scroll within the code area to view long lines.</p>
+                  {snippetView !== "editor" && <Suspense fallback={<p role="status">Loading code…</p>}>
+                    <SnippetCode key={selectedSnippet.id} language={selectedSnippet.language} content={selectedSnippet.content || ""} mobile={mobileSchedule} />
+                  </Suspense>}
                 </>
               ) : (
                 <div className="empty-inline mint-feature">
                   {!showSnippetLibrarySky && <MintSky layer="feature" scene="snippets" />}
-                  <span className="code-emblem"><WorkspaceIcon name="terminal" /></span>
-                  <strong>Choose a snippet to preview.</strong>
+                  <div className="code-orbit" aria-hidden="true"><WorkspaceIcon name="terminal" /></div>
+                  <strong>{filteredSnippets.length ? "Choose a snippet to preview" : "No snippets to preview"}</strong>
                 </div>
               )}
             </article>
@@ -2601,7 +2559,7 @@ export default function App() {
 
           {snippetView === "editor" && <section className="snippet-editor-row">
             <button className="workspace-back" type="button" onClick={() => { setSnippetCategoryMenuOpen(false); setSnippetView(selectedSnippet ? "preview" : "browse"); }}><WorkspaceIcon name="back" />Back to snippets</button>
-            <WorkspaceHeading title={snippetEditId ? "Edit snippet" : "Add snippet"} description="Keep reusable code grouped and easy to find." />
+            <WorkspaceHeading title={snippetEditId ? "Edit snippet" : "Add snippet"} description="Language is detected automatically. You can change it above the code." />
             <article className="snippet-editor mint-feature" onClick={() => setSnippetCategoryMenuOpen(false)}>
               <MintSky layer="feature" scene="snippets" />
               <div className="snippet-editor-fields">
@@ -2675,29 +2633,16 @@ export default function App() {
                   </label>
                 )}
               </div>
-              <label>
-                Code
-                <EditorChrome title={snippetForm.title || "Untitled snippet"}>
-                  <div className="editor-input-wrap">
-                    <div className="editor-gutter" ref={snippetEditorGutterRef} aria-hidden="true">
-                      {String(snippetForm.content || "\n").split(/\r?\n/).map((_, index) => (
-                        <span key={index}>{index + 1}</span>
-                      ))}
-                    </div>
-                    <textarea
-                      value={snippetForm.content}
-                      placeholder="Paste your PHP, CSS, JS, or notes here..."
-                      spellCheck={false}
-                      onScroll={handleSnippetEditorScroll}
-                      onChange={(event) => setSnippetForm((current) => ({ ...current, content: event.target.value }))}
-                    />
-                  </div>
-                </EditorChrome>
-              </label>
+              <Suspense fallback={<p role="status">Loading editor…</p>}>
+                <SnippetCode key={snippetEditId || "new"} content={snippetForm.content} language={snippetForm.language} mobile={mobileSchedule}
+                  onChange={content => setSnippetForm(current => ({ ...current, content }))}
+                  onLanguage={language => setSnippetForm(current => ({ ...current, language }))}
+                  onSave={handleSaveSnippet} />
+              </Suspense>
               <div className="modal-actions snippet-editor-actions">
                 <button type="button" onClick={resetSnippetForm}>Clear</button>
                 <button type="button" onClick={() => { setSnippetCategoryMenuOpen(false); setSnippetView(selectedSnippet ? "preview" : "browse"); }}>Cancel</button>
-                <button className="primary-action" type="button" onClick={handleSaveSnippet}>{snippetEditId ? "Save changes" : "Add snippet"}</button>
+                <button className="primary-action" type="button" disabled={!snippetForm.title.trim() || !snippetForm.content.trim()} onClick={handleSaveSnippet}>{snippetEditId ? "Save changes" : "Add snippet"}</button>
               </div>
             </article>
           </section>}

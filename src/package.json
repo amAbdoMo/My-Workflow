@@ -12,9 +12,22 @@
     "compile": "tsc -p ../platform && tsc -p ../worker"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-css": "6.3.1",
+    "@codemirror/lang-html": "6.4.12",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/lang-php": "6.0.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
     "@fontsource-variable/cairo": "5.3.1",
     "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
+    "@lezer/highlight": "1.2.5",
     "lucide-react": "1.90.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"

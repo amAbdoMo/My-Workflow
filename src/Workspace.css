@@ -828,7 +828,7 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   font-size: 0.77rem;
 }
 .workspace-content .snippet-list-item {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   min-height: 58px;
   gap: 7px;
@@ -856,6 +856,17 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   width: 14px;
   height: 14px;
 }
+.workspace-content .snippet-list-item .snippet-type {
+  color: var(--muted);
+  font: 700 0.67rem var(--font-main);
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+.snippet-list-item .snippet-type[data-language="php"] { color: var(--iris); }
+.snippet-list-item .snippet-type[data-language="css"] { color: var(--accent-strong); }
+.snippet-list-item .snippet-type:is([data-language="js"], [data-language="json"]) { color: var(--warning); }
+.snippet-list-item .snippet-type[data-language="html"] { color: var(--danger); }
+.app .snippet-list-item:focus-visible :is(.snippet-type, .workspace-icon) { color: inherit; }
 .workspace-content .snippet-list-item:is(:hover, .snippet-list-item-active) {
   background: color-mix(in srgb, var(--accent) 11%, var(--panel));
 }
@@ -880,7 +891,7 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   display: none;
 }
 .workspace-content .snippet-editor-row {
-  max-width: 900px;
+  max-width: 1100px;
   margin: 0;
 }
 .workspace-content .snippet-editor-fields {
@@ -893,45 +904,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 .workspace-content .snippet-editor-actions {
   margin-top: 13px;
 }
-.workspace-content .editor-chrome {
-  border: 1px solid var(--line);
-  border-radius: 7px;
-}
-.workspace-content .editor-titlebar {
-  background: #182534;
-}
-.workspace-content .editor-titlebar [class^="editor-dot"] {
-  display: none;
-}
-.workspace-content :is(.code-preview, .editor-input-wrap) {
-  background: #101b27;
-}
-.workspace-content .code-preview {
-  white-space: pre;
-}
-.workspace-content .code-preview code {
-  display: block;
-  white-space: pre;
-  overflow-wrap: normal;
-  width: max-content;
-  min-width: 100%;
-}
-.workspace-content .code-line {
-  display: block;
-}
-.workspace-content .code-line-number {
-  display: inline-block;
-  width: 3ch;
-  margin-right: 1.4ch;
-  color: #8ca6b9;
-  text-align: end;
-  user-select: none;
-}
-.snippet-scroll-hint {
-  margin: 8px 0 0;
-  font-size: 0.75rem;
-}
-
 /* To-do workspace */
 .todo-summary-strip {
   display: flex;
@@ -1739,12 +1711,10 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-content .snippet-actions button {
     min-height: 44px;
+    min-width: 0;
   }
   .workspace-content .snippet-editor-fields {
     grid-template-columns: 1fr;
-  }
-  .workspace-content .code-preview {
-    min-height: 130px;
   }
   .todo-summary-strip {
     margin-bottom: 8px;
