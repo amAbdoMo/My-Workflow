@@ -1,6 +1,6 @@
-import { apiFetch, getApiBase, getAuthQuery } from "./api";
+import { apiFetch, DEFAULT_REMOTE_BASE, getApiBase, getAuthQuery } from "./api";
 import { PAYMENTS_KEY } from "../platform/shared/paymentModel";
-import { PRODUCTS_KEY } from "./productModel";
+import { PRODUCTS_KEY, type PluginDiscovery } from "./productModel";
 
 const META_KEY = "wizard-sync-meta";
 
@@ -226,6 +226,34 @@ export function stopSync() {
   pushTimer = pullTimer = undefined;
 }
 
+const pluginEndpoint = "/api/github/plugins";
+let privateJob: Promise<PluginDiscovery> | undefined;
+
+export function syncPrivatePlugins(force = false) {
+  return privateJob ??= scanPrivate(force).finally(() => { privateJob = undefined; });
+}
+
+async function scanPrivate(force: boolean) {
+  const session = lifetime;
+  const status = await apiFetch<PluginDiscovery>(pluginEndpoint);
+  if (!force && (!status.privateDue || status.privateSource === "server")) return status;
+  const desktop = window.wizardApp?.privatePlugins;
+  const send = (body: unknown) => apiFetch<PluginDiscovery>(pluginEndpoint + "/private", { method: "POST", body });
+  if (!desktop || status.privateSource === "server" || getApiBase() !== DEFAULT_REMOTE_BASE) {
+    return force ? send({ request: true }) : status;
+  }
+  if (!session || status.owner.toLowerCase() !== "amabdomo") return status;
+  await syncProductChanges();
+  if (session.signal.aborted) return status;
+  const report = await desktop().catch(() => ({ unavailable: true }));
+  await syncProductChanges();
+  if (session.signal.aborted || getApiBase() !== DEFAULT_REMOTE_BASE) return status;
+  const result = await send(report);
+  window.dispatchEvent(new CustomEvent("wizard-private-result", { detail: result }));
+  schedulePull();
+  return result;
+}
+
 export function initSync(data: Changes) {
   stopSync();
   trackLocalEdits();
@@ -233,6 +261,17 @@ export function initSync(data: Changes) {
   lifetime = new AbortController();
   const { signal } = lifetime;
   schedulePush();
+  if (window.wizardApp?.privatePlugins && getApiBase() === DEFAULT_REMOTE_BASE) {
+    const scan = () => void syncPrivatePlugins().catch(() => {});
+    const startup = window.setTimeout(scan, 1500);
+    const retry = window.setInterval(scan, 5 * 60_000);
+    window.addEventListener("online", scan, { signal });
+    window.addEventListener("wizard-private-scan", scan, { signal });
+    signal.addEventListener("abort", () => {
+      window.clearTimeout(startup);
+      window.clearInterval(retry);
+    }, { once: true });
+  }
   document.addEventListener("visibilitychange", schedulePull, { signal });
   window.addEventListener("focus", schedulePull, { signal });
   window.addEventListener("online", schedulePull, { signal });
@@ -262,4 +301,5 @@ export function initSync(data: Changes) {
   channel.addEventListener("notification", event => {
     window.dispatchEvent(new CustomEvent("wizard-notification", { detail: JSON.parse(event.data) }));
   });
+  channel.addEventListener("scan-private", () => window.dispatchEvent(new Event("wizard-private-scan")));
 }

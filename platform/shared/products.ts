@@ -14,6 +14,7 @@ export interface Release {
 export interface Product {
   id: string;
   githubRepoId?: number;
+  githubPrivate?: boolean;
   name: string;
   kind: string;
   plan: string;
@@ -26,7 +27,26 @@ export interface Product {
   releases: Release[];
 }
 
+export interface PrivatePlugin {
+  id: number;
+  repo: string;
+  name: string;
+  summary: string;
+  version: string;
+  releases: { id: number; version: string; date: string; notes: string; downloads: number }[];
+}
+
+export interface PrivateScan {
+  plugins: PrivatePlugin[];
+  failed: boolean;
+}
+
 export interface PluginDiscovery {
+  privateSource: "server" | "desktop";
+  privateChecked: number;
+  privateError: string;
+  privateRequested: boolean;
+  privateDue: boolean;
   owner: string;
   enabled: boolean;
   scanning: boolean;
@@ -37,6 +57,7 @@ export interface PluginDiscovery {
     name: string;
     version: string;
     productId?: string;
+    private?: boolean;
     releaseError?: string;
     status: "Imported" | "Existing" | "Archived" | "Name conflict" | "Removed";
   }[];

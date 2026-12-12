@@ -1,19 +1,15 @@
+import { header, readHostedPlugins, type Repository } from "../shared/githubPlugins";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { githubRepo, type PluginDiscovery, type Product } from "../shared/products";
+import { githubRepo, type PluginDiscovery, type Product, type PrivateScan, type PrivatePlugin } from "../shared/products";
 import { requireAuth } from "./auth";
-import { githubStatus, products, saveCatalog, syncDue } from "./catalog";
+import { githubStatus, mergeReleases, products, recordGithubCheck, saveCatalog, syncDue } from "./catalog";
 import { db } from "./store";
 
 const owner = process.env.WIZARD_GITHUB_OWNER || "amAbdoMo";
 const interval = 6 * 3600000;
 const api = "https://api.github.com";
-interface Repository {
-  id: number; full_name: string; fork: boolean; archived: boolean; private: boolean;
-  disabled: boolean; language: string | null; topics?: string[]; pushed_at: string; size: number;
-}
-interface Header { name: string; version: string; summary: string }
-interface Candidate extends Header { id: number; repo: string; pushedAt: string }
+interface Candidate { name: string; version: string; summary: string; private?: boolean; id: number; repo: string; pushedAt: string }
 
 db.exec("CREATE TABLE IF NOT EXISTS plugin_discovery (" +
   "owner TEXT PRIMARY KEY, enabled INTEGER NOT NULL, checked INTEGER NOT NULL DEFAULT 0," +
@@ -24,6 +20,15 @@ db.prepare("INSERT OR IGNORE INTO plugin_discovery(owner,enabled) VALUES (?,?)")
 const source = db.prepare("SELECT product FROM plugin_sources WHERE repo_id=?");
 const state = () => db.prepare("SELECT * FROM plugin_discovery WHERE owner=?").get(owner)!;
 let running: Promise<void> | undefined;
+let privateRun: Promise<void> | undefined;
+db.exec("CREATE TABLE IF NOT EXISTS private_discovery (owner TEXT PRIMARY KEY, checked INTEGER NOT NULL DEFAULT 0," +
+  "error TEXT NOT NULL DEFAULT '', requested INTEGER NOT NULL DEFAULT 0, found TEXT NOT NULL DEFAULT '[]') STRICT");
+db.prepare("INSERT OR IGNORE INTO private_discovery(owner) VALUES (?)").run(owner);
+const privateState = () => db.prepare("SELECT * FROM private_discovery WHERE owner=?").get(owner)!;
+
+function privateDue(row: ReturnType<typeof privateState>, enabled: boolean) {
+  return !!row.requested || (enabled && Date.now() - Number(row.checked) >= (row.error ? 3600000 : interval));
+}
 
 function match(item: Candidate, items: Product[]) {
   const linked = source.get(item.id)?.product;
@@ -36,13 +41,19 @@ function match(item: Candidate, items: Product[]) {
 export function discoveryStatus(): PluginDiscovery {
   const row = state();
   const items = products();
+  const access = privateState();
+  const restricted: Candidate[] = JSON.parse(String(access.found));
   const candidates: Candidate[] = JSON.parse(String(row.found));
+  const combined = [...restricted, ...candidates.filter(item => !restricted.some(p => p.id === item.id))];
   return {
-    owner, enabled: Boolean(row.enabled), scanning: !!running, checked: Number(row.checked), error: String(row.error),
-    plugins: candidates.map(item => {
+    owner, enabled: Boolean(row.enabled), scanning: !!running || !!privateRun, checked: Number(row.checked), error: String(row.error),
+    privateSource: process.env.WIZARD_GITHUB_TOKEN ? "server" : "desktop",
+    privateChecked: Number(access.checked), privateError: String(access.error),
+    privateRequested: !!access.requested, privateDue: privateDue(access, !!row.enabled),
+    plugins: combined.map(item => {
       const { product, linked } = match(item, items);
       const check = product?.syncGithub && !product.archived ? githubStatus(product) : undefined;
-      return { name: item.name, repo: item.repo, version: item.version, productId: product?.id,
+      return { name: item.name, repo: item.repo, version: item.version, productId: product?.id, private: !!item.private,
         releaseError: check?.error ? String(check.error) : undefined,
         status: product ? product.archived ? "Archived" : product.githubRepoId === item.id ? "Imported" : "Existing" :
           linked ? "Removed" : "Name conflict" };
@@ -63,29 +74,6 @@ async function github(url: string, request: typeof fetch, range = false) {
     throw new Error("GitHub returned " + response.status + ". Try scanning again later.");
   }
   return response;
-}
-
-async function header(response: Response): Promise<Header | undefined> {
-  const reader = response.body?.getReader();
-  if (!reader) return;
-  const bytes = new Uint8Array(8192);
-  let length = 0;
-  try {
-    while (length < bytes.length) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      const slice = chunk.value.subarray(0, bytes.length - length);
-      bytes.set(slice, length);
-      length += slice.length;
-    }
-  } finally { await reader.cancel(); }
-  const lines = new TextDecoder().decode(bytes.subarray(0, length)).split(/[\r\n]+/);
-  const field = (name: string) => {
-    const prefix = new RegExp("^[\\t /*#@]*" + name + "\\s*:", "i");
-    return lines.find(line => prefix.test(line))?.replace(prefix, "").replace(/\s*\*\/.*$/, "").trim() || "";
-  };
-  const name = field("Plugin Name").slice(0, 100);
-  if (name) return { name, version: field("Version").slice(0, 50), summary: field("Description").slice(0, 200) };
 }
 
 async function inspect(repo: Repository, request: typeof fetch) {
@@ -135,22 +123,75 @@ async function discover(request: typeof fetch, force: boolean) {
 }
 
 // Re-read after the network work and merge without replacing changes made during the scan.
-function importPlugins(found: Candidate[], notify: () => void) {
+function importPlugins(found: Candidate[], notify: () => void, reports: PrivatePlugin[] = []) {
   const items = products(true);
-  const count = items.length;
+  const checks = new Map<Product, number>();
+  let changed = false;
   for (const plugin of found) {
-    const { product, linked, conflict } = match(plugin, items);
-    if (product || linked || conflict) continue;
-    items.push({ id: randomUUID(), githubRepoId: plugin.id, name: plugin.name, kind: "Plugin",
-      plan: "Free", summary: plugin.summary, repo: "https://github.com/" + plugin.repo,
-      website: "", syncGithub: true, archived: false, releases: [] });
+    const { product: existing, linked, conflict } = match(plugin, items);
+    let product = existing;
+    if (!product) {
+      if (linked || conflict) continue;
+      product = { id: randomUUID(), githubRepoId: plugin.id, name: plugin.name, kind: "Plugin",
+        plan: plugin.private ? "Pro" : "Free", summary: plugin.summary, repo: "https://github.com/" + plugin.repo,
+        website: "", syncGithub: true, archived: false, releases: [] };
+      items.push(product);
+      changed = true;
+    }
+    if (product.archived || githubRepo(product.repo).toLowerCase() !== plugin.repo.toLowerCase()) continue;
+    if (!!product.githubPrivate !== !!plugin.private) {
+      product.githubPrivate = !!plugin.private;
+      changed = true;
+    }
+    const report = reports.find(p => p.id === plugin.id);
+    if (report && product.syncGithub) {
+      const { added, downloads } = mergeReleases(product, report.releases);
+      checks.set(product, downloads);
+      if (added) changed = true;
+    }
   }
-  if (items.length !== count) saveCatalog(items, notify);
+  if (changed) saveCatalog(items, notify);
+  for (const [product, downloads] of checks) recordGithubCheck(product, "", downloads);
   // Keep deleted products deleted, even if the repository is renamed.
   for (const plugin of found) {
     const { product } = match(plugin, items);
     if (product) db.prepare("INSERT OR REPLACE INTO plugin_sources VALUES (?,?)").run(plugin.id, product.id);
   }
+}
+
+function acceptPrivateScan(report: PrivateScan, notify: () => void) {
+  const found: Candidate[] = report.plugins.map(p => ({
+    id: p.id, repo: p.repo, name: p.name, version: p.version, summary: p.summary, private: true, pushedAt: "",
+  }));
+  importPlugins(found, notify, report.plugins);
+  const error = report.failed ? "Some private repositories could not be read. Check GitHub access and scan again." : "";
+  db.prepare("UPDATE private_discovery SET checked=?,error=?,requested=0,found=? WHERE owner=?")
+    .run(Date.now(), error, JSON.stringify(found), owner);
+}
+
+function privateFailure(message: string) {
+  db.prepare("UPDATE private_discovery SET checked=?,error=?,requested=0 WHERE owner=?").run(Date.now(), message, owner);
+}
+
+export function scanHostedPrivate(notify: () => void, force = false, request = fetch) {
+  if (privateRun) return privateRun;
+  const token = process.env.WIZARD_GITHUB_TOKEN;
+  if (!token || (!force && !privateDue(privateState(), !!state().enabled))) return;
+  privateRun = readHostedPlugins(owner, token, request).then(report => {
+    if (force || state().enabled) acceptPrivateScan(report, notify);
+  }).catch(() => privateFailure("Private import failed. Check the server token and repository access."))
+    .finally(() => { privateRun = undefined; });
+  return privateRun;
+}
+
+function validReport(report: PrivateScan) {
+  const text = (v: string, max: number) => typeof v === "string" && v.length <= max;
+  return typeof report?.failed === "boolean" && Array.isArray(report.plugins) && report.plugins.length <= 500 &&
+    report.plugins.every(p => p && Number.isSafeInteger(p.id) && text(p.repo, 150) && /^[\w-]+\/[\w.-]+$/.test(p.repo) &&
+      p.repo.split("/")[0].toLowerCase() === owner.toLowerCase() && text(p.name, 100) && p.name.trim() &&
+      text(p.summary, 200) && text(p.version, 50) && Array.isArray(p.releases) && p.releases.length <= 500 &&
+      p.releases.every(r => r && Number.isSafeInteger(r.id) && text(r.version, 128) && text(r.notes, 16000) &&
+        text(r.date, 10) && /^\d{4}-\d\d-\d\d$/.test(r.date) && Number.isSafeInteger(r.downloads)));
 }
 
 export function scanPlugins(notify: () => void, force = false, request = fetch) {
@@ -172,10 +213,22 @@ export function scanPlugins(notify: () => void, force = false, request = fetch) 
   return running;
 }
 
-export function pluginDiscovery(notify: () => void) {
+export function pluginDiscovery(notify: () => void, requestDesktop: () => void) {
   const router = Router();
   router.use((req, res, next) => { if (requireAuth(req, res)) next(); });
   router.get("/", (_req, res) => res.json(discoveryStatus()));
+  router.post("/private", async (req, res, next) => {
+    try {
+      if (process.env.WIZARD_GITHUB_TOKEN) await scanHostedPrivate(notify, true);
+      else if (req.body?.request === true) {
+        db.prepare("UPDATE private_discovery SET requested=1 WHERE owner=?").run(owner);
+        requestDesktop();
+      } else if (req.body?.unavailable === true) privateFailure("Check the GitHub CLI sign-in on your Windows PC.");
+      else if (validReport(req.body)) acceptPrivateScan(req.body, notify);
+      else return res.status(400).json({ error: "Invalid private plugin report." });
+      res.json(discoveryStatus());
+    } catch (e) { next(e); }
+  });
   router.put("/", (req, res) => {
     if (typeof req.body?.enabled !== "boolean") return res.status(400).json({ error: "Choose whether to import automatically." });
     db.prepare("UPDATE plugin_discovery SET enabled=? WHERE owner=?").run(Number(req.body.enabled), owner);

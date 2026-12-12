@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("wizardStorage", {
 } satisfies NotesBridge);
 
 contextBridge.exposeInMainWorld("wizardApp", {
+  privatePlugins: () => ipcRenderer.invoke("wizard-github:private-plugins"),
   backup: (data) => ipcRenderer.invoke("wizard-app:backup", data),
   restore: () => ipcRenderer.invoke("wizard-app:restore"),
   notify: (payload) => ipcRenderer.invoke("wizard-app:notify", payload),

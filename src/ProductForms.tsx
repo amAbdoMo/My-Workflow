@@ -27,7 +27,7 @@ export function ProductForm({ product, close, save }: EditorProps & { product?: 
     event.preventDefault();
     const repo = link(form.repo);
     const website = link(form.website);
-    if (form.syncGithub && !githubRepo(repo)) return setError("Use a public GitHub repository URL or switch off automatic sync.");
+    if (form.syncGithub && !githubRepo(repo)) return setError("Use a GitHub repository URL or switch off automatic sync.");
     if (!form.name.trim()) return setError("Enter a product name.");
     if ((form.repo.trim() && !repo) || (form.website.trim() && !website)) return setError("Use a web address without embedded credentials.");
     if (form.releases.some(r => !editions(form.plan).includes(r.edition))) {
@@ -46,7 +46,7 @@ export function ProductForm({ product, close, save }: EditorProps & { product?: 
       <p className="muted">{form.plan === "Free" ? "You can add a Pro edition later." : "Manage license keys for the Pro edition on your server."}</p>
       <label>Short description<input value={form.summary} maxLength={200} placeholder="What does it do?" onChange={e => set({ ...form, summary: e.target.value })} /></label>
       <label>Repository<input inputMode="url" placeholder="github.com/owner/repository" value={form.repo} onChange={e => set({ ...form, repo: e.target.value })} /></label>
-      {product && <label className="product-check"><input type="checkbox" checked={!!form.syncGithub} onChange={e => set({ ...form, syncGithub: e.target.checked })}/>Sync public GitHub releases</label>}
+      {product && <label className="product-check"><input type="checkbox" checked={!!form.syncGithub} onChange={e => set({ ...form, syncGithub: e.target.checked })}/>Sync GitHub releases</label>}
       {form.syncGithub && <p className="muted">Import new stable releases into {form.plan === "Pro" ? "Pro" : "Free"} every six hours. Add a ZIP from Releases when you want to deliver an update.</p>}
       <label>Product page<input inputMode="url" placeholder="https://example.com/product" value={form.website} onChange={e => set({ ...form, website: e.target.value })} /></label>
       {error && <p role="alert">{error}</p>}

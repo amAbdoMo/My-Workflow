@@ -6,6 +6,7 @@ electron_1.contextBridge.exposeInMainWorld("wizardStorage", {
     writeProjectNotes: (notes) => electron_1.ipcRenderer.invoke("wizard-project-notes:write", notes),
 });
 electron_1.contextBridge.exposeInMainWorld("wizardApp", {
+    privatePlugins: () => electron_1.ipcRenderer.invoke("wizard-github:private-plugins"),
     backup: (data) => electron_1.ipcRenderer.invoke("wizard-app:backup", data),
     restore: () => electron_1.ipcRenderer.invoke("wizard-app:restore"),
     notify: (payload) => electron_1.ipcRenderer.invoke("wizard-app:notify", payload),

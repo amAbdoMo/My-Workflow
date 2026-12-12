@@ -1,4 +1,4 @@
-import { PRODUCTS_KEY, githubRepo, releaseOrder, tag, type Product, type Release, type Renewal } from "../shared/products";
+import { PRODUCTS_KEY, githubRepo, releaseOrder, tag, type Product, type Release, type Renewal, type PrivatePlugin } from "../shared/products";
 import { db, get, mergeEntries } from "./store";
 import { dateUTC } from "./installations";
 
@@ -42,14 +42,40 @@ interface GithubRelease {
 }
 const syncing = new Set<string>();
 
+type ReleaseInfo = PrivatePlugin["releases"][number] & { url?: string };
+export function mergeReleases(product: Product, entries: ReleaseInfo[]) {
+  const edition = product.plan === "Pro" ? "Pro" : "Free";
+  const known = new Set(product.releases.filter(r => r.edition === edition).map(r => tag(r.version).toLowerCase()));
+  const additions: Release[] = [];
+  let downloads = 0;
+  for (const item of entries) {
+    downloads += item.downloads;
+    const version = item.version.trim().replace(/^v(?=\d)/i, "");
+    const normalized = tag(version).toLowerCase();
+    if (!version || known.has(normalized) || product.releases.some(r => r.githubId === item.id)) continue;
+    known.add(normalized);
+    additions.push({ id: "github-" + item.id, githubId: item.id, version, edition, draft: false,
+      date: item.date, url: item.url ?? "https://github.com/" + githubRepo(product.repo) + "/releases/tag/" + encodeURIComponent(item.version),
+      notes: item.notes });
+  }
+  if (additions.length) {
+    product.releases.push(...additions);
+    product.releases.sort(releaseOrder);
+  }
+  return { added: additions.length, downloads };
+}
+
+export function recordGithubCheck(product: Product, error: string, downloads: number) {
+  db.prepare("INSERT OR REPLACE INTO github_checks VALUES (?,?,?,?,?)")
+    .run(product.id, githubRepo(product.repo), new Date().toISOString(), downloads, error);
+}
+
 export async function syncReleases(product: Product, notify: () => void, request = fetch) {
   const repo = githubRepo(product.repo);
   if (!repo || !product.syncGithub || product.archived) throw new Error("Enable GitHub sync for an active product first.");
   if (syncing.has(product.id)) throw new Error("A sync is already running.");
+  if (product.githubPrivate) throw new Error("Use GitHub import to refresh private repositories.");
   syncing.add(product.id);
-  const saveStatus = (error: string, downloads: number) =>
-    db.prepare("INSERT OR REPLACE INTO github_checks VALUES (?,?,?,?,?)")
-      .run(product.id, repo, new Date().toISOString(), downloads, error);
   try {
     const releases: GithubRelease[] = [];
     for (let page = 1; page <= 5; page++) {
@@ -70,29 +96,17 @@ export async function syncReleases(product: Product, notify: () => void, request
     const items = products();
     const current = items.find(p => p.id === product.id);
     if (!current?.syncGithub || current.archived || githubRepo(current.repo) !== repo) throw new Error("Repository settings changed.");
-    const edition = current.plan === "Pro" ? "Pro" : "Free";
-    const additions: Release[] = [];
-    const known = new Set(current.releases.filter(r => r.edition === edition).map(r => tag(r.version).toLowerCase()));
-    let downloads = 0;
-    for (const item of releases) {
-      downloads += item.assets.reduce((sum, asset) => sum + asset.download_count, 0);
-      const version = item.tag_name.trim().replace(/^v(?=\d)/i, "");
-      const normalized = tag(version).toLowerCase();
-      if (!version || known.has(normalized) || current.releases.some(r => r.githubId === item.id)) continue;
-      known.add(normalized);
-      additions.push({ id: "github-" + item.id, githubId: item.id, version, edition, draft: false,
-        date: item.published_at.slice(0, 10), url: item.html_url, notes: String(item.body || "").slice(0, 16000) });
-    }
-    if (additions.length) {
-      current.releases.push(...additions);
-      current.releases.sort(releaseOrder);
-      saveCatalog(items, notify);
-    }
-    saveStatus("", downloads);
-    return additions.length;
+    const { added, downloads } = mergeReleases(current, releases.map(item => ({
+      id: item.id, version: item.tag_name, date: item.published_at.slice(0, 10), url: item.html_url,
+      notes: String(item.body || "").slice(0, 16000),
+      downloads: item.assets.reduce((sum, asset) => sum + asset.download_count, 0),
+    })));
+    if (added) saveCatalog(items, notify);
+    recordGithubCheck(product, "", downloads);
+    return added;
   } catch (e) {
     const error = e instanceof Error ? e.message : "GitHub is unavailable.";
-    saveStatus(error, Number(githubStatus(product)?.downloads ?? 0));
+    recordGithubCheck(product, error, Number(githubStatus(product)?.downloads ?? 0));
     throw new Error(error);
   } finally { syncing.delete(product.id); }
 }
@@ -100,7 +114,7 @@ export async function syncReleases(product: Product, notify: () => void, request
 export async function syncDue(notify: () => void, request = fetch) {
   db.prepare("DELETE FROM installations WHERE license='' AND last_seen<?").run(Date.now() - 30 * 86400000);
   for (const product of products()) {
-    if (!product.syncGithub || product.archived || !githubRepo(product.repo)) continue;
+    if (product.githubPrivate || !product.syncGithub || product.archived || !githubRepo(product.repo)) continue;
     const last = githubStatus(product);
     if (last && Date.now() - Date.parse(String(last.checked)) < (last.error ? 1 : 6) * 3600000) continue;
     try { await syncReleases(product, notify, request); } catch { /* status is shown in Products */ }

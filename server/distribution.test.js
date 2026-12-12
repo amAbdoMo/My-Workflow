@@ -7,6 +7,7 @@ const path = require("node:path");
 const os = require("node:os");
 const products_1 = require("../shared/products");
 const installations_1 = require("./installations");
+const githubPlugins_1 = require("../shared/githubPlugins");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workflowy-delivery-"));
 process.env.WIZARD_DATA_DIR = dir;
 process.env.WIZARD_TEST_APP = "1";
@@ -182,4 +183,58 @@ test("plugin discovery authenticates controls and preserves edits, conflicts and
     assert.equal(discovery.discoveryStatus().plugins[0].status, "Removed");
     assert.deepEqual(catalog.products(), original);
     await call(route, { enabled: false }, true, "PUT");
+});
+test("private scans use authenticated GitHub API reads, exclude source and preserve private release edits", async () => {
+    const route = "github/plugins/private";
+    assert.equal((await call(route, { request: true }, false)).status, 401);
+    const owner = discovery.discoveryStatus().owner;
+    const repo = owner + "/premium-plugin";
+    const request = async (url, init) => {
+        assert.equal(new URL(String(url)).origin, "https://api.github.com");
+        assert.equal(init?.redirect, "error");
+        const headers = new Headers(init?.headers);
+        assert.equal(headers.get("Authorization"), "Bearer test-access-only");
+        const path = new URL(String(url)).pathname;
+        if (path === "/user")
+            return Response.json({ login: owner });
+        if (path === "/user/repos") {
+            const item = { id: 191, full_name: repo, private: true, size: 5, language: "PHP" };
+            return Response.json([item, { ...item, full_name: "another-owner/plugin" }, { ...item, private: false },
+                { ...item, fork: true }, { ...item, archived: true }]);
+        }
+        if (path.endsWith("/contents/"))
+            return Response.json([{ name: "main.php", size: 200, type: "file" }]);
+        if (path.endsWith("/main.php")) {
+            assert.equal(headers.get("Accept"), "application/vnd.github.raw+json");
+            return new Response("<?php\n * Plugin Name: Private plugin\n * Version: 1.2\n */\n// private source marker");
+        }
+        assert.equal(path, "/repos/" + repo + "/releases");
+        const release = { id: 18, tag_name: "v1.2", published_at: "2026-01-01", body: "Private notes", assets: [{ download_count: 3 }] };
+        return Response.json([release, { ...release, draft: true }, { ...release, prerelease: true }]);
+    };
+    const report = await (0, githubPlugins_1.readHostedPlugins)(owner, "test-access-only", request);
+    assert.equal(report.plugins.length, 1);
+    assert.equal(report.plugins[0].releases.length, 1);
+    assert.doesNotMatch(JSON.stringify(report), /test-access-only|private source marker/);
+    assert.equal((await call(route, { plugins: [{ ...report.plugins[0], repo: "another-owner/demo" }], failed: false })).status, 400);
+    const queued = await call(route, { request: true });
+    assert.equal((await queued.json()).privateRequested, true);
+    assert.equal((await call(route, report)).status, 200);
+    const status = discovery.discoveryStatus();
+    assert.equal(status.privateRequested, false);
+    assert.ok(status.plugins.find(p => p.repo === repo)?.private);
+    const items = catalog.products();
+    const item = items.find(p => p.githubRepoId === 191);
+    assert.equal(item.githubPrivate, true);
+    assert.equal(item.plan, "Pro");
+    assert.equal(item.releases[0].edition, "Pro");
+    assert.equal(item.releases[0].version, "1.2");
+    assert.equal(catalog.githubStatus(item)?.downloads, 3);
+    const check = await call("updates/check", { productId: item.id, edition: "Free", version: "1" }, false);
+    assert.equal(check.status, 404);
+    item.releases[0].notes = "Manual notes";
+    catalog.saveCatalog(items, () => { });
+    await call(route, report);
+    assert.deepEqual(catalog.products(), items);
+    await assert.rejects((0, githubPlugins_1.readHostedPlugins)("different", "test-access-only", request), /Wrong GitHub account/);
 });

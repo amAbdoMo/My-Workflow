@@ -188,6 +188,8 @@
 .github-results button:enabled:is(:hover,:focus-visible) { background: var(--selected-fill); border-color: var(--accent); }
 .github-results button span:first-child { flex: 1; min-width: 0; }
 .github-results small { display: block; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+.github-results small b, .github-import .private-check svg { color: var(--iris); }
+.github-import .private-check svg { vertical-align: -2px; margin-right: 5px; }
 .github-results .product-badge { flex: none; }
 .github-results button:disabled { opacity: 1; cursor: default; }
 .products .workspace-heading .product-actions button { min-height: 42px; }

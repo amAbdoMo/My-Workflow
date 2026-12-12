@@ -3,7 +3,7 @@ import { apiFetch, getApiBase } from "./api";
 import { editions, githubRepo, options, type Distribution, type Product } from "./productModel";
 import { CopyText } from "./ProductTools";
 import WorkspaceSelect from "./WorkspaceSelect";
-import { syncProductChanges } from "./sync";
+import { syncPrivatePlugins, syncProductChanges } from "./sync";
 
 const api = "/api/updates/";
 const message = (e: unknown) => e instanceof Error ? e.message : "Could not reach the update server.";
@@ -93,6 +93,12 @@ export function ProductSettings({ product, stats, edit, refresh, children }: {
   async function sync() {
     setBusy(true);
     try {
+      if (product.githubPrivate) {
+        const result = await syncPrivatePlugins(true);
+        setStatus(result.privateError || (result.privateRequested ? "Private scan queued for Windows." :
+          result.plugins.some(p => p.productId === product.id) ? "Private scan complete." : "Check access to this private repository."));
+        return;
+      }
       const { added } = await apiFetch<{ added: number }>(api + encodeURIComponent(product.id) + "/github", { method: "POST" });
       setStatus(added ? "Imported " + added + (added === 1 ? " release." : " releases.") : "Already up to date.");
     } catch (e) { setStatus(message(e)); }
@@ -108,7 +114,7 @@ export function ProductSettings({ product, stats, edit, refresh, children }: {
           <button className="secondary-action" onClick={edit}>Set up sync</button>)}</div>
       <p>{product.syncGithub ? product.archived ? "Sync paused while archived." :
         githubRepo(product.repo) + " · " + editionFor(product) + " · Every six hours" :
-        "Import new releases and changelogs from a public repository."}</p>
+        "Import new releases and changelogs from GitHub."}</p>
       {stats?.github && <small>Last check {new Date(stats.github.checked).toLocaleString()}</small>}
       {stats?.github?.error && <p role="alert">{stats.github.error}</p>}
       {status && <p role="status">{status}</p>}

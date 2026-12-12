@@ -104,7 +104,7 @@ function ProductWorkspace({ current, edit, save, archive, remove }: {
           <MintSky layer="feature" scene="products" />
           <PackageArt />
           <div className="product-info">
-            <p className="card-kicker">{current.archived && "Archived · "}{current.kind} · {current.plan}</p>
+            <p className="card-kicker">{current.archived && "Archived · "}{current.kind} · {current.plan}{current.githubPrivate && " · Private"}</p>
             <h3 dir="auto">{current.name}</h3>
             {current.summary && <p>{current.summary}</p>}
             <div className="product-actions">{editions(current.plan).map(edition => {

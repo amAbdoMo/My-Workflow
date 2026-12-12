@@ -11,7 +11,7 @@ import { getReminderCronToken } from "./reminder-cron-token";
 import { licenseRegistry } from "./licenses";
 import { distribution } from "./distribution";
 import { syncDue } from "./catalog";
-import { pluginDiscovery, scanPlugins } from "./pluginDiscovery";
+import { pluginDiscovery, scanHostedPrivate, scanPlugins } from "./pluginDiscovery";
 import { PRODUCTS_KEY } from "../shared/products";
 
 // Hostinger's proxy expects port 3000 when it does not inject PORT.
@@ -21,6 +21,7 @@ const APP_NAME_HEADER = "WorkflowY API";
 const app = express();
 app.disable("x-powered-by");
 app.use(["/api/licenses", "/api/updates"], express.json({ limit: "4kb" }));
+app.use("/api/github/plugins", express.json({ limit: "3mb" }));
 // Snippet libraries and full-store imports can be large.
 app.use(express.json({ limit: "80mb" }));
 
@@ -120,10 +121,13 @@ app.post(["/api/updates/check", "/api/updates/download", "/api/licenses/verify"]
 });
 app.use("/api/licenses", licenseRegistry(store.db));
 app.use("/api/updates", distribution(broadcastDataChanged));
-app.use("/api/github/plugins", pluginDiscovery(broadcastDataChanged));
+app.use("/api/github/plugins", pluginDiscovery(broadcastDataChanged, () => broadcastEvent("scan-private", {})));
 
 async function refreshGitHub() {
-  if (auth.credentialsExist()) await scanPlugins(broadcastDataChanged);
+  if (auth.credentialsExist()) {
+    await scanPlugins(broadcastDataChanged);
+    await scanHostedPrivate(broadcastDataChanged);
+  }
   await syncDue(broadcastDataChanged);
 }
 

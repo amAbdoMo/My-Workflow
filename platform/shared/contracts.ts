@@ -124,6 +124,7 @@ export interface MailBridge {
 export interface FileResult { ok: boolean; path?: string; error?: string; data?: string }
 export interface Toast { title: string; body: string; id: string }
 export interface AppBridge {
+  privatePlugins?(): Promise<import("./products").PrivateScan>;
   backup(data: string): Promise<FileResult>;
   restore(): Promise<FileResult>;
   notify?(payload: Toast): Promise<{ ok: boolean; duplicate?: boolean; reason?: string }>;

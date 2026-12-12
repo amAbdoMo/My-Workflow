@@ -754,6 +754,13 @@ function runDesktop() {
     app.quit();
   } else {
     ipcMain.handle("wizard-project-notes:read", () => readProjectNotesFile());
+    ipcMain.handle("wizard-github:private-plugins", async event => {
+      if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame ||
+          event.senderFrame.url !== pathToFileURL(appBuildIndex).toString()) throw new Error("Unavailable outside WorkflowY.");
+      const { readDesktopPlugins } = require("./shared/githubPlugins") as typeof import("./shared/githubPlugins");
+      try { return await readDesktopPlugins(); }
+      catch { throw new Error("Check the GitHub CLI sign-in for amAbdoMo on this PC."); }
+    });
     ipcMain.handle("wizard-project-notes:write", (_event, notesStore: Notes) => writeProjectNotesFile(notesStore));
     ipcMain.handle("wizard-imap:test", async (_event, account: TransferAccount) => testImapConnection(account));
 

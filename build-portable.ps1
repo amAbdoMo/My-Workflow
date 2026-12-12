@@ -69,6 +69,7 @@ Copy-Item -LiteralPath (Join-Path $ProjectRoot "renderer-update.js") -Destinatio
 $SharedDir = Join-Path $AppDir "shared"
 New-Item -ItemType Directory -Path $SharedDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "shared/mail.js") -Destination $SharedDir -Force
+Copy-Item -LiteralPath (Join-Path $ProjectRoot "shared/githubPlugins.js") -Destination $SharedDir -Force
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "shared/localBackup.js") -Destination $SharedDir -Force
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "preload.js") -Destination (Join-Path $AppDir "preload.js") -Force
 New-Item -ItemType Directory -Path $PackagedBuildDir -Force | Out-Null
