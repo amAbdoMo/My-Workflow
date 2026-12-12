@@ -96,7 +96,7 @@
 .product-release summary > svg:first-child { position: absolute; left: -30px; top: 17px; background: var(--panel); color: var(--accent); }
 .product-release[data-draft="true"] summary > svg:first-child { color: var(--warning); }
 .product-release time { margin-left: auto; font-variant-numeric: tabular-nums; }
-.product-release[open] summary > svg:last-child { transform: rotate(180deg); }
+.product-release summary .summary-chevron { margin-inline-start: 0; }
 .product-release summary:is(:hover,:focus-visible) { color: var(--accent); }
 .product-notes { display: grid; gap: 16px; padding-bottom: 16px; }
 .product-notes p { white-space: pre-wrap; }

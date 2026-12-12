@@ -30,7 +30,7 @@ interface PaymentProps extends ReminderProps {
 }
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
+import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
@@ -302,7 +302,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
                   <button type="button" className="secondary-action" onClick={() => { setAmount(String(remaining / 100)); setError(""); }}>Full balance</button>
                 </div>
                 <details className="record-note">
-                  <summary>{note ? "Record note" : "Add a note"}</summary>
+                  <WorkspaceSummary icon="notes">{note ? "Record note" : "Add a note"}</WorkspaceSummary>
                   <NoteEditor label="Note (optional)" value={note} onChange={setNote}/>
                 </details>
                 {error && <p className="ledger-error" role="alert">{error}</p>}
@@ -354,6 +354,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
+  const [direction, setDirection] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
@@ -384,6 +385,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     if ((status === "removed") !== (row.kind === "project" && row.removed)) return false;
     if (contact && row.person !== contact) return false;
     if (type && categoryOf(row.kind) !== type) return false;
+    if (direction && isIncoming(row) !== (direction === "receive")) return false;
     if (status === "open" && !row.remaining) return false;
     if (status === "settled" && row.remaining) return false;
     if (status === "reminders" && (!row.remaining || !row.dueAt)) return false;
@@ -438,6 +440,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       if (!previous.id) {
         setSearch("");
         setType("");
+        if (next && direction && isIncoming(next) !== (direction === "receive")) setDirection("");
         setStatus("");
         setPerson(contact === next?.person ? contact : "");
       }
@@ -457,6 +460,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     setError("");
     setSelected({
       kind: entryTypes.find(option => option.value === type)?.value ?? "client",
+      direction: directions.find(option => option.value === direction)?.value,
       text: "", person: contact, currency: "EGP", cents: 0, notes: "", history: [], ...noReminder,
     });
     setEditing(true);
@@ -499,7 +503,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       {renewalError && <p className="muted">License renewals are unavailable. Check your connection.</p>}
       {renewal && <ProductLicenses product={renewal.product} filter={renewal.suffix} close={() => setRenewal(undefined)} />}
       {renewals.length > 0 && <details className="ledger-renewals" open>
-        <summary>License renewals · {renewals.length}</summary>
+        <WorkspaceSummary icon="lock">License renewals · {renewals.length}</WorkspaceSummary>
         {renewals.map(license => {
           const renewalId = "renewal-" + license.id + "-" + license.expires;
           const existing = entries.find(entry => entry.renewalId === renewalId);
@@ -532,6 +536,9 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           <WorkspaceSelect label="Filter by type" value={type} onChange={setType} options={[
             { value: "", label: "All types" },
             ...entryTypes, { value: "project", label: PAYMENT_TYPES.project.label },
+          ]} />
+          <WorkspaceSelect label="Filter by direction" value={direction} onChange={setDirection} options={[
+            { value: "", label: "All directions" }, ...directions,
           ]} />
           <WorkspaceSelect label="Filter by status" value={status} onChange={setStatus} options={[
             { value: "", label: "All statuses" },
@@ -603,7 +610,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
             <WorkspaceIcon name="wallet" />
             <h2>{rows.length ? "No matching payments" : "No payments yet"}</h2>
             {rows.length ? (
-              <button className="secondary-action" type="button" onClick={() => { setSearch(""); setPerson(""); setType(""); setStatus(""); }}>Clear filters</button>
+              <button className="secondary-action" type="button" onClick={() => { setSearch(""); setPerson(""); setType(""); setDirection(""); setStatus(""); }}>Clear filters</button>
             ) : <p>Add an entry or set a price on a project.</p>}
           </div>
         )}

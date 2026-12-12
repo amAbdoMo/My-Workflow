@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { WorkspaceSummary } from "./WorkspaceNavigation";
 import { ChevronRight, GitBranch, LockKeyhole, RefreshCw } from "lucide-react";
 import { apiFetch, getApiBase } from "./api";
 import { ProductDrawer } from "./ProductTools";
@@ -95,7 +96,7 @@ export default function GitHubPlugins({ close, select }: { close(): void; select
             "The Windows app checks private plugins while it’s running."}</p>}
           {!data.managedByHost && (getApiBase() || window.location.href).startsWith("https://") && (
             <details className="github-access" key={data.privateSource}>
-              <summary>{data.privateSource === "desktop" ? "Import while Windows is off" : "Manage server access"}</summary>
+              <WorkspaceSummary icon="lock">{data.privateSource === "desktop" ? "Import while Windows is off" : "Manage server access"}</WorkspaceSummary>
               <form onSubmit={event => { event.preventDefault(); void changeAccess(event.currentTarget); }} autoComplete="off">
                 <p>Select only your private plugin repositories and keep Contents and Metadata read-only.
                   WorkflowY encrypts the token on the server.</p>

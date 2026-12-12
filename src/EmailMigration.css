@@ -221,8 +221,7 @@
 .mail-route small { font-size: .8rem; }
 .mail-review summary { cursor: pointer; padding: 9px 0; font-weight: 650; }
 .mail-review summary span { text-align: end; font-size: .78rem; margin-left: auto; font-weight: 500; color: var(--accent-strong); }
-.mail-review summary::after { content: "+"; color: var(--accent-strong); }
-.mail-review details[open] summary::after { content: "−"; }
+.mail-review summary .summary-chevron { margin-inline-start: 0; }
 .mail-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 8px; }
 .mail-progress dl { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 12px; }
 .mail-progress dt { font-size: .77rem; }

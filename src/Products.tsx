@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Archive, ArchiveRestore, ArrowUpRight, Boxes, ChevronDown, GitBranch, Globe, KeyRound, Pencil, Puzzle, Settings2, Tag } from "lucide-react";
-import { WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
+import { Archive, ArchiveRestore, ArrowUpRight, Boxes, GitBranch, Globe, KeyRound, Pencil, Puzzle, Settings2, Tag } from "lucide-react";
+import { WorkspaceHeading, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
 import { changelog, displayDate, editions, hasPro, options, PRODUCTS_KEY, readProducts, safeLink, searchText, tag, type Product, type Release, type Distribution } from "./productModel";
@@ -59,13 +59,13 @@ function Timeline({ product, edit, stats, refresh }: {
     {versions.map((r, i) => {
       const build = stats?.packages.find(b => b.releaseId === r.id && b.version === r.version && b.edition === r.edition);
       return <details key={r.id} className="product-release" open={i === 0 || !!query} data-draft={r.draft}>
-      <summary>
+      <WorkspaceSummary>
         <Tag/><strong>{tag(r.version)}</strong>
         <span className="product-badge">{r.edition}</span>
         {r.draft && <span className="product-badge product-draft">Draft</span>}
         {build && <span className="product-badge">{build.live ? "ZIP live" : r.draft ? "Private ZIP" : "ZIP paused"}</span>}
-        <time dateTime={r.date}>{displayDate(r.date)}</time><ChevronDown/>
-      </summary>
+        <time dateTime={r.date}>{displayDate(r.date)}</time>
+      </WorkspaceSummary>
       <div className="product-notes">
         <p dir="auto">{r.notes || "No changes recorded."}</p>
         {build && <div className="product-bar release-zip">

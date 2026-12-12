@@ -91,10 +91,11 @@
 .ledger-list {
   margin-top: 12px;
   overflow: hidden;
+  container-type: inline-size;
 }
 .ledger-filters {
   display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(138px, 16%) minmax(204px, 16%) minmax(164px, 14%);
+  grid-template-columns: 1fr minmax(138px, 16%) minmax(204px, 16%) minmax(150px, 14%) minmax(172px, 14%);
   gap: 8px;
   padding: 12px 16px;
 }
@@ -367,13 +368,25 @@
   margin: 10px;
   color: var(--danger);
 }
-@media (max-width: 1050px) {
+@container (max-width: 925px) {
   .ledger-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1fr 1.28fr 1fr 1.1fr;
   }
   .ledger-filters .search-input {
     grid-column: 1 / -1;
   }
+}
+@container (max-width: 745px) {
+  .ledger-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ledger-filters .client-select-button span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ledger-filters .workspace-select .client-select-button { height: 100%; }
+}
+@media (max-width: 1050px) {
   .ledger-head {
     display: none;
   }
@@ -430,20 +443,12 @@
     border: none;
     background: transparent;
   }
-  .ledger-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .ledger-filters .search-input {
-    grid-column: auto;
-    padding-inline: 12px 6px;
+    padding-inline: 12px;
   }
   .ledger-filters .search-input::placeholder,
   .ledger-filters .workspace-select .client-select-button {
     font-size: 0.76rem;
-  }
-  .ledger-filters .client-select-button span {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   .ledger-row {
     grid-template-columns: minmax(0, 1fr) minmax(calc(2 * var(--control-height) + 6px), 38%);

@@ -93,6 +93,54 @@
   flex: 0 0 auto;
   vertical-align: middle;
 }
+.workspace-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 6px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 8px;
+  min-height: 36px;
+  line-height: 1.45;
+}
+.workspace-summary::-webkit-details-marker { display: none; }
+.workspace-summary .summary-chevron {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--accent-strong);
+}
+.workspace-summary:not(:focus-visible):hover { background-color: var(--selected-fill); }
+.workspace-summary:focus-visible .summary-chevron { color: inherit; }
+details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg); }
+@media (pointer: coarse) {
+  .workspace-summary { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .summary-chevron, .mail-link[aria-expanded] .workspace-icon:last-child { transition: transform 220ms ease; }
+  .mail-server, .license-issue { animation: section-appear 220ms ease-out; }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    details:has(> .workspace-summary)::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      overflow-clip-margin: 4px;
+      block-size: 0;
+      opacity: 0;
+      transition: block-size 240ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease,
+                  content-visibility 240ms allow-discrete;
+    }
+    details[open]:has(> .workspace-summary)::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+  @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
+    details[open] > .workspace-summary ~ * { animation: section-appear 220ms ease-out; }
+  }
+}
+@keyframes section-appear {
+  from { opacity: 0; transform: translateY(-5px); }
+}
 .workspace-nav {
   display: grid;
   gap: 5px;

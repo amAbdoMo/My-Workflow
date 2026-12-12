@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch, getApiBase } from "./api";
+import { WorkspaceSummary } from "./WorkspaceNavigation";
 import { editions, githubRepo, hasPro, options, type Distribution, type Product } from "./productModel";
 import { CopyText } from "./ProductTools";
 import WorkspaceSelect from "./WorkspaceSelect";
@@ -16,7 +17,7 @@ function Connect({ product }: { product: Product }) {
   const payload = JSON.stringify({ productId: product.id, edition, version: "1.0.0", installation: "example.com",
     key: edition === "Pro" ? "CUSTOMER_KEY" : undefined }, null, 2);
   return <details className="product-api">
-    <summary>Connect WordPress or another app</summary>
+    <WorkspaceSummary icon="code">Connect WordPress or another app</WorkspaceSummary>
     {product.plan === "Free + Pro" && <WorkspaceSelect label="Integration edition" value={edition} options={options(editions(product.plan))} onChange={setEdition}/>}
     <strong>WordPress</strong>
     <p>Include this file beside the main plugin file in every version you ship.</p>
@@ -131,7 +132,7 @@ export function ProductSettings({ product, stats, edit, refresh, children }: {
     </section>
     <Connect key={product.plan} product={product}/>
     {hasPro(product) && <details className="product-api">
-        <summary>Verify Pro licenses</summary>
+        <WorkspaceSummary icon="shield">Verify Pro licenses</WorkspaceSummary>
         <p>Send a JSON POST request to this URL from your product. Require a valid response before enabling Pro features.</p>
         <code>{verify}</code>
         <code>{JSON.stringify({ productId: product.id, key: "CUSTOMER_KEY", installation: "example.com" }, null, 2)}</code>

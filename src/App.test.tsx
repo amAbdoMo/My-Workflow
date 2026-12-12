@@ -246,6 +246,42 @@ test('one Loan filter preserves both legacy directions and changing direction mo
   expect(select('Direction')).toHaveTextContent('To receive');
 });
 
+test('Payments direction filters projects and manual entries, combines with status and resets', async () => {
+  localStorage.setItem('wizard-schedules-active-tab', 'payments');
+  localStorage.setItem('wizard-schedules-unpaid-currency', 'USD');
+  localStorage.setItem('wizard-schedules', JSON.stringify([
+    { id: 1, name: 'Design', price: '60', currency: 'USD', start: '01/01/2026', deadline: '01/01/2027' },
+  ]));
+  const base = { person: 'Ada', notes: '', history: [], dueAt: '', repeat: '', currency: 'USD', cents: 1000 };
+  localStorage.setItem('wizard-schedules-payments', JSON.stringify([
+    { ...base, id: 'a', kind: 'borrowed', text: 'Travel' },
+    { ...base, id: 'b', kind: 'refund', direction: 'pay', text: 'Deposit', history: [{ cents: 300 }] },
+    { ...base, id: 'c', kind: 'collaborator', collaboratorDirection: 'receive', text: 'Logo' },
+  ]));
+  await renderWorkspace();
+  const choose = (filter: string, label: string) => {
+    fireEvent.click(screen.getByRole('combobox', { name: 'Filter by ' + filter }));
+    fireEvent.click(screen.getByRole('option', { name: label }));
+  };
+  const visible = () => screen.getAllByRole('button', { name: /^Manage / }).map(b => b.getAttribute('aria-label'));
+  const totals = screen.getByLabelText('Balances for matching entries');
+  choose('direction', 'To receive');
+  expect(visible().sort()).toEqual(['Manage Design', 'Manage Logo']);
+  expect(totals).toHaveTextContent('$70');
+  choose('direction', 'To pay');
+  expect(visible().sort()).toEqual(['Manage Deposit', 'Manage Travel']);
+  expect(totals).toHaveTextContent('$17');
+  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
+  expect(screen.getByRole('combobox', { name: 'Direction' })).toHaveTextContent('To pay');
+  fireEvent.click(screen.getByRole('button', { name: 'Close payment' }));
+  choose('type', 'Refund');
+  expect(visible()).toEqual(['Manage Deposit']);
+  choose('status', 'Settled');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(visible()).toHaveLength(4);
+  expect(screen.getByRole('combobox', { name: 'Filter by direction' })).toHaveTextContent('All directions');
+});
+
 test('payment drafts and pinned notes survive outside clicks and Escape', async () => {
   localStorage.setItem('wizard-schedules-active-tab', 'payments');
   localStorage.setItem('wizard-schedules-payments', JSON.stringify([{

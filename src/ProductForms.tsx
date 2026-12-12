@@ -1,3 +1,4 @@
+import { WorkspaceSummary } from "./WorkspaceNavigation";
 import { useState, type FormEvent } from "react";
 import { changeEditions, editions, githubRepo, kinds, options, plans, releaseOrder, safeLink, tag, today, type Product, type Release } from "./productModel";
 import { apiFetch } from "./api";
@@ -144,7 +145,7 @@ export function ReleaseForm({ product, release, build, close, save, refresh }: {
         <p>{file || build?.edition === form.edition ? "Drafts keep the ZIP private. Publishing offers it to connected " + form.edition + " installations." :
           "Without a ZIP, publishing only adds this version to your release history."}</p>
         <details className="release-options" open={form.date > today() || undefined}>
-          <summary>Date and release link</summary>
+          <WorkspaceSummary icon="schedule">Date and release link</WorkspaceSummary>
           <label>Release date<input type="date" value={form.date} onChange={e => set({ ...form, date: e.target.value })} /></label>
           <label>Release link<input inputMode="url" placeholder="GitHub or product page" value={form.url} onChange={e => set({ ...form, url: e.target.value })} /></label>
           {release?.githubId && product.syncGithub && <p>GitHub sync keeps your edits. Deleted versions may return on the next sync.</p>}

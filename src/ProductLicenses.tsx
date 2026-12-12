@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { WorkspaceSummary } from "./WorkspaceNavigation";
 import type { ProductLicense } from "../platform/shared/contracts";
 import { apiFetch } from "./api";
 import { syncProductChanges } from "./sync";
@@ -104,7 +105,7 @@ export default function ProductLicenses({ product, close, filter = "" }: { produ
         <p>•••• {item.suffix} · {item.revoked ? "Revoked" : item.expires && item.expires < today ? "Expired" : "Active"}</p>
         <small>Issued {displayDate(item.issued.slice(0, 10))} · {item.expires ? "Expires " + displayDate(item.expires) : "Lifetime"}</small>
         <details className="license-slots">
-          <summary>Installations · {item.installations.length} / {item.seats || "Unlimited"}</summary>
+          <WorkspaceSummary icon="server">Installations · {item.installations.length} / {item.seats || "Unlimited"}</WorkspaceSummary>
           {item.installations.map(site => <div className="product-bar" key={site}><span>{site}</span>
             <button className="secondary-action" disabled={busy} onClick={() => update(item, { release: site })}>Free slot</button>
           </div>)}

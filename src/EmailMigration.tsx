@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from "react";
 import type { LocalBackup, MailBackup, TransferEvent, TransferSummary } from "../platform/shared/contracts";
 import { isElectron } from "./api";
-import { WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNavigation";
+import { WorkspaceHeading, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
 import { blankMailbox, connection, emptyLogin, MailboxSetup, mailboxError, type Side } from "./MailboxSetup";
@@ -360,7 +360,7 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
                   <p className="mail-danger">A connection test failed. Check the account before starting.</p>}
                 {mode === "migrate" ? (
                   <details open={!!(dateFrom || dateTo) || undefined}>
-                    <summary><WorkspaceIcon name="schedule" />Date range <span>{dateFrom || dateTo ? [formatDate(dateFrom) || "Start", formatDate(dateTo) || "No end date"].join(" \u2013 ") : "All messages"}</span></summary>
+                    <WorkspaceSummary icon="schedule">Date range <span>{dateFrom || dateTo ? [formatDate(dateFrom) || "Start", formatDate(dateTo) || "No end date"].join(" \u2013 ") : "All messages"}</span></WorkspaceSummary>
                     <div className="mail-dates">
                       <label>From<input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setError(""); }} /></label>
                       <label>Through<input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setError(""); }} /></label>

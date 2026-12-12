@@ -32,6 +32,14 @@ export function WorkspaceIcon({ name }: { name: string }) {
   return <Icon className="workspace-icon" size={18} strokeWidth={1.8} aria-hidden="true" />;
 }
 
+export function WorkspaceSummary({ icon, children }: { icon?: keyof typeof ICONS; children: React.ReactNode }) {
+  return <summary className="workspace-summary">
+    {icon && <WorkspaceIcon name={icon}/>}
+    {children}
+    <ChevronDown className="summary-chevron" size={16} aria-hidden="true"/>
+  </summary>;
+}
+
 export function WorkspaceNavigation({ activeTab, onSelect }: { activeTab: string; onSelect(tab: string): void }) {
   return (
     <nav className="app-tabs workspace-nav" aria-label="Main sections">
