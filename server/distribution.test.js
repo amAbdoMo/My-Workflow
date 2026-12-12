@@ -237,4 +237,34 @@ test("private scans use authenticated GitHub API reads, exclude source and prese
     await call(route, report);
     assert.deepEqual(catalog.products(), items);
     await assert.rejects((0, githubPlugins_1.readHostedPlugins)("different", "test-access-only", request), /Wrong GitHub account/);
+    const access = "github/plugins/access";
+    const credential = "github_pat_" + "fixture".repeat(5);
+    const connect = (token, admin = true) => call(access, { token }, admin, "PUT");
+    assert.equal((await connect(credential, false)).status, 401);
+    assert.equal((await connect("classic")).status, 400);
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+        if (new URL(String(url)).hostname !== "api.github.com")
+            return original(url, init);
+        if (new Headers(init?.headers).get("Authorization") !== "Bearer " + credential)
+            return new Response(null, { status: 401 });
+        return request(url, { ...init, headers: { ...init?.headers, Authorization: "Bearer test-access-only" } });
+    };
+    try {
+        assert.equal((await connect(credential)).status, 200);
+        assert.equal(discovery.discoveryStatus().privateSource, "server");
+        assert.equal((await connect(credential + "expired")).status, 422);
+        const stored = store.db.prepare("SELECT sealed FROM github_access").get();
+        assert.ok(!Buffer.from(stored.sealed).includes(credential));
+        assert.ok(!JSON.stringify(store.getAll()).includes(credential));
+        const hosted = await (await call(route, { request: true })).text();
+        assert.ok(!hosted.includes(credential));
+        assert.equal(JSON.parse(hosted).privateError, "");
+        assert.equal((await call(access, { disconnect: true }, true, "PUT")).status, 200);
+        assert.equal(discovery.discoveryStatus().privateSource, "desktop");
+        assert.equal(store.db.prepare("SELECT * FROM github_access").get(), undefined);
+    }
+    finally {
+        globalThis.fetch = original;
+    }
 });

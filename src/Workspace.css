@@ -1,6 +1,6 @@
 /* Responsive work surfaces layered over the existing form and editor controls. */
 .app {
-  --font-main: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --font-main: "DM Sans", "Cairo", "Segoe UI", system-ui, sans-serif;
   --radius: 13px;
   --shadow: none;
   --rail-width: 220px;

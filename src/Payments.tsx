@@ -34,7 +34,7 @@ import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon } from "./WorkspaceNav
 import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
-import { CURRENCIES, balanceCents, convertMoney, formatMoney, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
+import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, maskMoney, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
 import { entryTypes, loadEntries, readEntries } from "./paymentEntries";
 import { apiFetch } from "./api";
 import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
@@ -43,7 +43,8 @@ import ProductLicenses from "./ProductLicenses";
 const noReminder = { dueAt: "", repeat: "" };
 
 function parseCents(value: string) {
-  const amount = value.trim();
+  const amount = value.trim().replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x660))
+    .replaceAll("٫", ".").replaceAll("٬", ",");
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(amount)) return 0;
   const [whole, fractional = ""] = amount.replaceAll(",", "").split(".");
   const cents = Number(whole + fractional.padEnd(2, "0"));
@@ -82,7 +83,7 @@ interface BalanceProps {
 function BalanceCard({ rows, incoming, money, currency, usdEgpRate, showBreakdown }: BalanceProps) {
   let total = 0, remaining = 0, discounts = 0, open = 0, count = 0;
   for (const row of rows) {
-    if (PAYMENT_TYPES[row.kind].incoming !== incoming) continue;
+    if (isIncoming(row) !== incoming) continue;
     count++;
     if (row.remaining > 0) open++;
     // Convert unrounded amounts in cents and round only when displaying the combined balance.
@@ -105,7 +106,7 @@ function BalanceCard({ rows, incoming, money, currency, usdEgpRate, showBreakdow
       <div className="ledger-amounts">
         <strong>{money(remaining, currency)}</strong>
       </div>
-      <small>{open} open</small>
+      <small className="ledger-count">{open} open</small>
       {showBreakdown && count > 0 && (
         <small className="ledger-summary">
           <span>Total {money(total, currency)}</span>
@@ -130,7 +131,10 @@ function ReminderButton({ entry, onChange, openReminder, formatDueLabel }: Remin
 }
 
 function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorProps & { people: string[]; onCancel(): void }) {
-  const [draft, setDraft] = useState({ ...entry, amount: entry.cents ? String(entry.cents / 100) : "" });
+  const [draft, setDraft] = useState<LedgerEntry & { amount: string }>({
+    ...entry, amount: entry.cents ? String(entry.cents / 100) : "",
+    collaboratorDirection: entry.id && isIncoming(entry) ? "receive" : "pay",
+  });
   const [error, setError] = useState("");
   const applied = entry.cents - balanceCents(entry);
   function change(fields: Partial<typeof draft>) {
@@ -140,12 +144,13 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    const { amount, ...values } = draft;
+    const { amount, collaboratorDirection, ...values } = draft;
     const cents = parseCents(amount);
     if (!values.person.trim() || !values.text.trim()) return setError("Enter a name and description.");
     if (!cents) return setError("Enter a positive amount with up to two decimal places.");
     if (cents < applied) return setError("The total must cover the payments and discounts already recorded.");
-    onSave({ ...values, text: values.text.trim(), person: values.person.trim(), notes: values.notes.trim(), cents });
+    onSave({ ...values, text: values.text.trim(), person: values.person.trim(), notes: values.notes.trim(), cents,
+      ...(values.kind === "collaborator" && { collaboratorDirection }) });
   }
 
   return (
@@ -153,9 +158,21 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
       <label>Type
         <WorkspaceSelect label="Type" value={draft.kind} onChange={kind => change({ kind: kind as LedgerEntry["kind"] })}
           options={entryTypes.map(([value, type]) => ({
-            value, label: type.label + " \u00b7 " + (type.incoming ? "To receive" : "To pay"),
+            value, label: value === "collaborator" ? type.label : type.label + " \u00b7 " + (type.incoming ? "To receive" : "To pay"),
           }))} />
       </label>
+      {draft.kind === "collaborator" && (
+        <div className="ledger-direction" role="group" aria-label="Who pays?">
+          <button type="button" aria-pressed={!isIncoming(draft)} className="ledger-out"
+            onClick={() => change({ collaboratorDirection: "pay" })}>
+            <WorkspaceIcon name="outgoing" /> I owe them
+          </button>
+          <button type="button" aria-pressed={isIncoming(draft)}
+            onClick={() => change({ collaboratorDirection: "receive" })}>
+            <WorkspaceIcon name="incoming" /> They owe me
+          </button>
+        </div>
+      )}
       <label>Person or business
         <WorkspaceSelect editable label="Person or business" value={draft.person}
           onChange={person => change({ person })} options={people.map(name => ({ value: name, label: name }))} />
@@ -195,7 +212,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<string | null>(null);
   const remaining = balanceCents(entry);
-  const incoming = PAYMENT_TYPES[entry.kind].incoming;
+  const incoming = isIncoming(entry);
   const paid = entry.history.filter((item) => item.kind === "payment").reduce((sum, item) => sum + item.cents, 0);
   const discount = entry.cents - remaining - paid;
   const display = (cents: number) => money(cents, entry.currency);
@@ -222,9 +239,9 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
   return (
     <>
       <div className="ledger-info">
-        <strong dir="auto">{entry.person}</strong>
+        <strong><bdi>{entry.person}</bdi></strong>
         <span>{PAYMENT_TYPES[entry.kind].label} · {incoming ? "To receive" : "To pay"}</span>
-        {entry.notes && <p dir="auto">{entry.notes}</p>}
+        {entry.notes && <p><bdi>{entry.notes}</bdi></p>}
       </div>
       <dl className="ledger-breakdown">
         <div><dt>Total</dt><dd>{display(entry.cents)}</dd></div>
@@ -273,7 +290,7 @@ function EntryDetails({ entry, money, onSave, onEdit, onDelete, reminderProps }:
               <div key={item.id}>
                 <div><strong>{item.kind === "discount" ? "Discount" : incoming ? "Received" : "Paid"}</strong>
                   <small>{item.date.split("-").reverse().join("/")}</small>
-                  {item.note && <span dir="auto">{item.note}</span>}
+                  {item.note && <span><bdi>{item.note}</bdi></span>}
                 </div>
                 <b>{display(item.cents)}</b>
                 <button type="button" className="icon-action" aria-label={`Remove ${item.kind} from ${item.date}`} onClick={() => setConfirm(item.id)}><WorkspaceIcon name="trash" /></button>
@@ -344,7 +361,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     if (status === "open" && !row.remaining) return false;
     if (status === "settled" && row.remaining) return false;
     if (status === "reminders" && (!row.remaining || !row.dueAt)) return false;
-    return [row.person, row.text, row.notes].some((value) => value?.toLowerCase().includes(query));
+    return [row.person, row.text, row.notes, PAYMENT_TYPES[row.kind].label].some((value) => value?.toLowerCase().includes(query));
   });
   const rank = (row: LedgerRow) => !row.remaining ? Infinity : row.dueAt ? Date.parse(row.dueAt) : Number.MAX_SAFE_INTEGER;
   filtered.sort((a, b) => rank(a) - rank(b));
@@ -496,19 +513,19 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
               <span>Entry</span><span>Type</span><span>Reminder</span><span>Balance</span><span />
             </div>
             {filtered.map((row) => {
-              const category = PAYMENT_TYPES[row.kind];
+              const incoming = isIncoming(row);
               const entry = row.kind === "project" ? row : row.original;
               const open = () => entry.kind === "project" ? openProject(entry.projectId) : setSelected(entry);
               const removeLabel = entry.kind === "project" ? "Remove " + entry.text + " from Payments" : "Delete " + entry.text;
               return (
-                <article className={`ledger-columns ledger-row${category.incoming ? "" : " ledger-out"}`} key={row.id}>
+                <article className={`ledger-columns ledger-row${incoming ? "" : " ledger-out"}`} key={row.id}>
                   <button type="button" className="ledger-title" onClick={open}>
-                    <strong dir="auto">{row.text}</strong>
-                    {row.person && <span dir="auto">{row.person}</span>}
+                    <strong><bdi>{row.text}</bdi></strong>
+                    {row.person && <span><bdi>{row.person}</bdi></span>}
                   </button>
                   <span className="ledger-type">
-                    <WorkspaceIcon name={category.incoming ? "incoming" : "outgoing"} />
-                    {category.label}
+                    <WorkspaceIcon name={incoming ? "incoming" : "outgoing"} />
+                    {PAYMENT_TYPES[row.kind].label}
                   </span>
                   {row.kind === "project" && row.removed ? (
                     <span className="ledger-no-reminder">Removed</span>
@@ -517,7 +534,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
                   ) : <span className="ledger-no-reminder">—</span>}
                   <div className="ledger-balance">
                     <strong>{money(row.remaining || row.cents, row.currency)}</strong>
-                    <small>{!row.remaining ? "Settled" : row.remaining < row.cents ? "Partial" : category.incoming ? "To receive" : "To pay"}</small>
+                    <small>{!row.remaining ? "Settled" : <>{row.remaining < row.cents && "Partial · "}{incoming ? "To receive" : "To pay"}</>}</small>
                   </div>
                   <div className="ledger-row-actions">
                     {entry.kind === "project" && entry.removed ? (
@@ -579,7 +596,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           <WorkspaceDialog className="modal" aria-label={drawerTitle} onDismiss={close} onClick={(event) => event.stopPropagation()}>
             <div className="modal-header">
               <MintSky layer="feature" scene="payments" />
-              <div><p className="card-kicker">Payments</p><h2 dir="auto">{drawerTitle}</h2></div>
+              <div><p className="card-kicker">Payments</p><h2><bdi>{drawerTitle}</bdi></h2></div>
               <button ref={closePayment} type="button" className="icon-action" aria-label="Close payment" onClick={close}><WorkspaceIcon name="close" /></button>
             </div>
             {error && <p role="alert" className="ledger-error">{error}</p>}

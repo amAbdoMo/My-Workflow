@@ -26,6 +26,10 @@ function getSecret() {
   return secretCache ??= loadSecret();
 }
 
+export function githubStorageKey(owner: string) {
+  return Buffer.from(crypto.hkdfSync("sha256", getSecret(), "workflowy-github-v1", owner, 32));
+}
+
 function loadSecret() {
   try {
     const existing = fs.readFileSync(SECRET_FILE);

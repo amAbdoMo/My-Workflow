@@ -1,8 +1,8 @@
 import { header, readHostedPlugins, type Repository } from "../shared/githubPlugins";
-import { randomUUID } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
 import { Router } from "express";
 import { githubRepo, type PluginDiscovery, type Product, type PrivateScan, type PrivatePlugin } from "../shared/products";
-import { requireAuth } from "./auth";
+import { githubStorageKey, requireAuth } from "./auth";
 import { githubStatus, mergeReleases, products, recordGithubCheck, saveCatalog, syncDue } from "./catalog";
 import { db } from "./store";
 
@@ -21,10 +21,30 @@ const source = db.prepare("SELECT product FROM plugin_sources WHERE repo_id=?");
 const state = () => db.prepare("SELECT * FROM plugin_discovery WHERE owner=?").get(owner)!;
 let running: Promise<void> | undefined;
 let privateRun: Promise<void> | undefined;
+let connecting = false;
 db.exec("CREATE TABLE IF NOT EXISTS private_discovery (owner TEXT PRIMARY KEY, checked INTEGER NOT NULL DEFAULT 0," +
   "error TEXT NOT NULL DEFAULT '', requested INTEGER NOT NULL DEFAULT 0, found TEXT NOT NULL DEFAULT '[]') STRICT");
 db.prepare("INSERT OR IGNORE INTO private_discovery(owner) VALUES (?)").run(owner);
 const privateState = () => db.prepare("SELECT * FROM private_discovery WHERE owner=?").get(owner)!;
+db.exec("CREATE TABLE IF NOT EXISTS github_access (owner TEXT PRIMARY KEY, sealed BLOB NOT NULL) STRICT");
+const accessRow = () => db.prepare("SELECT sealed FROM github_access WHERE owner=?").get(owner);
+const hosted = () => !!process.env.WIZARD_GITHUB_TOKEN || !!accessRow();
+
+function saveAccess(token: string) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", githubStorageKey(owner), iv);
+  const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+  db.prepare("INSERT OR REPLACE INTO github_access(owner,sealed) VALUES (?,?)")
+    .run(owner, Buffer.concat([iv, cipher.getAuthTag(), encrypted]));
+}
+
+function readAccess() {
+  if (process.env.WIZARD_GITHUB_TOKEN) return process.env.WIZARD_GITHUB_TOKEN;
+  const bytes = accessRow()!.sealed as Uint8Array;
+  const decipher = createDecipheriv("aes-256-gcm", githubStorageKey(owner), bytes.subarray(0, 12));
+  decipher.setAuthTag(bytes.subarray(12, 28));
+  return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString("utf8");
+}
 
 function privateDue(row: ReturnType<typeof privateState>, enabled: boolean) {
   return !!row.requested || (enabled && Date.now() - Number(row.checked) >= (row.error ? 3600000 : interval));
@@ -46,8 +66,8 @@ export function discoveryStatus(): PluginDiscovery {
   const candidates: Candidate[] = JSON.parse(String(row.found));
   const combined = [...restricted, ...candidates.filter(item => !restricted.some(p => p.id === item.id))];
   return {
-    owner, enabled: Boolean(row.enabled), scanning: !!running || !!privateRun, checked: Number(row.checked), error: String(row.error),
-    privateSource: process.env.WIZARD_GITHUB_TOKEN ? "server" : "desktop",
+    owner, enabled: Boolean(row.enabled), scanning: !!running || !!privateRun || connecting, checked: Number(row.checked), error: String(row.error),
+    privateSource: hosted() ? "server" : "desktop", managedByHost: !!process.env.WIZARD_GITHUB_TOKEN,
     privateChecked: Number(access.checked), privateError: String(access.error),
     privateRequested: !!access.requested, privateDue: privateDue(access, !!row.enabled),
     plugins: combined.map(item => {
@@ -175,9 +195,8 @@ function privateFailure(message: string) {
 
 export function scanHostedPrivate(notify: () => void, force = false, request = fetch) {
   if (privateRun) return privateRun;
-  const token = process.env.WIZARD_GITHUB_TOKEN;
-  if (!token || (!force && !privateDue(privateState(), !!state().enabled))) return;
-  privateRun = readHostedPlugins(owner, token, request).then(report => {
+  if (connecting || !hosted() || (!force && !privateDue(privateState(), !!state().enabled))) return;
+  privateRun = Promise.resolve().then(() => readHostedPlugins(owner, readAccess(), request)).then(report => {
     if (force || state().enabled) acceptPrivateScan(report, notify);
   }).catch(() => privateFailure("Private import failed. Check the server token and repository access."))
     .finally(() => { privateRun = undefined; });
@@ -217,9 +236,34 @@ export function pluginDiscovery(notify: () => void, requestDesktop: () => void) 
   const router = Router();
   router.use((req, res, next) => { if (requireAuth(req, res)) next(); });
   router.get("/", (_req, res) => res.json(discoveryStatus()));
+  router.put("/access", async (req, res) => {
+    if (process.env.WIZARD_GITHUB_TOKEN) return res.status(409).json({ error: "Access is managed by your host." });
+    if (connecting || privateRun) return res.status(409).json({ error: "Wait for the private scan to finish." });
+    if (req.body?.disconnect === true) {
+      db.prepare("DELETE FROM github_access WHERE owner=?").run(owner);
+      db.prepare("UPDATE private_discovery SET error='', checked=0, requested=0 WHERE owner=?").run(owner);
+      return res.json(discoveryStatus());
+    }
+    const token = req.body?.token;
+    if (typeof token !== "string" || !/^github_pat_[A-Za-z0-9_]{20,240}$/.test(token)) {
+      return res.status(400).json({ error: "Use a fine-grained GitHub token for your private plugins." });
+    }
+    connecting = true;
+    try {
+      const report = await readHostedPlugins(owner, token).catch(() => null);
+      if (!report?.plugins.length || report.failed) {
+        return res.status(422).json({ error: "Select a private plugin repository owned by " + owner + " and grant read access to Contents. Check that the token is still valid." });
+      }
+      acceptPrivateScan(report, notify);
+      saveAccess(token);
+    } catch {
+      return res.status(500).json({ error: "Could not save the GitHub connection. Try again." });
+    } finally { connecting = false; }
+    res.json(discoveryStatus());
+  });
   router.post("/private", async (req, res, next) => {
     try {
-      if (process.env.WIZARD_GITHUB_TOKEN) await scanHostedPrivate(notify, true);
+      if (hosted()) await scanHostedPrivate(notify, true);
       else if (req.body?.request === true) {
         db.prepare("UPDATE private_discovery SET requested=1 WHERE owner=?").run(owner);
         requestDesktop();

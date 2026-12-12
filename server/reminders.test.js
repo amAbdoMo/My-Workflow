@@ -64,6 +64,8 @@ const PUSH_SCENARIO = String.raw `
       { key: "wizard-schedules-payments", value: JSON.stringify([
         refund, { ...refund, id: "settled", history: [{ cents: 10000 }] },
         { ...refund, id: "removed", dueAt: "" },
+        { ...refund, id: "shared-design", kind: "collaborator", person: "Ali", collaboratorDirection: "pay" },
+        { ...refund, id: "shared-code", kind: "collaborator", person: "Nada", collaboratorDirection: "receive" },
       ]), updatedAt: Date.now() },
       { key: "wizard-schedules", value: JSON.stringify([
         project, { ...project, id: 43, paid: true },
@@ -174,11 +176,13 @@ function runPushScenario(mode) {
 }
 test("payment reminders recur independently of tasks, skipping settled and cleared entries", () => {
     const { outcome, secondScan, entries, projects, notifications, requests } = runPushScenario("payments");
-    assert.equal(outcome.notificationsCreated, 3);
+    assert.equal(outcome.notificationsCreated, 5);
     assert.equal(secondScan.notificationsCreated, 0);
-    assert.equal(requests.length, 3);
+    assert.equal(requests.length, 5);
     assert.ok(requests.every((request) => request.headers.Urgency === "high"));
-    assert.equal(notifications.filter((item) => item.category === "Payments").length, 2);
+    assert.equal(notifications.filter((item) => item.category === "Payments").length, 4);
+    assert.match(notifications.find((item) => item.paymentId === "shared-design").text, /Pay collaborator · Ali/);
+    assert.match(notifications.find((item) => item.paymentId === "shared-code").text, /Collect from collaborator · Nada/);
     assert.match(notifications.find((item) => item.paymentId === "refund").text, /Keyboard/);
     assert.ok(notifications.some((item) => item.paymentId === "project-payment-42"));
     assert.ok(Date.parse(entries[0].dueAt) > Date.now());

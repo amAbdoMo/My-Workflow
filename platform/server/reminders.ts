@@ -17,7 +17,7 @@ import fs = require("fs");
 import path = require("path");
 import crypto = require("crypto");
 import store = require("./store");
-import { PAYMENTS_KEY, PAYMENT_TYPES, balanceCents, getPaymentSummary } from "../shared/paymentModel";
+import { PAYMENTS_KEY, PAYMENT_TYPES, balanceCents, getPaymentSummary, isIncoming } from "../shared/paymentModel";
 import { DATA_DIR } from "./data-dir";
 import { renewals } from "./catalog";
 
@@ -271,7 +271,9 @@ function* reminderItems(stores: ReminderStores) {
   }
   for (const entry of stores[PAYMENTS_KEY]) {
     if (!entry?.dueAt || !Array.isArray(entry.history) || !(balanceCents(entry) > 0)) continue;
-    const type = PAYMENT_TYPES[entry.kind]?.label || "Payment";
+    const type = entry.kind === "collaborator"
+      ? (isIncoming(entry) ? "Collect from collaborator" : "Pay collaborator")
+      : PAYMENT_TYPES[entry.kind]?.label || "Payment";
     yield { key: PAYMENTS_KEY, item: entry, id: entry.id, text: `${type} · ${entry.person} — ${entry.text}` } as const;
   }
   const rate = Number(store.get("wizard-schedules-usd-egp-rate")?.value);

@@ -8,7 +8,7 @@
   background: radial-gradient(ellipse at 50% 0%, #1b383f, transparent 62%), #0e1620;
   color: #edf4f6;
   color-scheme: dark;
-  font: 14px/1.45 "DM Sans", "Segoe UI", system-ui, sans-serif;
+  font: 14px/1.45 "DM Sans", "Cairo", "Segoe UI", system-ui, sans-serif;
 }
 
 .gate-frame {

@@ -190,6 +190,11 @@
 .github-results small { display: block; color: var(--muted); margin-top: 5px; line-height: 1.4; }
 .github-results small b, .github-import .private-check svg { color: var(--iris); }
 .github-import .private-check svg { vertical-align: -2px; margin-right: 5px; }
+.github-access { min-width: 0; border-top: 1px solid var(--line); padding-top: 8px; }
+.github-access summary, .github-access a { color: var(--accent-strong); font-weight: 650; cursor: pointer; }
+.github-access summary { padding-block: 8px; }
+.github-access form { display: grid; gap: 12px; padding-top: 4px; }
+.github-access form a { padding: 0; justify-self: start; text-underline-offset: 3px; }
 .github-results .product-badge { flex: none; }
 .github-results button:disabled { opacity: 1; cursor: default; }
 .products .workspace-heading .product-actions button { min-height: 42px; }

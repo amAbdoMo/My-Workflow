@@ -43,6 +43,7 @@ export interface PrivateScan {
 
 export interface PluginDiscovery {
   privateSource: "server" | "desktop";
+  managedByHost?: boolean;
   privateChecked: number;
   privateError: string;
   privateRequested: boolean;

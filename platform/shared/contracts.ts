@@ -1,4 +1,4 @@
-import type { Installment, PAYMENT_TYPES } from "./paymentModel";
+import type { CollaboratorDirection, Installment, PAYMENT_TYPES } from "./paymentModel";
 
 export type Id = string | number;
 export interface Note { id: string; text: string; done: boolean }
@@ -47,6 +47,7 @@ export interface LedgerEntry extends Reminder {
   renewalId?: string;
   id?: string;
   kind: Exclude<keyof typeof PAYMENT_TYPES, "project">;
+  collaboratorDirection?: CollaboratorDirection;
   cents: number;
   text: string;
   person: string;

@@ -1,4 +1,13 @@
 @font-face {
+  font-family: "Cairo";
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
   font-family: "DM Sans";
   font-style: normal;
   font-weight: 100 1000;
@@ -34,7 +43,7 @@
 }
 
 .app, .gate {
-  --heading: "Space Grotesk", "DM Sans", "Segoe UI", sans-serif;
+  --heading: "Space Grotesk", "DM Sans", "Cairo", "Segoe UI", sans-serif;
 }
 .workspace-brand h1,
 .workspace-heading h2,

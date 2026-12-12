@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FALLBACK_USD_EGP_RATE = exports.CURRENCIES = exports.PAYMENT_TYPES = exports.PAYMENTS_KEY = void 0;
+exports.isIncoming = isIncoming;
 exports.balanceCents = balanceCents;
 exports.normalizeCurrency = normalizeCurrency;
 exports.detectPriceCurrency = detectPriceCurrency;
@@ -87,6 +88,7 @@ const PAYMENTS_KEY = "wizard-schedules-payments";
 exports.PAYMENTS_KEY = PAYMENTS_KEY;
 const PAYMENT_TYPES = {
     client: { label: "Client payment", incoming: true },
+    collaborator: { label: "Collaborator payment", incoming: false },
     refund: { label: "Refund", incoming: true },
     lent: { label: "Money lent", incoming: true },
     borrowed: { label: "Money borrowed", incoming: false },
@@ -94,6 +96,9 @@ const PAYMENT_TYPES = {
     project: { label: "Project", incoming: true },
 };
 exports.PAYMENT_TYPES = PAYMENT_TYPES;
+function isIncoming(entry) {
+    return entry.kind === "collaborator" ? entry.collaboratorDirection === "receive" : PAYMENT_TYPES[entry.kind].incoming;
+}
 function balanceCents(entry) {
     const applied = entry.history.reduce((sum, item) => sum + item?.cents, 0);
     return entry.cents - applied;

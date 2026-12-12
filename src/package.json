@@ -12,6 +12,7 @@
     "compile": "tsc -p ../platform && tsc -p ../worker"
   },
   "dependencies": {
+    "@fontsource-variable/cairo": "5.3.1",
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "lucide-react": "1.90.0",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, GitBranch, LockKeyhole, RefreshCw } from "lucide-react";
-import { apiFetch } from "./api";
+import { apiFetch, getApiBase } from "./api";
 import { ProductDrawer } from "./ProductTools";
 import { readProducts, tag, type PluginDiscovery } from "./productModel";
 import { refreshWorkspace, syncPrivatePlugins, syncProductChanges } from "./sync";
@@ -13,6 +13,24 @@ export default function GitHubPlugins({ close, select }: { close(): void; select
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const [reload, setReload] = useState(0);
+  const [connecting, setConnecting] = useState(false);
+  const [connectionError, setConnectionError] = useState("");
+
+  async function changeAccess(form: HTMLFormElement | null) {
+    if (connecting) return;
+    setConnecting(true);
+    setConnectionError("");
+    const body = form ? { token: String(new FormData(form).get("access")).trim() } : { disconnect: true };
+    form?.reset();
+    try {
+      if (form) await syncProductChanges();
+      const next = await apiFetch<PluginDiscovery>(endpoint + "/access", { method: "PUT", body });
+      setData(next);
+      setReload(n => n + 1);
+    } catch (e) {
+      setConnectionError(e instanceof Error ? e.message : "Could not change the GitHub connection.");
+    } finally { setConnecting(false); }
+  }
 
   useEffect(() => {
     let active = true;
@@ -65,8 +83,8 @@ export default function GitHubPlugins({ close, select }: { close(): void; select
           </div>
           <p>Public plugins start as Free and private plugins as Pro. ZIP files stay unpublished.</p>
           <div className="product-actions">
-            <button className="primary-action" disabled={busy || data.scanning} onClick={() => update(true)}><RefreshCw/>Scan now</button>
-            <button className="secondary-action" disabled={busy || data.scanning} onClick={() => update(false)}>
+            <button className="primary-action" disabled={busy || connecting || data.scanning} onClick={() => update(true)}><RefreshCw/>Scan now</button>
+            <button className="secondary-action" disabled={busy || connecting || data.scanning} onClick={() => update(false)}>
               {data.enabled ? "Pause imports" : "Resume imports"}
             </button>
           </div>
@@ -75,6 +93,28 @@ export default function GitHubPlugins({ close, select }: { close(): void; select
             {data.privateChecked ? " · " + scanTime(data.privateChecked) : ""}</small>
           {data.privateSource === "desktop" && <p>{data.privateRequested ? "Scan queued. Open WorkflowY on your Windows PC to finish." :
             "The Windows app checks private plugins while it’s running."}</p>}
+          {!data.managedByHost && (getApiBase() || window.location.href).startsWith("https://") && (
+            <details className="github-access" key={data.privateSource}>
+              <summary>{data.privateSource === "desktop" ? "Import while Windows is off" : "Manage server access"}</summary>
+              <form onSubmit={event => { event.preventDefault(); void changeAccess(event.currentTarget); }} autoComplete="off">
+                <p>Select only your private plugin repositories and keep Contents and Metadata read-only.
+                  WorkflowY encrypts the token on the server.</p>
+                <a href={"https://github.com/settings/personal-access-tokens/new?name=WorkflowY+imports&contents=read&target_name=" + encodeURIComponent(data.owner)}
+                  target="_blank" rel="noreferrer">Create a fine-grained token on GitHub ↗</a>
+                <label>GitHub token
+                  <input type="password" name="access" required maxLength={255} autoComplete="new-password" spellCheck={false} />
+                </label>
+                <div className="product-actions">
+                  <button className="primary-action" disabled={busy || connecting || data.scanning}>
+                    {connecting ? "Updating…" : data.privateSource === "desktop" ? "Connect and import" : "Replace token and import"}
+                  </button>
+                  {data.privateSource === "server" && <button type="button" className="secondary-action"
+                    disabled={busy || connecting || data.scanning} onClick={() => changeAccess(null)}>Remove token and use Windows</button>}
+                </div>
+                {connectionError && <p role="alert">{connectionError}</p>}
+              </form>
+            </details>
+          )}
         </section>
         {data.error && <p role="alert">{data.error}</p>}
         {data.privateError && <p role="alert">{data.privateError}</p>}

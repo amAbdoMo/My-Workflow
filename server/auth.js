@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.COOKIE_NAME = void 0;
+exports.githubStorageKey = githubStorageKey;
 exports.credentialsExist = credentialsExist;
 exports.createCredentials = createCredentials;
 exports.verifyCredentials = verifyCredentials;
@@ -34,6 +35,9 @@ function ensureDataDir() {
 let secretCache;
 function getSecret() {
     return secretCache ??= loadSecret();
+}
+function githubStorageKey(owner) {
+    return Buffer.from(crypto.hkdfSync("sha256", getSecret(), "workflowy-github-v1", owner, 32));
 }
 function loadSecret() {
     try {

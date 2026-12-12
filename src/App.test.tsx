@@ -163,6 +163,40 @@ test('Payments cancels or deletes a manual entry and preserves linked projects f
   expect(screen.getByRole('button', { name: 'Manage Sample project' })).toBeInTheDocument();
 });
 
+test('Collaborator payments track both directions under one filter and accept Arabic amounts', async () => {
+  localStorage.setItem('wizard-schedules-unpaid-currency', 'EGP');
+  localStorage.setItem('wizard-schedules-active-tab', 'payments');
+  await renderWorkspace();
+  const button = (name: string) => screen.getByRole('button', { name });
+  const choose = (field: string, name: string) => {
+    fireEvent.click(screen.getByRole('combobox', { name: field }));
+    fireEvent.click(screen.getByRole('option', { name }));
+  };
+  for (const [description, direction, amount] of [
+    ['باقي حساب موقع Travel', 'I owe them', '٤٬٠٠٠'],
+    ['تصميم جديد', 'They owe me', '٥٠٠٫٢٥'],
+  ]) {
+    fireEvent.click(button('Add entry'));
+    choose('Type', 'Collaborator payment');
+    fireEvent.click(button(direction));
+    expect(button(direction)).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Person or business' }), { target: { value: 'أحمد' } });
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: description } });
+    fireEvent.change(screen.getByLabelText('Total amount'), { target: { value: amount } });
+    fireEvent.click(button('Save entry'));
+    fireEvent.click(button('Close payment'));
+  }
+  choose('Filter by type', 'Collaborator payment');
+  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('article');
+  expect(cards[0]).toHaveTextContent('E£500.25');
+  expect(cards[1]).toHaveTextContent('E£4,000');
+  fireEvent.click(button('Manage تصميم جديد'));
+  fireEvent.change(screen.getByLabelText('Amount (EGP)'), { target: { value: '١٠٠' } });
+  fireEvent.click(button('Record payment'));
+  expect(cards[0]).toHaveTextContent('E£400.25');
+  expect(cards[1]).toHaveTextContent('E£4,000');
+});
+
 test('Payments combines currencies using the Projects rate and preserves original entries', async () => {
   localStorage.setItem('wizard-schedules-usd-egp-rate', '50');
   localStorage.setItem('wizard-schedules-unpaid-currency', 'EGP');

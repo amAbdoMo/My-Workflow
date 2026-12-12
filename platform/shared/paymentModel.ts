@@ -83,12 +83,19 @@ const PAYMENTS_KEY = "wizard-schedules-payments";
 
 const PAYMENT_TYPES = {
   client: { label: "Client payment", incoming: true },
+  collaborator: { label: "Collaborator payment", incoming: false },
   refund: { label: "Refund", incoming: true },
   lent: { label: "Money lent", incoming: true },
   borrowed: { label: "Money borrowed", incoming: false },
   bill: { label: "Bill", incoming: false },
   project: { label: "Project", incoming: true },
 };
+
+export type CollaboratorDirection = "pay" | "receive";
+
+export function isIncoming(entry: { kind: keyof typeof PAYMENT_TYPES; collaboratorDirection?: CollaboratorDirection }) {
+  return entry.kind === "collaborator" ? entry.collaboratorDirection === "receive" : PAYMENT_TYPES[entry.kind].incoming;
+}
 
 function balanceCents(entry: { cents: number; history: { cents: number }[] }) {
   const applied = entry.history.reduce((sum, item) => sum + item?.cents, 0);
