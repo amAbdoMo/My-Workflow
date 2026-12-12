@@ -32,6 +32,41 @@ async function renderWorkspace() {
   });
 }
 
+test('Snippet favorites are saved by ID and work with language, category and search', async () => {
+  const key = 'wizard-schedule-snippets';
+  const item = { title: 'Checkout', category: 'Shop', content: "add_filter('states', 'custom_states');" };
+  const items = [
+    { ...item, id: '1' },
+    { ...item, id: '2' },
+    { ...item, id: '3', favorite: true, language: 'text' },
+    { ...item, id: '4', favorite: true, category: 'General' },
+    { ...item, id: '5', favorite: true, title: 'Shipping' },
+  ];
+  localStorage.setItem('wizard-schedules-active-tab', 'snippets');
+  localStorage.setItem(key, JSON.stringify(items));
+  await renderWorkspace();
+  const library = within(screen.getByRole('complementary', { name: 'Snippet library' }));
+  const filter = library.getByRole('button', { name: 'Favorites' });
+  const star = library.getAllByRole('button', { name: 'Favorite Checkout' })[0];
+  fireEvent.click(star);
+  expect(star).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Export Selected' })).toBeDisabled();
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([{ ...items[0], favorite: true }, ...items.slice(1)]);
+  fireEvent.click(filter);
+  expect(library.getByText('4 shown')).toBeVisible();
+  fireEvent.click(screen.getByRole('combobox', { name: 'Filter by language' }));
+  fireEvent.click(screen.getByRole('option', { name: 'PHP' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Filter by category' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Shop' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Checkout' } });
+  expect(library.getByText('1 shown')).toBeVisible();
+  fireEvent.click(star);
+  expect(library.getByText('0 shown')).toBeVisible();
+  expect(JSON.parse(localStorage.getItem(key)!)[0]).toEqual({ ...items[0], favorite: false });
+  fireEvent.click(filter);
+  expect(library.getByText('2 shown')).toBeVisible();
+});
+
 test('Snippet language filters respect overrides and combine with category and search', async () => {
   localStorage.setItem('wizard-schedules-active-tab', 'snippets');
   const code = "add_filter('woocommerce_states', 'custom_states');";

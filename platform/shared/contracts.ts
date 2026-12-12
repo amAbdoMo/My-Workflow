@@ -42,6 +42,7 @@ export interface Snippet {
   content: string;
   filename?: string;
   language?: string;
+  favorite?: boolean;
   updatedAt?: string;
 }
 export interface LedgerEntry extends Reminder {

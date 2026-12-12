@@ -807,6 +807,7 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 }
 .workspace-content .snippet-list {
   display: block;
+  container-type: inline-size;
   padding: 0;
 }
 .snippet-list-label {
@@ -814,27 +815,69 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   top: 0;
   z-index: 1;
   display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
   color: var(--muted);
   border-bottom: 1px solid var(--line);
   background: var(--bg-soft);
   font-size: 0.77rem;
 }
+.snippet-star, .snippet-favorites {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.snippet-favorites {
+  margin-left: auto;
+  gap: 6px;
+  padding: 0 10px;
+  min-height: 32px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.snippet-star {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+:is(.snippet-star, .snippet-favorites)[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+:is(.snippet-star, .snippet-favorites)[aria-pressed="true"]:not(:focus-visible) {
+  color: var(--warning);
+}
+.snippet-favorites[aria-pressed="true"]:not(:focus-visible),
+:is(.snippet-star, .snippet-favorites):hover:not(:focus-visible) {
+  background: color-mix(in srgb, var(--warning) 12%, var(--panel));
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--line));
+  color: var(--warning);
+}
+@container (max-width: 304px) {
+  .snippet-list-label strong { display: none; }
+}
+.snippet-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-right: 3px;
+  border-bottom: 1px solid var(--line);
+}
+.snippet-list-row:last-child { border-bottom: 0; }
 .workspace-content .snippet-list-item {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   min-height: 58px;
   gap: 7px;
-  padding: 8px 12px;
+  padding: 8px 3px 8px 12px;
   border: 0;
-  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-}
-.workspace-content .snippet-list-item:last-child {
-  border-bottom: 0;
 }
 .workspace-content .snippet-list-item strong {
   font-size: 0.86rem;
@@ -846,11 +889,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   margin-top: 2px;
   font-size: 0.74rem;
 }
-.snippet-list-item > .workspace-icon {
-  color: var(--muted);
-  width: 14px;
-  height: 14px;
-}
 .workspace-content .snippet-list-item .snippet-type {
   color: var(--muted);
   font: 700 0.67rem var(--font-main);
@@ -861,17 +899,22 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 .snippet-list-item .snippet-type[data-language="css"] { color: var(--accent-strong); }
 .snippet-list-item .snippet-type:is([data-language="js"], [data-language="json"]) { color: var(--warning); }
 .snippet-list-item .snippet-type[data-language="html"] { color: var(--danger); }
-.app .snippet-list-item:focus-visible :is(.snippet-type, .workspace-icon) { color: inherit; }
-.workspace-content .snippet-list-item:is(:hover, .snippet-list-item-active) {
+.app .snippet-list-item:focus-visible .snippet-type { color: inherit; }
+.snippet-list-row:hover, .snippet-list-row:has([aria-current="true"]) {
   background: color-mix(in srgb, var(--accent) 11%, var(--panel));
 }
 .workspace-content :is(.snippet-detail, .snippet-editor) {
   min-width: 0;
   padding: 15px;
 }
-.snippet-detail-head > div:first-child {
+.snippet-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
+.snippet-identity > div { min-width: 0; }
+.snippet-identity .snippet-star { background: var(--panel-soft); }
 .snippet-detail-head h2 {
   overflow-wrap: anywhere;
 }
@@ -1691,6 +1734,9 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   .workspace-content .snippet-list-label {
     position: static;
   }
+  .snippet-star, .snippet-favorites { min-height: 44px; }
+  .snippet-star { width: 44px; }
+  .snippet-identity { justify-content: space-between; }
   .snippets-preview :is(.snippet-library-heading, .snippet-toolbar, .snippet-list) {
     display: none;
   }

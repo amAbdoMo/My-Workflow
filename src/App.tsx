@@ -3,7 +3,7 @@ import type { SearchResult } from "./WorkspaceSearch";
 type ReminderTarget = { text: string; dueAt?: string; repeat?: string };
 type PaymentDraft = { date?: string; amount: string; currency: string; label: string };
 type BackupMessage = { type: string; title: string; message: string; path?: string; reload?: boolean };
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./App.css";
 import "./Workspace.css";
 import "./MintStarfield.css";
@@ -20,7 +20,7 @@ import {
 import ProjectIcon from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
-import SnippetList from "./SnippetList";
+import SnippetList, { SnippetStar } from "./SnippetList";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { languages, snippetLanguage } from "./snippetLanguage";
 import { PRODUCTS_KEY } from "./productModel";
@@ -693,6 +693,8 @@ export default function App() {
   const [snippetSearch, setSnippetSearch] = useState("");
   const [snippetCategory, setSnippetCategory] = useState("All");
   const [languageFilter, setLanguageFilter] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const favoritesButton = useRef<HTMLButtonElement>(null);
   const [editId, setEditId] = useState<Id | null>(() => initialProjectDraft?.editId || null);
   const editIdRef = useRef(editId);
   const [snippetEditId, setSnippetEditId] = useState<string | null>(null);
@@ -1178,10 +1180,11 @@ export default function App() {
   const filteredSnippets = useMemo(() => {
     const query = snippetSearch.toLowerCase().trim();
     return snippets
+      .filter(snippet => !favoritesOnly || snippet.favorite)
       .filter((snippet) => snippetCategory === "All" || (snippet.category || "Uncategorized") === snippetCategory)
       .filter(snippet => matchesSnippetSearch(snippet, query, languageFilter))
       .sort((a, b) => a.title.localeCompare(b.title));
-  }, [snippetCategory, snippetSearch, languageFilter, snippets]);
+  }, [snippetCategory, snippetSearch, languageFilter, favoritesOnly, snippets]);
   const selectedSnippet = filteredSnippets.find(snippet => snippet.id === selectedSnippetId) || null;
   const formNotes = getFormNotes(form.notes);
   const todoCategories = ["General", ...Array.from(new Set(todoItems.map((todo) => todo.category || "General"))).filter((category) => category !== "General").sort()];
@@ -1776,6 +1779,7 @@ export default function App() {
 
     setSnippets(nextSnippets);
     localStorage.setItem(SNIPPETS_KEY, JSON.stringify(nextSnippets));
+    if (favoritesOnly && !snippets.find(snippet => snippet.id === snippetEditId)?.favorite) setFavoritesOnly(false);
     if (languageFilter && languageFilter !== snippetLanguage(payload)) setLanguageFilter("");
     if (snippetCategory !== "All" && snippetCategory !== payload.category) setSnippetCategory("All");
     if (!matchesSnippetSearch(payload, snippetSearch.toLowerCase().trim(), "")) setSnippetSearch("");
@@ -1920,6 +1924,18 @@ export default function App() {
     setSnippetView("preview");
     appScrollRef.current?.scrollTo?.(0, 0);
   }
+
+  const toggleSnippetFavorite = useCallback((id: string, keyboard: boolean) => {
+    setSnippets(current => current.map(snippet =>
+      snippet.id === id ? { ...snippet, favorite: !snippet.favorite } : snippet
+    ));
+    if (!favoritesOnly) return;
+    if (selectedSnippetId === id) {
+      setSelectedSnippetId(null);
+      setSnippetView("browse");
+    }
+    if (keyboard) requestAnimationFrame(() => favoritesButton.current?.focus());
+  }, [favoritesOnly, selectedSnippetId]);
 
   function handleDeleteSnippet(snippetId: string) {
     setSnippets((current) => current.filter((snippet) => snippet.id !== snippetId));
@@ -2090,6 +2106,7 @@ export default function App() {
       setSnippetSearch("");
       setSnippetCategory("All");
       setLanguageFilter("");
+      setFavoritesOnly(false);
       setSelectedSnippetId(item.id);
       setSnippetView("preview");
     }
@@ -2504,16 +2521,20 @@ export default function App() {
           {snippetError && <div className="snippet-toast" role="alert">{snippetError}</div>}
 
           <section className="snippet-workspace">
-            <SnippetList {...{ filteredSnippets, showSnippetLibrarySky, selectedSnippet, setSelectedSnippetId, setSnippetView, appScrollRef }} />
+            <SnippetList {...{ filteredSnippets, showSnippetLibrarySky, selectedSnippet, setSelectedSnippetId, setSnippetView, appScrollRef,
+              favoritesOnly, setFavoritesOnly, favoritesButton, toggleSnippetFavorite }} />
             <article className="snippet-detail" aria-label="Snippet preview">
               <button className="workspace-back snippet-mobile-back" type="button" onClick={() => setSnippetView("browse")}><WorkspaceIcon name="back" />Back to snippets</button>
               {selectedSnippet ? (
                 <>
                   <div className="snippet-detail-head mint-feature">
                     {!showSnippetLibrarySky && <MintSky layer="feature" scene="snippets" />}
-                    <div>
-                      <p className="card-kicker">{selectedSnippet.category || "Uncategorized"}</p>
-                      <h2>{selectedSnippet.title}</h2>
+                    <div className="snippet-identity">
+                      <div>
+                        <p className="card-kicker">{selectedSnippet.category || "Uncategorized"}</p>
+                        <h2>{selectedSnippet.title}</h2>
+                      </div>
+                      <SnippetStar snippet={selectedSnippet} onToggle={toggleSnippetFavorite} />
                     </div>
                     <div className="snippet-actions">
                       <button className="primary-action" type="button" aria-live="polite" onClick={() => handleCopySnippet(selectedSnippet)}>

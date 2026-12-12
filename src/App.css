@@ -771,12 +771,6 @@ button:disabled {
   text-align: left;
 }
 
-.snippet-list-item:hover,
-.snippet-list-item-active {
-  border-color: color-mix(in srgb, var(--accent), transparent 55%);
-  background: color-mix(in srgb, var(--accent), transparent 90%);
-}
-
 .snippet-list-item strong,
 .snippet-list-item span {
   overflow: hidden;
@@ -2503,15 +2497,6 @@ button:disabled {
 
   .snippet-workspace {
     height: auto;
-  }
-
-  .snippet-list {
-    height: min(48vh, 420px);
-    min-height: 260px;
-  }
-
-  .snippet-detail {
-    min-height: 520px;
   }
 
   .snippet-editor-actions {

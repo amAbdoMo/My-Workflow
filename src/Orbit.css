@@ -193,7 +193,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   min-height: 41px;
   font-size: 0.875rem;
 }
-.workspace-content :is(.project-card, .ledger-row, .snippet-list-item, .todo-row) {
+.workspace-content :is(.project-card, .ledger-row, .snippet-list-row, .todo-row) {
   transition: background-color 160ms ease;
 }
 .app .workspace-content .project-card {
