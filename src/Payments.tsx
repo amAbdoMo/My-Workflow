@@ -100,11 +100,14 @@ interface BalanceProps {
   money: Money;
   currency: string;
   usdEgpRate: number;
-  incoming: boolean;
+  direction: typeof directions[number];
+  selected: boolean;
+  onToggle: () => void;
   showBreakdown: boolean;
 }
 
-function BalanceCard({ rows, incoming, money, currency, usdEgpRate, showBreakdown }: BalanceProps) {
+function BalanceCard({ rows, direction, selected, onToggle, money, currency, usdEgpRate, showBreakdown }: BalanceProps) {
+  const incoming = direction.value === "receive";
   let total = 0, remaining = 0, discounts = 0, open = 0, count = 0;
   for (const row of rows) {
     if (isIncoming(row) !== incoming) continue;
@@ -121,15 +124,16 @@ function BalanceCard({ rows, incoming, money, currency, usdEgpRate, showBreakdow
     }
   }
   return (
-    <article className={incoming ? "ledger-total mint-feature" : "ledger-total ledger-out"}>
+    <button type="button" className={incoming ? "ledger-total mint-feature" : "ledger-total ledger-out"}
+      aria-pressed={selected} onClick={onToggle}>
       {incoming && <MintSky layer="feature" scene="payments" />}
-      <div className="ledger-total-head">
-        <WorkspaceIcon name={incoming ? "incoming" : "outgoing"} />
-        <span>{incoming ? "To receive" : "To pay"}</span>
-      </div>
-      <div className="ledger-amounts">
+      <span className="ledger-total-head">
+        <WorkspaceIcon name={selected ? "check" : incoming ? "incoming" : "outgoing"} />
+        <span>{direction.label}</span>
+      </span>
+      <span className="ledger-amounts">
         <strong>{money(remaining, currency)}</strong>
-      </div>
+      </span>
       <small className="ledger-count">{open} open</small>
       {showBreakdown && count > 0 && (
         <small className="ledger-summary">
@@ -138,7 +142,7 @@ function BalanceCard({ rows, incoming, money, currency, usdEgpRate, showBreakdow
           {discounts > 0 && <span>Discounts {money(discounts, currency)}</span>}
         </small>
       )}
-    </article>
+    </button>
   );
 }
 
@@ -381,11 +385,10 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const suggestions = Array.from(new Set([...people, ...clients.map((client) => client.name)]));
   const contact = people.includes(person) ? person : "";
   const query = search.trim().toLowerCase();
-  const filtered = rows.filter((row) => {
+  const matching = rows.filter((row) => {
     if ((status === "removed") !== (row.kind === "project" && row.removed)) return false;
     if (contact && row.person !== contact) return false;
     if (type && categoryOf(row.kind) !== type) return false;
-    if (direction && isIncoming(row) !== (direction === "receive")) return false;
     if (status === "open" && !row.remaining) return false;
     if (status === "settled" && row.remaining) return false;
     if (status === "reminders" && (!row.remaining || !row.dueAt)) return false;
@@ -393,6 +396,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     return [row.person, row.text, row.notes, PAYMENT_TYPES[row.kind].label, loan, isIncoming(row) ? "To receive" : "To pay"]
       .some(value => value?.toLowerCase().includes(query));
   });
+  const filtered = direction ? matching.filter(row => isIncoming(row) === (direction === "receive")) : matching;
   const rank = (row: LedgerRow) => !row.remaining ? Infinity : row.dueAt ? Date.parse(row.dueAt) : Number.MAX_SAFE_INTEGER;
   filtered.sort((a, b) => rank(a) - rank(b));
 
@@ -482,7 +486,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     searchInput.current?.focus({ preventScroll: true });
   }
 
-  const balanceProps = { rows: filtered, currency, usdEgpRate, money, showBreakdown: Boolean(contact) };
+  const balanceProps = { rows: matching, currency, usdEgpRate, money, showBreakdown: Boolean(contact) };
   const drawerTitle = editing ? selected?.id ? "Edit entry" : "Add entry" : selected?.text;
   return (
     <section className="ledger" aria-label="Payments">
@@ -496,9 +500,11 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
         </div>
       </WorkspaceHeading>
 
-      <div className="ledger-totals" aria-label="Balances for matching entries">
-        <BalanceCard {...balanceProps} incoming />
-        <BalanceCard {...balanceProps} incoming={false} />
+      <div className="ledger-totals" role="group" aria-label="Balances for matching entries">
+        {directions.map(option => (
+          <BalanceCard key={option.value} {...balanceProps} direction={option} selected={direction === option.value}
+            onToggle={() => setDirection(direction === option.value ? "" : option.value)} />
+        ))}
       </div>
       {renewalError && <p className="muted">License renewals are unavailable. Check your connection.</p>}
       {renewal && <ProductLicenses product={renewal.product} filter={renewal.suffix} close={() => setRenewal(undefined)} />}

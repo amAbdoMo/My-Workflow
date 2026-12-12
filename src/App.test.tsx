@@ -187,7 +187,7 @@ test('Collaborator payments track both directions under one filter and accept Ar
     fireEvent.click(button('Close payment'));
   }
   choose('Filter by type', 'Collaborator payment');
-  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('article');
+  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('button');
   expect(cards[0]).toHaveTextContent('E£500.25');
   expect(cards[1]).toHaveTextContent('E£4,000');
   fireEvent.click(button('Manage تصميم جديد'));
@@ -214,7 +214,7 @@ test('one Loan filter preserves both legacy directions and changing direction mo
   fireEvent.click(select('Filter by type'));
   choose('Loan');
   expect(screen.queryByText('Logo')).toBeNull();
-  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('article');
+  const cards = within(screen.getByLabelText('Balances for matching entries')).getAllByRole('button');
   expect(cards[0]).toHaveTextContent('$24');
   expect(cards[1]).toHaveTextContent('$20');
   click('Manage Rent');
@@ -265,10 +265,18 @@ test('Payments direction filters projects and manual entries, combines with stat
   };
   const visible = () => screen.getAllByRole('button', { name: /^Manage / }).map(b => b.getAttribute('aria-label'));
   const totals = screen.getByLabelText('Balances for matching entries');
+  const receive = within(totals).getByRole('button', { name: /^To receive/ });
+  const pay = within(totals).getByRole('button', { name: /^To pay/ });
+  const direction = screen.getByRole('combobox', { name: 'Filter by direction' });
   choose('direction', 'To receive');
   expect(visible().sort()).toEqual(['Manage Design', 'Manage Logo']);
-  expect(totals).toHaveTextContent('$70');
-  choose('direction', 'To pay');
+  expect(receive).toHaveAttribute('aria-pressed', 'true');
+  expect(pay).toHaveTextContent('$17');
+  fireEvent.click(pay);
+  expect(direction).toHaveTextContent('To pay');
+  expect(receive).toHaveAttribute('aria-pressed', 'false');
+  expect(receive).toHaveTextContent('$70');
+  expect(pay).toHaveAttribute('aria-pressed', 'true');
   expect(visible().sort()).toEqual(['Manage Deposit', 'Manage Travel']);
   expect(totals).toHaveTextContent('$17');
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
@@ -276,8 +284,15 @@ test('Payments direction filters projects and manual entries, combines with stat
   fireEvent.click(screen.getByRole('button', { name: 'Close payment' }));
   choose('type', 'Refund');
   expect(visible()).toEqual(['Manage Deposit']);
+  fireEvent.click(pay);
+  expect(direction).toHaveTextContent('All directions');
+  expect(visible()).toEqual(['Manage Deposit']);
+  fireEvent.click(receive);
+  expect(direction).toHaveTextContent('To receive');
+  expect(screen.queryByRole('button', { name: 'Manage Deposit' })).toBeNull();
   choose('status', 'Settled');
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(receive).toHaveAttribute('aria-pressed', 'false');
   expect(visible()).toHaveLength(4);
   expect(screen.getByRole('combobox', { name: 'Filter by direction' })).toHaveTextContent('All directions');
 });

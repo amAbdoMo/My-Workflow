@@ -33,12 +33,42 @@
 }
 .ledger-total {
   display: grid;
+  cursor: pointer;
+  text-align: start;
+  color: var(--text);
+  transition: border-color 160ms, background-color 160ms;
   align-content: start;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: 16px;
   overflow: hidden;
+}
+@media (hover: hover) {
+  .ledger .ledger-total:hover {
+    border-color: color-mix(in srgb, var(--flow) 55%, var(--line));
+  }
+}
+.ledger .ledger-total[aria-pressed="true"] {
+  border-color: var(--flow);
+  background: color-mix(in srgb, var(--flow) 12%, var(--panel));
+}
+.ledger-total[aria-pressed="true"] .ledger-total-head {
+  color: var(--flow);
+}
+.ledger-total[aria-pressed="true"] .ledger-total-head .workspace-icon {
+  color: var(--panel);
+  background: var(--flow);
+}
+.app .ledger .ledger-total:focus-visible {
+  background: var(--focus-fill);
+  color: var(--focus-ink);
+  text-decoration: none;
+}
+.app .ledger-total:focus-visible :is(.ledger-count, .ledger-total-head .workspace-icon) {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
 }
 .ledger-count {
   grid-area: 1 / 2;
