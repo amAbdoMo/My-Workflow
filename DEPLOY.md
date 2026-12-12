@@ -62,6 +62,20 @@ The desktop app now syncs too:
 
 Server requirement for this to work: set `WIZARD_ALLOWED_ORIGIN=*` in the Hostinger environment variables (the desktop page is a `file://` origin, so its `Origin` header is `null`; `*` covers it — fine for a single-user API protected by your login).
 
+## Connecting a Pro product
+
+Open Products, add a Pro or Free + Pro product, then choose License keys and expand Connect your plugin or app. Copy the product ID. Each edition pair shares one product ID. Issue a separate key for each customer and save the full key when it appears. Lost keys can be revoked and replaced.
+
+Send an HTTPS POST to `https://workflow.abdom.me/api/licenses/verify` with JSON content type. Send the customer's key in the request body. Keep it out of URLs and logs. This endpoint needs no WorkflowY account or administrator token.
+
+```json
+{"productId":"YOUR_PRODUCT_ID","key":"CUSTOMER_KEY"}
+```
+
+An active key returns `{"valid":true,"expires":"2030-12-31"}` or a null expiry for lifetime access. Expiration dates include the full UTC day. Unknown, revoked, expired and mismatched keys return `{"valid":false}`. Treat network failures separately so customers can retry. Check again periodically and enforce paid downloads on the hosting server. This API verifies a key and does not handle checkout, bind installations, publish releases or protect public file URLs.
+
+Product details and releases sync through the workspace. License records live in the private `product_licenses` table in `workspace.sqlite`. Back up the database with SQLite's backup tools. Device JSON exports and legacy exports exclude license records. Archiving a product leaves its licenses active. Revoke keys explicitly to end access.
+
 ## Storage and rollback
 
 On first startup the server verifies a byte-for-byte copy of store.json under backups/before-sqlite-<digest>.json in the private data directory. It imports and compares every entry inside one transaction. workspace.sqlite then owns the workspace. Keep the entire private directory backed up, including credentials, subscriptions and reminder state. The old JSON stays frozen.

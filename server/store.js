@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.DATA_DIR = exports.close = void 0;
+exports.DATA_DIR = exports.close = exports.db = void 0;
 exports.get = get;
 exports.getAll = getAll;
 exports.changesSince = changesSince;
@@ -17,6 +17,7 @@ Object.defineProperty(exports, "DATA_DIR", { enumerable: true, get: function () 
 const workspace_backup_1 = require("./workspace-backup");
 fs.mkdirSync(data_dir_1.DATA_DIR, { recursive: true, mode: 0o700 });
 const db = new node_sqlite_1.DatabaseSync(path.join(data_dir_1.DATA_DIR, "workspace.sqlite"));
+exports.db = db;
 db.exec("PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL;");
 function transaction(work) {
     db.exec("BEGIN IMMEDIATE");

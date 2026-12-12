@@ -8,6 +8,7 @@ import auth = require("./auth");
 import imap = require("./imap-service");
 import reminders = require("./reminders");
 import { getReminderCronToken } from "./reminder-cron-token";
+import { licenseRegistry } from "./licenses";
 
 // Hostinger's proxy expects port 3000 when it does not inject PORT.
 const PORT = Number(process.env.PORT || 3000);
@@ -15,6 +16,7 @@ const APP_NAME_HEADER = "WorkflowY API";
 
 const app = express();
 app.disable("x-powered-by");
+app.use("/api/licenses", express.json({ limit: "4kb" }));
 // Snippet libraries and full-store imports can be large.
 app.use(express.json({ limit: "80mb" }));
 
@@ -98,6 +100,8 @@ app.post("/api/logout", (req, res) => {
   auth.clearSessionCookie(req, res);
   res.json({ ok: true });
 });
+
+app.use("/api/licenses", licenseRegistry(store.db));
 
 // ---------- data sync (last-write-wins) ----------
 
@@ -392,9 +396,13 @@ app.use((req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((error: Error & { type?: string }, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (error.type === "entity.parse.failed" || error.type === "entity.too.large") {
+    res.status(error.type === "entity.parse.failed" ? 400 : 413).json({ error: "Invalid request body." });
+    return;
+  }
   console.error("[server]", error);
   if (res.headersSent) return;
-  res.status(error?.type === "entity.too.large" ? 413 : 500).json({ error: "Server error" });
+  res.status(500).json({ error: "Server error" });
 });
 
 function start() {

@@ -1329,7 +1329,7 @@
   }
   .workspace-nav {
     grid-row: 2;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: 1.04fr 1.18fr 1.06fr .8fr .84fr 1.08fr;
     gap: 4px;
     padding: 7px max(6px, env(safe-area-inset-right, 0px))
       calc(7px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));

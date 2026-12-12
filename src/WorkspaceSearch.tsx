@@ -7,13 +7,15 @@ type Destination =
   | { tab: "payments"; item: LedgerEntry }
   | { tab: "schedule"; item: ProjectSummary }
   | { tab: "todos"; item: Task }
+  | { tab: "products"; item: Product }
   | { tab: "snippets"; item: Snippet };
 export type SearchResult = Destination & { icon: string; title: string; detail: string };
 import { useEffect, useId, useRef, useState } from "react";
 import { SECTIONS, WorkspaceDialog, WorkspaceIcon } from "./WorkspaceNavigation";
 import { loadEntries } from "./paymentEntries";
+import { readProducts, searchText, type Product } from "./productModel";
 
-function searchResults(query: string, { projects, tasks, snippets, clients, payments }: SearchData & { payments: LedgerEntry[] }) {
+function searchResults(query: string, { projects, tasks, snippets, clients, payments, products }: SearchData & { payments: LedgerEntry[]; products: Product[] }) {
   const matches: SearchResult[] = [];
   const term = query.trim().toLowerCase();
   const pages = [...SECTIONS, ["clients", "Clients", "clients"], ["settings", "Settings", "settings"]];
@@ -35,6 +37,9 @@ function searchResults(query: string, { projects, tasks, snippets, clients, paym
   }
   for (const payment of payments) {
     include({ tab: "payments", item: payment }, "wallet", payment.text, payment.person);
+  }
+  for (const product of products) {
+    include({ tab: "products", item: product }, "package", product.name, product.kind + " · " + product.plan, searchText(product));
   }
   for (const task of tasks) {
     include({ tab: "todos", item: task }, "checklist", task.text, task.done ? "Completed" : task.category);
@@ -69,9 +74,10 @@ export default function WorkspaceSearch({ projects, tasks, snippets, clients, on
   const id = useId();
   const [query, setQuery] = useState("");
   const [payments] = useState(() => loadEntries() || []);
+  const [products] = useState(() => readProducts() ?? []);
   const [index, setIndex] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  const results = searchResults(query, { projects, tasks, snippets, clients, payments });
+  const results = searchResults(query, { projects, tasks, snippets, clients, payments, products });
   const active = Math.min(index, results.length - 1);
   useEffect(() => {
     list.current?.children[active]?.scrollIntoView({ block: "nearest" });

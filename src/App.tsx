@@ -21,6 +21,7 @@ import ProjectIcon from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
 import SnippetList from "./SnippetList";
+import { PRODUCTS_KEY } from "./productModel";
 
 function section<P extends object>(load: () => Promise<{ default: React.ComponentType<P> }>) {
   return lazy(() => load().catch(() => ({
@@ -35,6 +36,7 @@ function section<P extends object>(load: () => Promise<{ default: React.Componen
 
 const EmailMigration = section(() => import("./EmailMigration"));
 const Payments = section(() => import("./Payments"));
+const Products = section(() => import("./Products"));
 const Settings = section(() => import("./Settings"));
 
 const APP_NAME = "WorkflowY";
@@ -623,6 +625,7 @@ export default function App() {
     }
   });
   const [emailVisited, setEmailVisited] = useState(false);
+  const [productJump, setProductJump] = useState<{ id: string }>();
   if (activeTab === "email" && !emailVisited) setEmailVisited(true);
   const [sites, setSites] = useState<Project[]>(() => {
     try {
@@ -2025,6 +2028,7 @@ export default function App() {
 
   function describeBackup(data: Record<string, string>) {
     const parts = [];
+    try { const v = JSON.parse(data[PRODUCTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} product${v.length === 1 ? "" : "s"}`); } catch {}
     try { const v = JSON.parse(data[PAYMENTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} payment entr${v.length === 1 ? "y" : "ies"}`); } catch {}
     try { const v = JSON.parse(data[STORAGE_KEY] || "[]"); if (v.length) parts.push(`${v.length} project${v.length > 1 ? "s" : ""}`); } catch {}
     try { const v = JSON.parse(data[CLIENTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} client${v.length > 1 ? "s" : ""}`); } catch {}
@@ -2041,7 +2045,7 @@ export default function App() {
     }
 
     const keysToBackup = [
-      STORAGE_KEY, LEGACY_STORAGE_KEY, CLIENTS_KEY, PROJECT_NOTES_KEY, TODO_ITEMS_KEY, PAYMENTS_KEY,
+      STORAGE_KEY, LEGACY_STORAGE_KEY, CLIENTS_KEY, PROJECT_NOTES_KEY, TODO_ITEMS_KEY, PAYMENTS_KEY, PRODUCTS_KEY,
       SNIPPETS_KEY, THEME_KEY, LEGACY_THEME_KEY, UNPAID_CURRENCY_KEY,
       MONEY_VISIBILITY_KEY, USD_EGP_RATE_KEY, PROJECT_FORM_DRAFT_KEY,
     ];
@@ -2110,6 +2114,7 @@ export default function App() {
 
   function chooseResult({ tab, item }: SearchResult) {
     setSearchOpen(false);
+    setProductJump(tab === "products" && item ? { id: item.id } : undefined);
     if (tab === "clients") {
       setShowClients(true);
       return;
@@ -2485,6 +2490,8 @@ export default function App() {
         )}
       </section>
       </>
+      ) : activeTab === "products" ? (
+        <Products jump={productJump} />
       ) : activeTab === "payments" ? (
         <Payments
           currency={unpaidCurrency}

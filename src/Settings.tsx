@@ -10,7 +10,7 @@ export default function Settings({ handleBackup, handleRestore, theme, setTheme,
         <h3>App data</h3>
         <article className="bento-card settings-row">
           <span className="settings-icon"><WorkspaceIcon name="download" /></span>
-          <div><h4>Back up app data</h4><p className="muted">Save your projects, payments, tasks, clients, notes, snippets and preferences in a JSON file.</p></div>
+          <div><h4>Back up app data</h4><p className="muted">Save projects, payments, products, versions, tasks, clients, notes, snippets and preferences as JSON. License records stay on the server.</p></div>
           <button className="primary-action" type="button" onClick={handleBackup}>Download backup</button>
         </article>
         <article className="bento-card settings-row">

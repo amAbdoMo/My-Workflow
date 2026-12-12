@@ -105,8 +105,11 @@ export function MailIllustration() {
         <path d="m158 77 74-54-38 97Z" fill="url(#mail-wing)" stroke="#c0fff0" strokeWidth=".7" />
         <path d="m105 54 127-31-74 54" stroke="#e2fffa" strokeWidth="1.3" />
       </g>
-      <circle cx="65" cy="39" r="12" fill="url(#mail-world)" />
-      <path d="M53 39c-22 15 35-1 23-5" stroke="#c6caff" strokeWidth="1.5" />
+      <g transform="translate(65 39) rotate(-19)">
+        <ellipse rx="19" ry="4.6" stroke="#aaa9ff" strokeWidth="1.8" />
+        <circle r="12" fill="url(#mail-world)" />
+        <path d="M-19 0a19 4.6 0 0 0 38 0" stroke="#dee5ff" strokeWidth="1.8" />
+      </g>
       <path d="M123 8q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8M249 83q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7M28 63q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5" fill="currentColor" />
     </svg>
   );

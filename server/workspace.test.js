@@ -100,6 +100,43 @@ test("bootstrap, old clients, cache policy and deferred IMAP result", async (t) 
     const asset = (await (await call("/")).text()).match(/assets\/main-[\w-]+\.js/)[0];
     assert.match((await call("/" + asset)).headers.get("cache-control") || "", /immutable/);
 });
+test("product licenses stay out of sync and verify only for the intended product and validity period", async (t) => {
+    const server = require("./index").app.listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await require("node:events").once(server, "listening");
+    const root = "http://127.0.0.1:" + server.address().port + "/api/licenses/";
+    const token = require("./auth").issueToken();
+    const call = (url, method, body, admin = true) => fetch(root + url, {
+        method, headers: { "Content-Type": "application/json", Authorization: admin ? "Bearer " + token : "" },
+        body: JSON.stringify(body),
+    });
+    const data = { customer: "Example customer", expires: "" };
+    assert.equal((await call("app", "POST", data, false)).status, 401);
+    assert.equal((await call("app", "GET", undefined, false)).status, 401);
+    assert.equal((await call("app", "POST", { ...data, expires: "2020-01-01" })).status, 400);
+    const response = await call("app", "POST", data);
+    assert.equal(response.status, 201);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const { key, license } = await response.json();
+    assert.equal(license.suffix, key.slice(-6));
+    assert.doesNotMatch(JSON.stringify(store.getAll()), /Example customer/);
+    assert.equal(JSON.stringify(store.db.prepare("SELECT * FROM product_licenses").all()).includes(key), false);
+    assert.deepEqual(await (await call("app", "GET")).json(), [license]);
+    const verify = async (productId, input = key) => (await call("verify", "POST", { productId, key: input }, false)).json();
+    assert.deepEqual(await verify("other"), { valid: false });
+    assert.deepEqual(await verify("app", "bad"), { valid: false });
+    assert.deepEqual(await verify("app"), { valid: true, expires: null });
+    const url = "app/" + license.id;
+    assert.equal((await call(url, "PUT", { revoked: true }, false)).status, 401);
+    assert.equal((await call("other/" + license.id, "PUT", { revoked: true })).status, 404);
+    await call(url, "PUT", { revoked: true });
+    assert.deepEqual(await verify("app"), { valid: false });
+    await call(url, "PUT", { revoked: false });
+    store.db.prepare("UPDATE product_licenses SET expires=? WHERE id=?").run("2000-01-01", license.id);
+    assert.deepEqual(await verify("app"), { valid: false });
+    await call(url, "PUT", { expires: "2099-01-01" });
+    assert.deepEqual(await verify("app"), { valid: true, expires: "2099-01-01" });
+});
 test("mail restoration orders numbered messages numerically", () => {
     const { compareMessageFiles } = require("../shared/mail");
     assert.deepEqual(["10.eml", "2.eml", "1.eml"].sort(compareMessageFiles), ["1.eml", "2.eml", "10.eml"]);

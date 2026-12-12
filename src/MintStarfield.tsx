@@ -3,6 +3,7 @@ import { memo, useEffect, useRef, useSyncExternalStore } from "react";
 const FEATURE_SEEDS = {
   schedule: 311,
   payments: 1270,
+  products: 1624,
   snippets: 448,
   email: 585,
   todos: 722,
@@ -49,7 +50,7 @@ function scatterStars(count: number, seed: number, aspect: number) {
 const RAIL_STARS = scatterStars(25, 96, 0.29);
 const WORKSPACE_STARS = scatterStars(60, 460, 1.6);
 const FEATURE_STARS = Object.fromEntries(Object.entries(FEATURE_SEEDS).map(([scene, seed]) => [scene, scatterStars(9, seed, 1.6)]));
-const DRAWER_STARS = Object.fromEntries(["clients", "notifications", "payments"].map((scene) => [scene, scatterStars(14, FEATURE_SEEDS[scene as keyof typeof FEATURE_SEEDS] + 283, 0.9)]));
+const DRAWER_STARS = Object.fromEntries(["clients", "notifications", "payments", "products"].map((scene) => [scene, scatterStars(14, FEATURE_SEEDS[scene as keyof typeof FEATURE_SEEDS] + 283, 0.9)]));
 
 function Sky({ layer, scene = "" }: { layer: "rail" | "workspace" | "feature" | "drawer"; scene?: string }) {
   const stars = layer === "rail" ? RAIL_STARS : layer === "workspace" ? WORKSPACE_STARS

@@ -139,4 +139,4 @@ function importStore(payload: unknown, mode: string) {
 }
 
 const close = () => db.close();
-export { close, DATA_DIR, get, getAll, changesSince, cursor, mergeEntries, importStore };
+export { db, close, DATA_DIR, get, getAll, changesSince, cursor, mergeEntries, importStore };

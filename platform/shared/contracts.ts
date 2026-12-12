@@ -95,6 +95,14 @@ export interface TransferEvent {
   skipped?: number;
 }
 export interface MailBackup { id: string; createdAt: string; total: number; accounts?: string[] }
+export interface ProductLicense {
+  id: string;
+  customer: string;
+  suffix: string;
+  expires: string;
+  issued: string;
+  revoked: boolean;
+}
 export interface LocalBackup { id: string; name: string; accounts: string[] }
 export interface TransferResult { ok: boolean; total?: number; summary?: TransferSummary }
 export type TransferStatus = { running: true } | { result: TransferResult } | { error: string };
