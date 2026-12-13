@@ -42,8 +42,39 @@
   --syntax-cyan: #076581;
   --syntax-comment: #556882;
 }
+.snippet-editor, .snippet-code {
+  --editor-focus: #191721;
+  --editor-halo: #ce764c20;
+  --editor-star: #ffe3bf70;
+  --editor-dust: #cbc1ff4d;
+}
+.app-light :is(.snippet-editor, .snippet-code) {
+  --editor-focus: #fffbf6;
+  --editor-halo: #edab6c20;
+  --editor-star: #8e5f394d;
+  --editor-dust: #79669838;
+}
+.app .snippet-editor-fields input:focus,
+.app .snippet-code .cm-search .cm-textfield:focus {
+  background-color: var(--editor-focus);
+}
 .snippet-code:has(.cm-focused) {
   border-color: var(--accent);
+}
+.snippet-code .cm-focused .cm-scroller {
+  background:
+    radial-gradient(circle at 91% 12%, var(--editor-star) .8px, transparent 1.6px),
+    radial-gradient(circle at 65% 7%, var(--editor-dust) .5px, transparent 1.2px),
+    radial-gradient(circle at 77% 28%, var(--editor-dust) .7px, transparent 1.4px),
+    radial-gradient(circle at 45% 34%, var(--editor-star) .5px, transparent 1.1px),
+    radial-gradient(circle at 96% 54%, var(--editor-dust) .6px, transparent 1.2px),
+    radial-gradient(circle at 24% 62%, var(--editor-dust) .6px, transparent 1.2px),
+    radial-gradient(circle at 62% 71%, var(--editor-dust) .65px, transparent 1.35px),
+    radial-gradient(circle at 82% 80%, var(--editor-star) .9px, transparent 1.65px),
+    radial-gradient(circle at 33% 90%, var(--editor-star) .6px, transparent 1.3px),
+    radial-gradient(circle at 12% 83%, var(--editor-dust) .75px, transparent 1.35px),
+    radial-gradient(ellipse 75% 110% at 96% 110%, var(--editor-halo), transparent),
+    var(--editor-focus);
 }
 .snippet-editor .snippet-code {
   height: clamp(340px, 50dvh, 720px);
@@ -141,7 +172,9 @@
   overscroll-behavior-inline: contain;
   scrollbar-color: color-mix(in srgb, var(--accent) 58%, var(--line)) transparent;
 }
-.app .snippet-code .cm-content {
+/* Keep the workspace's tabindex focus fill off the CodeMirror text layer. */
+.app .snippet-code .cm-content,
+.app .snippet-code .cm-content:focus-visible {
   padding-block: 13px;
   caret-color: var(--accent-strong);
   color: inherit;
