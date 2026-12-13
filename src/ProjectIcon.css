@@ -6,7 +6,8 @@
   height: 36px;
   overflow: hidden;
   border-radius: 11px;
-  background: radial-gradient(ellipse at top left, #294660, #111a38 85%);
+  background: #0a1120 url("./project-planets.webp") no-repeat;
+  background-size: 400% 400%;
   box-shadow: 0 2px 4px #020d2014;
 }
 .project-icon::after {
@@ -16,19 +17,6 @@
   border-radius: inherit;
   border: 1px solid #aae3ff32;
 }
-.project-planet, .project-favicon {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.project-favicon {
-  opacity: 0;
-  padding: 2px;
-  object-fit: contain;
-  background: linear-gradient(145deg, #fff, #d8e4f1);
-}
-.project-favicon.is-ready { opacity: 1; }
 .app-light .project-icon { box-shadow: 0 0 0 1px var(--line), 0 2px 4px #020d2010; }
 @media (min-width: 761px) {
   .project-card .project-card-top {
@@ -61,7 +49,4 @@
   .project-card .project-toggle-meta { column-gap: 4px; }
   .project-card .project-toggle-meta :is(.status-badge, .payment-badge) { padding-inline: 4px; }
   .project-card .project-toggle-deadline { font-size: .69rem; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .project-favicon { transition: opacity 180ms ease-out; }
 }

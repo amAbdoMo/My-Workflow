@@ -20,7 +20,7 @@ import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, convertMoney, normalizePayments, getPaymentSummary,
 } from "../platform/shared/paymentModel";
-import ProjectIcon from "./ProjectIcon";
+import ProjectIcon, { projectPlanets } from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
 import SnippetList, { SnippetStar } from "./SnippetList";
@@ -1105,13 +1105,15 @@ export default function App() {
     setModalPayLabel("");
   }, [notesProjectId]);
 
+  const planets = useMemo(() => projectPlanets(sites), [sites]);
   const enrichedSites = useMemo(
     () =>
       sites
-        .map((site) => {
+        .map((site, index) => {
           const summary = getPaymentSummary(site, usdEgpRate);
           return {
             ...site,
+            planet: planets[index],
             href: getProjectHref(site.url),
             clientName: clients.find((client) => String(client.id) === String(site.clientId))?.name || "",
             currency: summary.currency,
@@ -1128,7 +1130,7 @@ export default function App() {
           };
         })
         .sort((a, b) => a.daysLeft - b.daysLeft),
-    [sites, clients, projectNotes, usdEgpRate]
+    [sites, clients, projectNotes, usdEgpRate, planets]
   );
   const notesProject = enrichedSites.find((site) => String(site.id) === String(notesProjectId)) || null;
 
@@ -2394,7 +2396,7 @@ export default function App() {
                     aria-controls={detailsId}
                     onClick={() => setExpandedProjectId((current) => current === site.id ? null : site.id)}
                   >
-                    {mobileSchedule && <ProjectIcon href={site.href} name={site.name} />}
+                    {mobileSchedule && <ProjectIcon planet={site.planet} />}
                     <span className="project-toggle-label">
                       <strong>{site.name}</strong>
                       <span className="project-toggle-meta">
@@ -2410,7 +2412,7 @@ export default function App() {
                   <div className="project-details-content">
                     <div className="project-details-layout">
                       <div className="project-card-top">
-                        {!mobileSchedule && <ProjectIcon href={site.href} name={site.name} />}
+                        {!mobileSchedule && <ProjectIcon planet={site.planet} />}
                         <h2><button type="button" className="project-name" onClick={() => setNotesProjectId(site.id)}>{site.name}</button></h2>
                         <div className="project-identity-row">
                           {site.clientName && <div className="project-client"><PrivateText value={site.clientName} /></div>}
@@ -2975,7 +2977,7 @@ export default function App() {
             aria-labelledby="project-notes-title"
           >
             <div className="modal-header">
-              <ProjectIcon href={notesProject.href} name={notesProject.name} />
+              <ProjectIcon planet={notesProject.planet} />
               <div>
                 <p className="card-kicker">Project notes &amp; payments</p>
                 <h2 id="project-notes-title">{notesProject.name}</h2>

@@ -516,44 +516,35 @@ test('privacy hides whole prices and reveals one project detail at a time withou
   expect(card.getByText('E£800')).toBeInTheDocument();
 });
 
-test('project badges request only icon paths and keep a planet for missing or private sites', async () => {
-  const urls = ['shop.example.com/private?query=42', '', 'http://localhost:3000', 'http://192.168.0.1', 'file:///preview'];
-  localStorage.setItem('wizard-schedules', JSON.stringify(urls.map((url, id) => ({
-    id: id + 1, name: 'Site ' + id, url, start: '01/01/2026', deadline: '01/01/2027',
+test('project icons use different local planets even for repeated, private or missing sites', async () => {
+  const urls = ['shop.example.com/private?query=42', 'shop.example.com', '', 'http://localhost:3000'];
+  localStorage.setItem('wizard-schedules', JSON.stringify(urls.map((url, index) => ({
+    id: index + 1, name: 'Site ' + index, url, start: '01/01/2026', deadline: '01/01/2027',
   }))));
   await renderWorkspace();
-  const icons = document.querySelectorAll('.project-card .project-icon');
+  const icons = document.querySelectorAll<HTMLElement>('.project-card .project-icon');
   expect(icons).toHaveLength(urls.length);
-  expect(document.querySelectorAll('.project-card .project-favicon')).toHaveLength(1);
-  const image = () => icons[0].querySelector('img')!;
-  for (const path of ['/favicon.ico', '/apple-touch-icon.png', '/favicon.svg']) {
-    expect(image()).toHaveAttribute('src', 'https://shop.example.com' + path);
-    expect(image()).toHaveAttribute('referrerpolicy', 'no-referrer');
-    await act(async () => { fireEvent.error(image()); });
-  }
-  expect(image()).toBeNull();
-  expect(icons[0].querySelector('svg')).toBeInTheDocument();
-  fireEvent.click(within(icons[0].closest('article')!).getByRole('button', { name: 'Site 0' }));
-  expect(screen.getByRole('dialog', { name: 'Site 0' }).querySelector('.project-icon')).toBeInTheDocument();
+  expect(new Set(Array.from(icons, icon => icon.style.backgroundPosition)).size).toBe(urls.length);
+  expect(document.querySelector('.project-card img, .project-card .project-favicon')).toBeNull();
+  expect(window.fetch).not.toHaveBeenCalledWith('/api/project-icons', expect.anything());
+  expect(screen.getByRole('link', { name: urls[0] })).toHaveAttribute('href', 'https://' + urls[0]);
 });
 
-test('projects discover a declared icon after a missing favicon and reuse it in notes', async () => {
-  const host = 'beauty.example.com';
-  const icon = 'https://' + host + '/wp-content/uploads/logo-192x192.png';
-  localStorage.setItem('wizard-schedules', JSON.stringify([{
-    id: 1, name: 'Beauty', url: host + '/admin?private=1', start: '01/01/2026', deadline: '01/01/2027',
-  }]));
+test('the same planet follows a project through search and into its notes', async () => {
+  localStorage.setItem('wizard-schedules', JSON.stringify(['Store', 'Beauty'].map((name, index) => ({
+    id: index + 1, name, url: 'shop.example.com', start: '01/01/2026', deadline: '01/01/2027',
+  }))));
   await renderWorkspace();
-  const image = () => document.querySelector('.project-card img.project-favicon')!;
-  vi.mocked(window.fetch).mockResolvedValueOnce(Response.json([icon]));
-  await act(async () => { fireEvent.error(image()); });
-  expect(window.fetch).toHaveBeenCalledWith('/api/project-icons', expect.objectContaining({ body: JSON.stringify({ host }) }));
-  expect(image()).toHaveAttribute('src', icon);
-  Object.defineProperties(image(), { naturalWidth: { value: 192 }, naturalHeight: { value: 192 } });
-  fireEvent.load(image());
-  expect(image()).toHaveClass('is-ready');
-  fireEvent.click(within(image().closest('article')!).getByRole('button', { name: 'Beauty' }));
-  expect(screen.getByRole('dialog', { name: 'Beauty' }).querySelector('.project-favicon')).toHaveAttribute('src', icon);
+  const button = screen.getByRole('button', { name: 'Beauty' });
+  const icon = () => button.closest('article')!.querySelector<HTMLElement>('.project-icon')!;
+  const position = icon().style.backgroundPosition;
+  expect(position).not.toBe('');
+  fireEvent.change(screen.getByPlaceholderText('Search projects'), { target: { value: 'Beauty' } });
+  expect(document.querySelectorAll('.project-card')).toHaveLength(1);
+  expect(icon().style.backgroundPosition).toBe(position);
+  fireEvent.click(button);
+  const dialog = screen.getByRole('dialog', { name: 'Beauty' });
+  expect(dialog.querySelector<HTMLElement>('.project-icon')!.style.backgroundPosition).toBe(position);
 });
 
 test('Contacts finds and edits saved clients, filters by category and protects linked entries', async () => {
