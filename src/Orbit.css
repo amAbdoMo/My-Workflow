@@ -172,13 +172,13 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
 .app .client-select-button[aria-expanded="true"] > .workspace-icon {
   transform: rotate(180deg);
 }
-.workspace-content :is(.bento-card, .ledger-total, .ledger-list, .todo-summary-strip,
-  .todo-entry-card, .todo-list-card, .snippet-list, .snippet-detail, .snippet-editor,
+.workspace-content :is(.bento-card, .ledger-total, .ledger-list,
+  .todo-entry-card, .snippet-list, .snippet-detail, .snippet-editor,
   .project-grid) {
   box-shadow: var(--depth);
 }
 .workspace-content :is(.ledger-list, .ledger-total, .snippet-editor, .snippet-detail,
-  .snippet-list, .todo-entry-card, .todo-list-card) {
+  .snippet-list, .todo-entry-card) {
   border-radius: var(--radius);
 }
 .workspace-content :is(.ledger-head, .project-list-heading, .snippet-list-label) {
@@ -195,14 +195,11 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   min-height: 41px;
   font-size: 0.875rem;
 }
-.workspace-content :is(.project-card, .ledger-row, .snippet-list-row, .todo-row) {
+.workspace-content :is(.project-card, .ledger-row, .snippet-list-row) {
   transition: background-color 160ms ease;
 }
 .app .workspace-content .project-card {
   box-shadow: none;
-}
-.todo-list-card .todo-list-heading {
-  border-radius: var(--radius) var(--radius) 0 0;
 }
 .app .workspace-content .search-input {
   max-width: none;
@@ -491,64 +488,6 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
 .find-dialog p {
   padding: 14px;
 }
-.workspace-content .todo-summary-strip {
-  padding: 7px;
-  gap: 5px;
-}
-.todo-summary-strip button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--control-height);
-  color: var(--muted);
-  background: transparent;
-  font-weight: 600;
-  padding-inline: 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-.todo-summary-strip button[aria-pressed="true"] {
-  color: var(--accent-strong);
-  background: var(--selected-fill);
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
-}
-.todo-summary-strip button strong {
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  color: inherit;
-}
-.todo-summary-strip .progress-track {
-  margin-inline: auto 12px;
-}
-.task-copy {
-  grid-area: todo-text;
-  min-width: 0;
-}
-.task-copy .todo-text-display {
-  margin: 0;
-  line-height: 1.45;
-}
-.task-due {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--accent-strong);
-  font-size: 0.76rem;
-  margin-top: 3px;
-}
-.task-due .workspace-icon {
-  width: 13px;
-  height: 13px;
-}
-.task-late { color: var(--danger); }
-.todo-row:focus-within { background-color: var(--selected-fill); }
-.workspace-content .todo-check {
-  width: 19px;
-  height: 19px;
-  cursor: pointer;
-}
 .workspace-content .snippet-detail-head {
   align-items: center;
   border-radius: 10px;
@@ -710,7 +649,6 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
     border-color: var(--tint);
     transform: translateY(-2px);
   }
-  .app .workspace-content .todo-row:hover { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
   .app .workspace-content .ledger-row:hover {
     background-color: color-mix(in srgb, var(--accent) 5%, var(--panel));
   }
@@ -722,7 +660,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   .app .project-card:hover .project-progress-dial {
     transform: scale(1.04);
   }
-  .find-button:hover, .todo-summary-strip button:hover {
+  .find-button:hover {
     border-color: var(--accent);
     color: var(--text);
   }
@@ -843,9 +781,6 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
   .metric-card strong { font-size: 1.05rem; margin: 0; }
   .metric-card span { font-size: 0.68rem; }
   .app .workspace-content .project-grid { box-shadow: none; background: transparent; }
-  .workspace-content .todo-summary-strip { flex-wrap: wrap; }
-  .todo-summary-strip button { padding-inline: 9px; flex: 1; gap: 5px; font-size: 0.79rem; }
-  .todo-summary-strip .progress-track { margin: 1px 4px; width: 100%; height: 4px; }
   .app .workspace-content .snippet-detail-head { align-items: stretch; }
   .workspace-content .snippet-actions > button { gap: 4px; padding-inline: 9px; }
   .workspace-content .settings-row .theme-toggle { justify-self: start; }

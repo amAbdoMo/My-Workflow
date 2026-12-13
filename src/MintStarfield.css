@@ -169,7 +169,7 @@
 }
 
 .workspace-content :is(.bento-card, .toolbar, .project-grid, .snippet-list, .snippet-detail, .snippet-editor,
-  .todo-entry-card, .todo-list-card, .todo-summary-strip) {
+  .todo-entry-card) {
   background: var(--card-fill);
 }
 

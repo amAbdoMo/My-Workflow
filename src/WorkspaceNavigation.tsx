@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import {
   ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Bell, CalendarCheck2,
-  Check, ChevronDown, ChevronRight, CircleAlert, Clock3, CodeXml, Copy, Download, Ellipsis,
+  Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Clock3, CodeXml, Copy, Download, Ellipsis,
   Eye, EyeOff, Inbox, Layers, ListChecks, Mail, Menu, Moon, NotebookText, Package, Pencil, Plus,
   CircleHelp, History, LockKeyhole, Pause, Play, Server, ShieldCheck, Upload, Search, Send, Settings2, SquareCode, Sun, Undo2, Trash2, TriangleAlert, Users, Wallet, X,
 } from "lucide-react";
@@ -26,7 +26,7 @@ const ICONS = {
   chevron: ChevronRight, edit: Pencil, trash: Trash2, download: Download, warning: TriangleAlert,
   moon: Moon, bell: Bell, more: Ellipsis, eye: Eye, hidden: EyeOff, incoming: ArrowDownLeft,
   outgoing: ArrowUpRight, search: Search, clock: Clock3, overdue: CircleAlert, projects: Layers,
-  notes: NotebookText, copy: Copy, check: Check, inbox: Inbox, send: Send, down: ChevronDown,
+  notes: NotebookText, copy: Copy, check: Check, inbox: Inbox, send: Send, down: ChevronDown, up: ChevronUp,
   help: CircleHelp, history: History, lock: LockKeyhole, pause: Pause, play: Play, server: Server, shield: ShieldCheck, upload: Upload,
   restore: Undo2, sun: Sun, terminal: CodeXml, menu: Menu, package: Package,
 };

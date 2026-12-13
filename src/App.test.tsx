@@ -575,3 +575,55 @@ test('Contacts finds and edits saved clients, filters by category and protects l
   expect(button('Ada Lovelace')).toBeVisible();
   expect(JSON.parse(localStorage.getItem('wizard-schedules-payments')!)[0]).toMatchObject({person: 'Ada Lovelace', contactId: 7});
 });
+
+async function renderTasks() {
+  localStorage.setItem('wizard-schedules-active-tab', 'todos');
+  localStorage.setItem('wizard-schedules-todo-items', JSON.stringify([
+    { id: 'a', text: 'Draft invoice', category: 'Studio', repeat: 'monthly', dueAt: '2030-01-01T08:00:00.000Z' },
+    { id: 'b', text: 'Send invoice', category: 'Studio', done: true },
+    { id: 'c', text: 'Book ticket', category: 'General', done: true },
+  ]));
+  await renderWorkspace();
+  return within(screen.getByRole('region', { name: 'To-do list' }));
+}
+
+test('To-Do supports search, non-drag reordering, editing and adding to a filtered category', async () => {
+  const view = await renderTasks();
+  const button = (name: string) => view.getByRole('button', { name });
+  fireEvent.change(view.getByRole('searchbox'), { target: { value: 'INVOICE' } });
+  expect(view.getAllByRole('article')).toHaveLength(2);
+  fireEvent.click(button('More actions for Send invoice'));
+  fireEvent.click(button('Move up'));
+  expect(view.getAllByRole('article')[0]).toHaveTextContent('Send invoice');
+  fireEvent.click(button('Draft invoice'));
+  const field = view.getByRole('textbox', { name: 'Task name' });
+  fireEvent.change(field, { target: { value: '  ' } });
+  expect(button('Save')).toBeDisabled();
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(button('Draft invoice')).toBeInTheDocument();
+  fireEvent.change(field, { target: { value: 'Review invoice' } });
+  fireEvent.click(button('Save'));
+  expect(button('Review invoice')).toBeInTheDocument();
+  expect(button('Edit reminder for Review invoice')).toHaveTextContent('monthly');
+  fireEvent.click(view.getByRole('combobox', { name: 'Filter tasks by category' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Studio' }));
+  fireEvent.change(view.getByRole('textbox', { name: 'New task' }), { target: { value: 'Call client' } });
+  fireEvent.click(button('Add task'));
+  expect(view.getAllByRole('article')[0]).toHaveTextContent('Call client');
+  expect(view.getAllByRole('article')[0]).toHaveTextContent('Studio');
+  expect(view.queryByText('Book ticket')).toBeNull();
+});
+
+test('clearing completed General tasks asks for confirmation and preserves other categories', async () => {
+  const view = await renderTasks();
+  fireEvent.click(view.getByRole('combobox', { name: 'Filter tasks by category' }));
+  fireEvent.click(screen.getByRole('option', { name: 'General' }));
+  const clear = view.getByRole('button', { name: 'Clear completed tasks' });
+  fireEvent.click(clear);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(view.getByText('Book ticket')).toBeInTheDocument();
+  fireEvent.click(clear);
+  fireEvent.click(screen.getByRole('button', { name: 'Clear completed' }));
+  expect(view.queryByText('Book ticket')).toBeNull();
+  expect(view.getByText('Send invoice')).toBeInTheDocument();
+});

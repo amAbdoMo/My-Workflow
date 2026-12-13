@@ -14,6 +14,8 @@ import { apiFetch, isElectron } from "./api";
 import "./Payments.css";
 import WorkspaceSearch, { SearchButton } from "./WorkspaceSearch";
 import "./Orbit.css";
+import TaskCard from "./TaskCard";
+import "./Tasks.css";
 import { CLIENTS_KEY, deletionBlock, draftChanged, saveContact, type ContactDraft } from "./contactModel";
 import { loadEntries } from "./paymentEntries";
 import {
@@ -622,16 +624,15 @@ export default function App() {
   const [todoDraft, setTodoDraft] = useState("");
   const [todoCategory, setTodoCategory] = useState("General");
   const [todoNewCategory, setTodoNewCategory] = useState("");
-  const [todoCategoryMenuOpen, setTodoCategoryMenuOpen] = useState(false);
-  const [todoFilter, setTodoFilter] = useState("all");
+  const [taskQuery, setTaskQuery] = useState("");
+  const [todoFilter, setTodoFilter] = useState("");
   const [taskStatus, setTaskStatus] = useState("all");
   const [projectStatus, setProjectStatus] = useState("all");
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<LedgerEntry | null>(null);
   const [jumpToTask, setJumpToTask] = useState<string | null>(null);
-  const [todoFilterMenuOpen, setTodoFilterMenuOpen] = useState(false);
-  const [todoEditId, setTodoEditId] = useState<string | null>(null);
-  const [todoEditText, setTodoEditText] = useState("");
+  const [expandedTask, setExpandedTask] = useState<string | null>(null);
+  const [confirmTaskRemoval, setConfirmTaskRemoval] = useState(false);
   const [draggingTodoId, setDraggingTodoId] = useState<string | null>(null);
   const [todoDueId, setTodoDueId] = useState<string | null>(null);
   const paymentReminderCallback = useRef<((reminder: Reminder) => void) | null>(null);
@@ -1172,21 +1173,33 @@ export default function App() {
   }, [snippetCategory, snippetSearch, languageFilter, favoritesOnly, snippets]);
   const selectedSnippet = filteredSnippets.find(snippet => snippet.id === selectedSnippetId) || null;
   const formNotes = getFormNotes(form.notes);
-  const todoCategories = ["General", ...Array.from(new Set(todoItems.map((todo) => todo.category || "General"))).filter((category) => category !== "General").sort()];
+  const { taskCategories, categoryFilters } = useMemo(() => {
+    const counts = new Map<string, number>([["General", 0]]);
+    for (const task of todoItems) counts.set(task.category, (counts.get(task.category) || 0) + 1);
+    const names = ["General", ...[...counts.keys()].filter(name => name !== "General").sort()];
+    const taskCategories = names.map(value => ({ value, label: value }));
+    const categoryFilters = [{ value: "", label: "All categories", count: todoItems.length },
+      ...taskCategories.map(option => ({ ...option, count: counts.get(option.value) }))];
+    return { taskCategories, categoryFilters };
+  }, [todoItems]);
   const unreadNotificationCount = notifications.filter((notification) => !notification.read).length;
   const activeTodoCategory = todoCategory === "__new__" ? todoNewCategory.trim() : todoCategory;
-  const categoryTasks = todoFilter === "all" ? todoItems : todoItems.filter((todo) => (todo.category || "General") === todoFilter);
-  const filteredTodoItems = categoryTasks.filter((todo) => taskStatus === "all" || todo.done === (taskStatus === "done"));
-  const completedTodoCount = categoryTasks.filter((todo) => todo.done).length;
-  const openTodoCount = categoryTasks.length - completedTodoCount;
-  const todoCompletionPercent = categoryTasks.length ? Math.round((completedTodoCount / categoryTasks.length) * 100) : 0;
-  const totalCompletedTodoCount = todoItems.filter((todo) => todo.done).length;
-  const todoFilterLabel = todoFilter === "all" ? "All categories" : todoFilter;
-  const todoCategoryCounts = todoItems.reduce<Record<string, number>>((counts, todo) => {
-    const category = todo.category || "General";
-    counts[category] = (counts[category] || 0) + 1;
-    return counts;
-  }, {});
+  const categoryTasks = !todoFilter ? todoItems : todoItems.filter(todo => todo.category === todoFilter);
+  const query = taskQuery.trim().toLowerCase();
+  const matchingTasks = query ? categoryTasks.filter(todo =>
+    todo.text.toLowerCase().includes(query) || todo.category.toLowerCase().includes(query)) : categoryTasks;
+  const filteredTodoItems = matchingTasks.filter(todo => taskStatus === "all" || todo.done === (taskStatus === "done"));
+  const completedTodoCount = matchingTasks.filter(todo => todo.done).length;
+  const openTodoCount = matchingTasks.length - completedTodoCount;
+  const todoCompletionPercent = matchingTasks.length ? Math.round(completedTodoCount / matchingTasks.length * 100) : 0;
+  const deletingCategory = !!todoFilter && todoFilter !== "General";
+  const removalCount = deletingCategory ? categoryTasks.length : completedTodoCount;
+
+  function resetTaskFilters() {
+    setTaskQuery("");
+    setTodoFilter("");
+    setTaskStatus("all");
+  }
 
   function resetForm() {
     clearProjectFormDraft();
@@ -1232,9 +1245,9 @@ export default function App() {
 
   function handleAddTodo() {
     const text = todoDraft.trim();
-    const category = activeTodoCategory || "General";
-    if (!text) return;
-    setTodoItems((current) => [...current, createTodoItem(text, category, newTodoDueAt, newTodoRepeat)]);
+    const category = activeTodoCategory;
+    if (!text || !category) return;
+    setTodoItems(current => [createTodoItem(text, category, newTodoDueAt, newTodoRepeat), ...current]);
     setTodoDraft("");
     setNewTodoDueAt("");
     setNewTodoRepeat("");
@@ -1242,37 +1255,13 @@ export default function App() {
       setTodoCategory(category);
       setTodoNewCategory("");
     }
-    setTodoFilter("all");
-    setTaskStatus("all");
-  }
-
-  function startEditingTodo(todo: Task) {
-    setTodoEditId(todo.id);
-    setTodoEditText(todo.text);
-  }
-
-  function saveEditingTodo() {
-    if (!todoEditId) return;
-    const text = todoEditText.trim();
-    if (!text) {
-      handleDeleteTodo(todoEditId);
-    } else {
-      handleTodoChange(todoEditId, { text });
-    }
-    setTodoEditId(null);
-    setTodoEditText("");
+    if (todoFilter !== category) setTodoFilter("");
+    if (taskStatus === "done") setTaskStatus("open");
+    setTaskQuery("");
   }
 
   function handleTodoChange(todoId: string, updates: Partial<Task>) {
     setTodoItems((current) => current.map((todo) => (todo.id === todoId ? { ...todo, ...updates } : todo)));
-  }
-
-  function handleDeleteTodo(todoId: string) {
-    setTodoItems((current) => current.filter((todo) => todo.id !== todoId));
-    if (todoEditId === todoId) {
-      setTodoEditId(null);
-      setTodoEditText("");
-    }
   }
 
   function openTodoDue(todo: Pick<Task, 'id' | 'text' | 'dueAt' | 'repeat'>) {
@@ -1516,18 +1505,13 @@ export default function App() {
     setDraggingTodoId(null);
   }
 
-  function handleDeleteTodoCategory() {
-    if (todoFilter === "all" || todoFilter === "General") {
-      // No specific category selected: clear the checked items instead so the
-      // trash always has a working action.
-      setTodoItems((current) => current.filter((todo) => !todo.done));
-      return;
-    }
-
-    const deletedCategory = todoFilter;
-    setTodoItems((current) => current.filter((todo) => (todo.category || "General") !== deletedCategory));
-    if (todoCategory === deletedCategory) setTodoCategory("General");
-    setTodoFilter("all");
+  function removeSelectedTasks() {
+    const selected = deletingCategory ? categoryTasks : matchingTasks.filter(task => task.done);
+    const ids = new Set(selected.map(task => task.id));
+    setTodoItems(current => current.filter(task => !ids.has(task.id)));
+    if (deletingCategory && todoCategory === todoFilter) setTodoCategory("General");
+    setConfirmTaskRemoval(false);
+    resetTaskFilters();
   }
 
   function handlePriceChange(value: string) {
@@ -2118,8 +2102,7 @@ export default function App() {
       setSnippetView("preview");
     }
     if (tab === "todos") {
-      setTodoFilter("all");
-      setTaskStatus("all");
+      resetTaskFilters();
       setJumpToTask(item.id);
     }
   }
@@ -2673,245 +2656,101 @@ export default function App() {
         </section>
       ) : activeTab === "todos" ? (
         <section className="todo-view" aria-label="To-do list">
-          <WorkspaceHeading title="To-Do" description="Capture tasks and set reminders." />
-          <section className="todo-summary-strip" aria-label="Task summary">
-            {[["all", "All", categoryTasks.length], ["open", "Open", openTodoCount], ["done", "Done", completedTodoCount]].map(([value, label, count]) => (
-              <button key={value} type="button" aria-pressed={taskStatus === value} onClick={() => setTaskStatus(String(value))}>
-                {label} <strong>{count}</strong>
-              </button>
-            ))}
-            <div className="progress-track" aria-label={`${todoCompletionPercent} percent of visible tasks complete`}><span style={{ width: `${todoCompletionPercent}%` }} /></div>
-          </section>
-
-          <section className="todo-entry-card">
-            <form
-              className={`todo-entry${todoCategory === "__new__" ? " todo-entry-new-category" : ""}`}
-              onSubmit={(event) => {
+          <WorkspaceHeading title="To-Do" description={matchingTasks.length
+            ? `${completedTodoCount} of ${matchingTasks.length} completed · ${openTodoCount} open`
+            : todoItems.length ? "No matching tasks" : "Add your first task below."}>
+            <div className="task-progress" role="progressbar" aria-label="Task completion" aria-valuenow={todoCompletionPercent}>
+              <div className="progress-track"><span style={{ width: `${todoCompletionPercent}%` }} /></div>
+              <strong>{todoCompletionPercent}%</strong>
+            </div>
+          </WorkspaceHeading>
+          <section className="todo-entry-card mint-feature" aria-label="Add task">
+            <MintSky layer="feature" scene="todos" />
+            <form className={`todo-entry${todoCategory === "__new__" ? " todo-entry-new-category" : ""}`}
+              onSubmit={event => {
                 event.preventDefault();
                 handleAddTodo();
-              }}
-            >
-              <input
-                  className="search-input todo-input"
-                  dir={getTextDirection(todoDraft)}
-                  value={todoDraft}
-                  placeholder="Add a to-do item..."
-                  onChange={(event) => setTodoDraft(event.target.value)}
-                />
-                <button
-                  className={["icon-action", "todo-new-due-action", newTodoDueAt ? "todo-due-active" : ""].filter(Boolean).join(" ")}
-                  type="button"
-                  aria-label="Set a reminder for the new to-do item"
-                  title={newTodoDueAt ? `Reminder set for ${formatDueLabel(newTodoDueAt)} — edit` : "Set due date & time for the new item"}
-                  onClick={openNewTodoDue}
-                >
-                  <WorkspaceIcon name="clock" />
-                </button>
-                <button className="primary-action" type="submit"><WorkspaceIcon name="plus" />Add task</button>
-              <div className="client-select todo-category-select" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setTodoCategoryMenuOpen(false); }}>
-                <button
-                  className="client-select-button"
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={todoCategoryMenuOpen}
-                  onClick={() => setTodoCategoryMenuOpen((open) => !open)}
-                >
-                  <span>{todoCategory === "__new__" ? todoNewCategory.trim() || "+ New category" : todoCategory}</span>
-                  <WorkspaceIcon name="down" />
-                </button>
-
-                {todoCategoryMenuOpen && (
-                  <div className="client-select-menu" role="listbox">
-                    {todoCategories.map((category) => (
-                      <button
-                        className={todoCategory === category ? "client-option client-option-active" : "client-option"}
-                        type="button"
-                        role="option"
-                        aria-selected={todoCategory === category}
-                        key={category}
-                        onClick={() => {
-                          setTodoCategory(category);
-                          setTodoCategoryMenuOpen(false);
-                        }}
-                      >
-                        <span>{category}</span>
-                      </button>
-                    ))}
-                    <button
-                      className={todoCategory === "__new__" ? "client-option client-option-active" : "client-option"}
-                      type="button"
-                      role="option"
-                      aria-selected={todoCategory === "__new__"}
-                      onClick={() => {
-                        setTodoCategory("__new__");
-                        setTodoCategoryMenuOpen(false);
-                      }}
-                    >
-                      <span>+ New category</span>
-                    </button>
-                  </div>
-                )}
+                event.currentTarget.querySelector("input")?.focus();
+              }}>
+              <input className="search-input todo-input" dir={getTextDirection(todoDraft)} value={todoDraft}
+                aria-label="New task" placeholder="What needs doing?" onChange={event => setTodoDraft(event.target.value)} />
+              <div className="todo-category-select">
+                <WorkspaceSelect label="New task category" value={todoCategory} onChange={setTodoCategory}
+                  options={[...taskCategories, { value: "__new__", label: "+ New category" }]} />
               </div>
-              {todoCategory === "__new__" ? (
-                <input
-                  className="search-input todo-new-category-input"
-                  dir={getTextDirection(todoNewCategory)}
-                  value={todoNewCategory}
-                  placeholder="Category name"
-                  onChange={(event) => setTodoNewCategory(event.target.value)}
-                />
-              ) : null}
+              {todoCategory === "__new__" && (
+                <input autoFocus className="search-input todo-new-category-input" dir={getTextDirection(todoNewCategory)}
+                  value={todoNewCategory} aria-label="Category name" placeholder="Category name"
+                  onChange={event => setTodoNewCategory(event.target.value)} />
+              )}
+              <button className="icon-action todo-new-due-action" type="button"
+                aria-label="Set a reminder for the new task" title="Set reminder" onClick={openNewTodoDue}>
+                <WorkspaceIcon name={newTodoDueAt ? "bell" : "clock"} />
+              </button>
+              <button className="primary-action" type="submit" disabled={!todoDraft.trim() || !activeTodoCategory}>
+                <WorkspaceIcon name="plus" />Add task
+              </button>
             </form>
+            {newTodoDueAt && <button type="button" className="task-reminder" data-scheduled="true" onClick={openNewTodoDue}>
+              <WorkspaceIcon name="bell" />{formatDueLabel(newTodoDueAt)}{newTodoRepeat && ` · ${newTodoRepeat}`}
+            </button>}
           </section>
-
-          <section className="todo-list-card" aria-label="To-do items">
-            <header className="todo-list-heading mint-feature">
-              <MintSky layer="feature" scene="todos" />
-              <h3>Task list</h3>
-            <div className="todo-filter-inline" aria-label="To-do category filter">
-              <div className="client-select todo-filter-select" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setTodoFilterMenuOpen(false); }}>
-                <button
-                  className="client-select-button"
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={todoFilterMenuOpen}
-                  onClick={() => setTodoFilterMenuOpen((open) => !open)}
-                >
-                  <span>{todoFilterLabel}</span>
-                  <WorkspaceIcon name="down" />
-                </button>
-
-                {todoFilterMenuOpen && (
-                  <div className="client-select-menu" role="listbox">
-                    <button
-                      className={todoFilter === "all" ? "client-option client-option-active" : "client-option"}
-                      type="button"
-                      role="option"
-                      aria-selected={todoFilter === "all"}
-                      onClick={() => {
-                        setTodoFilter("all");
-                        setTodoFilterMenuOpen(false);
-                      }}
-                    >
-                      <span>All categories</span>
-                      <b className="client-option-count">{todoItems.length}</b>
-                    </button>
-                    {todoCategories.map((category) => (
-                      <button
-                        className={todoFilter === category ? "client-option client-option-active" : "client-option"}
-                        type="button"
-                        role="option"
-                        aria-selected={todoFilter === category}
-                        key={category}
-                        onClick={() => {
-                          setTodoFilter(category);
-                          setTodoFilterMenuOpen(false);
-                        }}
-                      >
-                        <span>{category}</span>
-                        <b className="client-option-count">{todoCategoryCounts[category] || 0}</b>
-                      </button>
-                    ))}
-                  </div>
-                )}
+          <section className="task-list-panel" aria-label="To-do items">
+            <div className="task-filters">
+              <div className="task-status" role="group" aria-label="Task status">
+                {[["all", "All", matchingTasks.length], ["open", "Open", openTodoCount], ["done", "Done", completedTodoCount]].map(([value, label, count]) => (
+                  <button key={value} type="button" aria-pressed={taskStatus === value} onClick={() => setTaskStatus(String(value))}>
+                    {label} <strong>{count}</strong>
+                  </button>
+                ))}
               </div>
-              <button
-                className="icon-action danger-action todo-delete-category-action"
-                type="button"
-                aria-label={todoFilter === "all" || todoFilter === "General" ? "Delete all checked items" : "Delete selected category and its items"}
-                onClick={handleDeleteTodoCategory}
-                disabled={todoFilter === "all" || todoFilter === "General" ? totalCompletedTodoCount === 0 : false}
-                title={todoFilter === "all" || todoFilter === "General" ? "Delete all checked items" : "Delete this category and its items"}
-              >
+              <input type="search" aria-label="Search tasks" placeholder={mobileSchedule ? "Search" : "Search tasks"} className="search-input"
+                dir="auto" value={taskQuery} onChange={event => setTaskQuery(event.target.value)} />
+              <WorkspaceSelect label="Filter tasks by category" value={todoFilter}
+                options={categoryFilters}
+                onChange={category => {
+                  setTodoFilter(category);
+                  if (!todoDraft.trim() && todoCategory !== "__new__") setTodoCategory(category || "General");
+                }} />
+              <button className="icon-action danger-action" type="button"
+                aria-label={deletingCategory ? "Delete category" : "Clear completed tasks"}
+                title={deletingCategory ? "Delete category" : "Clear completed tasks"}
+                onClick={() => setConfirmTaskRemoval(true)} disabled={!removalCount || (!deletingCategory && taskStatus === "open")}>
                 <WorkspaceIcon name="trash" />
               </button>
-              <span className="project-count">
-                {filteredTodoItems.length} item{filteredTodoItems.length === 1 ? "" : "s"}
-              </span>
             </div>
-            </header>
+            {confirmTaskRemoval && (
+              <RemovalDialog title={deletingCategory ? "Delete category?" : "Clear completed tasks?"} context="To-Do"
+                action={deletingCategory ? "Delete category" : "Clear completed"} onCancel={() => setConfirmTaskRemoval(false)}
+                onConfirm={removeSelectedTasks}>
+                <p>{deletingCategory
+                  ? `Delete “${todoFilter}” and all ${removalCount} tasks in it, including any hidden by filters?`
+                  : `Delete ${removalCount} completed ${removalCount === 1 ? "task" : "tasks"} from ${todoFilter || "all categories"}${query ? " matching your search" : ""}?`}</p>
+              </RemovalDialog>
+            )}
             {filteredTodoItems.length === 0 ? (
               <article className="empty-state todo-empty-state">
                 <h2>{todoItems.length === 0 ? "No to-do items yet" : "No matching tasks"}</h2>
                 {todoItems.length === 0 ? <p>Add the next thing you need to finish.</p> : (
-                  <button type="button" className="secondary-action" onClick={() => { setTodoFilter("all"); setTaskStatus("all"); }}>Show all tasks</button>
+                  <button type="button" className="secondary-action" onClick={resetTaskFilters}>Show all tasks</button>
                 )}
               </article>
             ) : (
-              <div className="todo-list">
+              <div className="task-list">
                 {filteredTodoItems.map((todo, index) => (
-                  <article
-                    className={[
-                      todo.done ? "todo-row todo-row-done" : "todo-row",
-                      draggingTodoId === todo.id ? "todo-row-dragging" : "",
-                    ].filter(Boolean).join(" ")}
-                    key={todo.id}
-                    id={`task-${todo.id}`}
-                    draggable={filteredTodoItems.length > 1}
-                    onDragStart={(event) => handleTodoDragStart(event, todo.id)}
+                  <article key={todo.id} id={`task-${todo.id}`} className="task-card" data-done={todo.done}
+                    data-dragging={draggingTodoId === todo.id} draggable={!mobileSchedule && filteredTodoItems.length > 1}
+                    onDragStart={event => handleTodoDragStart(event, todo.id)}
                     onDragEnd={() => setDraggingTodoId(null)}
-                    onDragOver={(event) => handleTodoDragOver(event, todo.id)}
-                    onDrop={handleTodoDrop}
-                  >
-                    <input
-                      className="todo-check"
-                      type="checkbox"
-                      checked={todo.done}
-                      aria-label={`Mark to-do item ${index + 1} ${todo.done ? "not done" : "done"}`}
-                      onChange={(event) => handleTodoChange(todo.id, { done: event.target.checked })}
-                    />
-                    {todoEditId === todo.id ? (
-                      <input
-                        className="todo-text-input"
-                        dir={getTextDirection(todoEditText)}
-                        value={todoEditText}
-                        aria-label={`Edit to-do item ${index + 1}`}
-                        autoFocus
-                        onChange={(event) => setTodoEditText(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") saveEditingTodo();
-                          if (event.key === "Escape") setTodoEditId(null);
-                        }}
-                      />
-                    ) : (
-                      <div className="task-copy">
-                        <p className="todo-text-display" dir={getTextDirection(todo.text)}>{todo.text}</p>
-                        {todo.dueAt && !todo.done && (
-                          <span className={Date.parse(todo.dueAt) < Date.now() ? "task-due task-late" : "task-due"}>
-                            <WorkspaceIcon name="bell" />{formatDueLabel(todo.dueAt)}{todo.repeat && ` · ${todo.repeat}`}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <span className="todo-category-badge">{todo.category || "General"}</span>
-                    <button
-                      className={[
-                        "icon-action",
-                        "todo-due-action",
-                        todo.dueAt ? "todo-due-active" : "",
-                        todo.dueAt && !todo.done && Date.parse(todo.dueAt) < Date.now() ? "todo-due-overdue" : "",
-                      ].filter(Boolean).join(" ")}
-                      type="button"
-                      aria-label={`Set due date for to-do item ${index + 1}`}
-                      title={todo.dueAt
-                        ? `Due ${formatDueLabel(todo.dueAt)}${todo.repeat ? ` · repeats ${REPEAT_OPTIONS.find((option) => option.value === todo.repeat)?.label?.replace("Repeats ", "").toLowerCase() || todo.repeat}` : ""} — edit`
-                        : "Set due date & time"}
-                      onClick={() => openTodoDue(todo)}
-                    >
-                      <WorkspaceIcon name="clock" />
-                    </button>
-                    {todoEditId === todo.id ? (
-                      <button className="icon-action todo-save-action" type="button" aria-label={`Save to-do item ${index + 1}`} onClick={saveEditingTodo}>
-                        <WorkspaceIcon name="check" />
-                      </button>
-                    ) : (
-                      <button className="icon-action todo-edit-action" type="button" aria-label={`Edit to-do item ${index + 1}`} onClick={() => startEditingTodo(todo)}>
-                        <WorkspaceIcon name="edit" />
-                      </button>
-                    )}
-                    <WorkspaceActions className="todo-row-menu" label={`More actions for to-do item ${index + 1}`}>
-                      <button className="danger-action" type="button" aria-label={`Delete to-do item ${index + 1}`} onClick={() => handleDeleteTodo(todo.id)}><WorkspaceIcon name="trash" />Delete task</button>
-                    </WorkspaceActions>
+                    onDragOver={event => handleTodoDragOver(event, todo.id)} onDrop={handleTodoDrop}>
+                    <TaskCard task={todo} categories={taskCategories} expanded={expandedTask === todo.id}
+                      reminder={todo.dueAt ? formatDueLabel(todo.dueAt) : ""}
+                      onExpand={open => setExpandedTask(open ? todo.id : null)}
+                      onChange={updates => handleTodoChange(todo.id, updates)}
+                      onReminder={() => openTodoDue(todo)}
+                      onDelete={() => setTodoItems(items => items.filter(item => item.id !== todo.id))}
+                      moveUp={index > 0 ? () => reorderTodoItem(todo.id, filteredTodoItems[index - 1].id) : undefined}
+                      moveDown={index < filteredTodoItems.length - 1 ? () => reorderTodoItem(todo.id, filteredTodoItems[index + 1].id) : undefined} />
                   </article>
                 ))}
               </div>

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { WorkspaceIcon } from "./WorkspaceNavigation";
 import "./WorkspaceSelect.css";
 
-interface Option { value: string; label: string }
+interface Option { value: string; label: string; count?: number }
 interface SelectProps {
   label: string;
   value: string;
@@ -142,7 +142,9 @@ export default function WorkspaceSelect({ label, value, options, onChange, disab
               className={i === active ? "client-option client-option-active" : "client-option"}
               onClick={() => choose(option)}>
               <span dir="auto">{option.label}</span>
-              {value === option.value && <WorkspaceIcon name="check" />}
+              {option.count !== undefined
+                ? <b aria-hidden="true" className="client-option-count">{option.count}</b>
+                : value === option.value && <WorkspaceIcon name="check" />}
             </div>
           ))}
         </div>,

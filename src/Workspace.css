@@ -949,26 +949,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   margin-top: 13px;
 }
 /* To-do workspace */
-.todo-summary-strip {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  min-height: 45px;
-  margin: 0 0 11px;
-  padding: 8px 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--muted);
-}
-.todo-summary-strip strong {
-  color: var(--text);
-  font-size: 1rem;
-}
-.todo-summary-strip .progress-track {
-  width: min(38%, 260px);
-  height: 6px;
-}
 .workspace-content .todo-entry-card {
   padding: 9px;
   background: var(--panel);
@@ -992,13 +972,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   width: 100%;
   min-width: 0;
 }
-.workspace-content :is(.todo-category-select, .todo-filter-select) .client-select-button {
-  gap: 8px;
-  padding-inline: 12px;
-}
-.workspace-content :is(.todo-category-select, .todo-filter-select) .client-select-button b {
-  flex: none;
-}
 .workspace-content .todo-entry .todo-new-category-input {
   grid-area: new-category;
 }
@@ -1014,93 +987,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   gap: 5px;
   width: auto;
   white-space: nowrap;
-}
-.workspace-content .todo-list-card {
-  padding: 0;
-  margin-top: 0;
-}
-.todo-list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  margin: 0;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--line);
-}
-.todo-list-heading h3 {
-  margin: 0;
-  font-size: 0.96rem;
-  white-space: nowrap;
-}
-.todo-list-heading .todo-filter-inline {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: flex-end;
-  min-width: 0;
-  gap: 5px;
-}
-.todo-list-heading .todo-filter-select {
-  min-width: 0;
-  width: clamp(134px, 40vw, 170px);
-}
-.todo-list-heading .client-select-button {
-  min-height: 38px;
-}
-.todo-list-heading .todo-delete-category-action {
-  flex: none;
-  width: 40px;
-  min-height: 40px;
-}
-.todo-list-heading .project-count {
-  margin: 0;
-  white-space: nowrap;
-}
-.workspace-content .todo-list {
-  gap: 0;
-}
-.workspace-content .todo-row {
-  grid-template-columns: 20px minmax(0, 1fr) minmax(60px, 140px) repeat(3, 38px);
-  grid-template-areas: "todo-check todo-text todo-category todo-clock todo-edit todo-delete";
-  gap: 7px;
-  min-height: 56px;
-  padding: 7px 11px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.workspace-content .todo-row + .todo-row {
-  border-top: 1px solid var(--line);
-}
-.workspace-content .todo-check {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-}
-.workspace-content .todo-text-display {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-weight: 580;
-}
-.workspace-content .todo-category-badge {
-  font-size: 0.7rem;
-  border-radius: 5px;
-}
-.workspace-content :is(.todo-due-action, .todo-edit-action, .todo-save-action, .todo-delete-action) {
-  min-height: 36px;
-  min-width: 36px;
-  width: 36px;
-}
-.todo-row-menu {
-  grid-area: todo-delete;
-}
-.workspace-content .todo-row-done {
-  opacity: 1;
-}
-.workspace-content .todo-row-done .todo-text-display {
-  color: var(--muted);
 }
 .settings-sections {
   display: grid;
@@ -1824,10 +1710,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   .workspace-content .snippet-editor-fields {
     grid-template-columns: 1fr;
   }
-  .todo-summary-strip {
-    margin-bottom: 8px;
-    gap: 11px;
-  }
   .workspace-content .todo-entry-card {
     padding: 7px;
   }
@@ -1837,34 +1719,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-content .todo-entry-new-category {
     grid-template-areas: "task task task" "category due submit" "new-category new-category new-category";
-  }
-  .todo-list-heading .project-count {
-    display: none;
-  }
-  .todo-list-heading .client-select-button {
-    min-height: var(--control-height);
-  }
-  .workspace-content .todo-row {
-    grid-template-columns: 19px minmax(0, 1fr) repeat(3, 44px);
-    grid-template-areas: "todo-check todo-text todo-text todo-text todo-text" ". todo-category todo-clock todo-edit todo-delete";
-    gap: 6px 4px;
-    min-height: 58px;
-    padding: 7px 5px;
-  }
-  .workspace-content .todo-category-badge {
-    display: inline-flex;
-    justify-self: start;
-    max-width: 100%;
-    width: auto;
-  }
-  .workspace-content .todo-row :is(.todo-due-action, .todo-edit-action, .todo-save-action, .todo-delete-action) {
-    width: 44px;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .workspace-content .todo-text-display {
-    font-size: 0.82rem;
-    line-height: 1.35;
   }
   .settings-row {
     grid-template-columns: 32px minmax(0, 1fr);
@@ -1935,9 +1789,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-main .app-scroll {
     padding-inline: 8px;
-  }
-  .workspace-content .todo-row {
-    column-gap: 3px;
   }
 }
 
@@ -2035,6 +1886,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   opacity: 0.85;
 }
 
-.app :is(.todo-row, label):has(> input[type="checkbox"]:focus-visible) {
+.app label:has(> input[type="checkbox"]:focus-visible) {
   background-color: color-mix(in srgb, var(--accent) 22%, var(--panel));
 }
