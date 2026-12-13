@@ -1939,8 +1939,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 }
 .app .private-value:hover:not(:focus-visible) {
   color: var(--accent-strong);
-  text-decoration: underline dotted;
-  text-underline-offset: .2em;
 }
 .app .private-value:focus-visible {
   background: var(--focus-fill);
