@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <radialGradient id="pull-space" cx=".42" cy=".42" r=".6">
+      <stop stop-color="#266082"/>
+      <stop offset=".7" stop-color="#152445"/>
+      <stop offset="1" stop-color="#0a1124"/>
+    </radialGradient>
+    <radialGradient id="pull-world" cx=".27" cy=".16" r=".9">
+      <stop stop-color="#eaffff"/>
+      <stop offset=".28" stop-color="#80ffdc"/>
+      <stop offset=".56" stop-color="#27bdb7"/>
+      <stop offset=".82" stop-color="#3458aa"/>
+      <stop offset="1" stop-color="#26285d"/>
+    </radialGradient>
+    <linearGradient id="pull-hull" x2="0" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".45" stop-color="#ddfcff"/>
+      <stop offset="1" stop-color="#7aa4e6"/>
+    </linearGradient>
+    <path id="pull-star" d="M0-4Q0 0 3.4 0Q0 0 0 4Q0 0-3.4 0Q0 0 0-4" fill="#dbfffa"/>
+  </defs>
+  <circle cx="48" cy="48" r="40" fill="url(#pull-space)" stroke="#87ddff" stroke-opacity=".32"/>
+  <g class="ptr-starlight">
+    <use href="#pull-star" x="23" y="32"/>
+    <use href="#pull-star" x="68" y="66"/>
+    <use href="#pull-star" x="64" y="26"/>
+    <path d="M48 73h.1M28 57h.1M49 24h.1M70 42h.1M31 68h.1" stroke="#f1fffd" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-24 48 48)">
+    <ellipse cx="48" cy="48" rx="29" ry="8" stroke="#7acedf" stroke-width="1.6"/>
+    <circle cx="48" cy="48" r="19" fill="url(#pull-world)" stroke="#96e6ff" stroke-width=".7"/>
+    <path d="M30 43Q41 49 54 44T66 45M32 38Q39 43 52 39T64 38M36 33Q44 37 55 32" stroke="white" stroke-opacity=".27" stroke-width="1.4"/>
+    <path d="M35 60Q44 63 61 58M41 65Q49 66 57 63" stroke="#8e92ff" stroke-width="1.3"/>
+    <path d="M19 48a29 8 0 0 0 58 0" stroke="#d6fffb" stroke-width="2.2"/>
+    <circle cx="71" cy="36" r="3.6" fill="#b6aaff"/>
+    <circle cx="70" cy="35" r="2" fill="#efeaff"/>
+  </g>
+  <circle class="ptr-track" cx="48" cy="48" r="36" pathLength="100" stroke="#76ffe1" stroke-width="1.8" stroke-linecap="round" transform="rotate(-90 48 48)"/>
+  <g class="ptr-ship">
+    <g transform="translate(48 12)">
+      <path class="ptr-flame" d="M-7-3Q-15-4-22 2Q-14 2-7 4" fill="#ff905c"/>
+      <path d="M-7-2L-16 1L-7 2" fill="#fff4ad"/>
+      <path d="M-5-3L-9-9Q-1-9 4-4V4Q-1 9-9 9L-5 3" fill="#5edfc3" stroke="#0d2543"/>
+      <path d="M-8-3.5Q4-9 14 0Q4 9-8 3.5Z" fill="url(#pull-hull)" stroke="#172e51"/>
+      <path d="M8-3.4Q11-2 13 0Q11 2 8 3.4Z" fill="#fa885b"/>
+      <circle cx="2" r="3" fill="#28407f" stroke="#5dcdd9" stroke-width="1.2"/>
+      <circle cx="2" cy="-1" r="1" fill="#9cfbff"/>
+    </g>
+  </g>
+</svg>

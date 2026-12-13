@@ -20,6 +20,7 @@ import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, convertMoney, normalizePayments, getPaymentSummary,
 } from "../platform/shared/paymentModel";
+import RefreshOrbit from "./refresh-orbit.svg?react";
 import ProjectIcon, { projectPlanets } from "./ProjectIcon";
 import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
@@ -407,9 +408,7 @@ function PaymentBadge({ status }: { status: string }) {
 const PTR_THRESHOLD = 76;
 const PTR_START_SLOP = 8;
 const PTR_MAX_PULL = 132;
-// Under-threshold release keeps the medallion visible for this long while it
-// travels back above the viewport and the logo counter-rotates to upright.
-// Must match the .ptr-returning transition duration in App.css exactly.
+// Match the .ptr-returning transition in App.css.
 const PTR_RETURN_MS = 320;
 const PTR_BLOCKED_TARGETS = [
   "input", "textarea", "select", "button", "a", "label", "[contenteditable]", "[role='slider']",
@@ -464,8 +463,6 @@ function usePullToRefresh(scrollRef: React.RefObject<HTMLElement | null>) {
 
     const onTouchStart = (event: TouchEvent) => {
       if (returnTimerRef.current) {
-        // A new gesture during the return: drop the medallion gracefully and
-        // re-arm the gesture instead of letting the stale timer fire mid-drag.
         clearReturnTimer();
         setReturning(false);
         setPull(0);
@@ -519,15 +516,11 @@ function usePullToRefresh(scrollRef: React.RefObject<HTMLElement | null>) {
       const shouldRefresh = allowRefresh && active && distance >= PTR_THRESHOLD;
       resetGesture();
       if (!shouldRefresh) {
-        // RETURNING phase: keep the medallion fully visible while it travels
-        // back above the viewport; hide only after the return completes.
         beginReturn();
         return;
       }
 
       refreshingRef.current = true;
-      // Reset the dragged pull so the refreshing beat rocks around upright
-      // instead of a residual dragged angle.
       setPull(0);
       setRefreshing(true);
       reloadTimerRef.current = window.setTimeout(() => window.location.reload(), 600);
@@ -554,19 +547,9 @@ function usePullToRefresh(scrollRef: React.RefObject<HTMLElement | null>) {
   return { pull, refreshing, returning };
 }
 
-// Fixed-position logo medallion that follows the pull. Parked above the
-// viewport when idle, so it can never shift layout; springs back on release.
 function PtrIndicator({ pull, refreshing, returning }: { pull: number; refreshing: boolean; returning: boolean }) {
   const armed = !refreshing && !returning && pull >= PTR_THRESHOLD;
-  const progress = refreshing ? 1 : Math.min(pull / PTR_THRESHOLD, 1);
-  // Browser-safe concrete values: CSS calc() multiplication inside rotate()/scale()
-  // is not reliably supported, so rotation/scale are computed here per drag frame.
-  // Rotation follows raw pull distance, so it keeps turning through the resisted
-  // over-threshold range instead of freezing once progress caps at 1.
-  // While RETURNING the rotation is forced to 0deg so the img transition visibly
-  // counter-rotates from the dragged angle back to upright over PTR_RETURN_MS.
-  const rotation = `${(returning ? 0 : pull * 2).toFixed(2)}deg`;
-  const scale = (0.65 + progress * 0.35).toFixed(3);
+  const progress = refreshing ? 1 : returning ? 0 : Math.min(pull / PTR_THRESHOLD, 1);
   const classes = ["ptr-indicator"];
   if (!refreshing && !returning && pull > 0) classes.push("ptr-active");
   if (armed) classes.push("ptr-ready");
@@ -587,12 +570,12 @@ function PtrIndicator({ pull, refreshing, returning }: { pull: number; refreshin
         className={classes.join(" ")}
         style={{
           "--ptr-pull": `${pull.toFixed(2)}px`,
-          "--ptr-rotation": rotation,
-          "--ptr-scale": scale,
+          "--ptr-rotation": (progress * 360) + "deg",
+          "--ptr-remaining": 100 * (1 - progress),
         }}
         aria-hidden="true"
       >
-        <img src="./workflowy-icon-192.png" alt="" />
+        <RefreshOrbit className="ptr-art" focusable="false" />
       </div>
       {status ? (
         <div className="ptr-visually-hidden" role="status" aria-live="polite">
@@ -2201,7 +2184,7 @@ export default function App() {
               <ThemeToggle theme={theme} onToggle={() => setTheme((current) => (current === "dark" ? "light" : "dark"))} />
             </div>
             <button className="secondary-action" type="button" onClick={() => { setTopbarMenuOpen(false); setShowContacts(true); }}>
-              Contacts
+              <WorkspaceIcon name="clients" />Contacts
             </button>
           </div>
           <button className="icon-action topbar-bell-action" type="button" aria-label={`Notifications${unreadNotificationCount ? ` (${unreadNotificationCount} unread)` : ""}`} title="Notifications" onClick={() => setNotificationsOpen(true)}>
@@ -2427,6 +2410,7 @@ export default function App() {
 
                       {hasPaymentInfo && (
                         <div className="project-meta-row">
+                          {mobileSchedule && <WorkspaceIcon name="wallet" />}
                           {site.price ? (
                             <span className="project-price" title={moneyVisible ? (site.paymentStatus === "partial" ? `${formatMoney(site.paidTotal, site.currency)} paid of ${formatMoney(site.priceValue, site.currency)}` : formatMoney(site.priceValue, site.currency)) : undefined}><span className="badge-text">
                               <PrivateAmount value={site.paymentStatus === "partial" ? `${formatMoney(site.remainingValue, site.currency)} left` : formatMoney(site.priceValue, site.currency)} />
@@ -2475,9 +2459,10 @@ export default function App() {
                           >
                             <WorkspaceIcon name="notes" />
                             {site.notesList.length > 0 && <span className="project-notes-count" aria-hidden="true">{site.notesList.length}</span>}
+                            {mobileSchedule && <span>Notes</span>}
                           </button>
-                        <button type="button" aria-label="Edit" title="Edit project" onClick={() => handleEdit(site)}><WorkspaceIcon name="edit" /></button>
-                        <WorkspaceActions label={`More actions for ${site.name}`}>
+                        <button type="button" aria-label="Edit" title="Edit project" onClick={() => handleEdit(site)}><WorkspaceIcon name="edit" />{mobileSchedule && "Edit"}</button>
+                        <WorkspaceActions label={`More actions for ${site.name}`} showText={mobileSchedule}>
                           <button className="danger-action" type="button" aria-label="Delete" onClick={() => handleDeleteSite(site.id)}><WorkspaceIcon name="trash" />Delete project</button>
                         </WorkspaceActions>
                       </div>

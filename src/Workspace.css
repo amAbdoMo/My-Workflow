@@ -1376,19 +1376,27 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
     background: var(--panel-strong);
     box-shadow: 0 12px 24px rgb(0 0 0 / 25%);
   }
-  .workspace-main .topbar-menu > :is(.secondary-action, .topbar-settings-action, .topbar-theme-row) {
+  .workspace-main .topbar-menu :is(.secondary-action, .topbar-settings-action, .theme-toggle) {
     display: flex;
     align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
-    min-height: 44px;
-    border-radius: 6px;
+    min-height: 46px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: .875rem;
+    font-weight: 650;
+  }
+  .workspace-main .topbar-menu .theme-landscape {
+    width: 58px;
+    margin-left: 0;
+  }
+  .workspace-main .topbar-menu .theme-toggle > span:first-of-type {
+    min-width: 0;
   }
   .workspace-main .topbar-settings-label {
     display: inline;
-  }
-  .workspace-main .topbar-theme-row > button {
-    width: 100%;
-    min-height: 44px;
   }
   .workspace-main .app-scroll {
     padding: 17px 12px 18px;
@@ -1527,8 +1535,8 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-content .project-grid {
     display: grid;
-    gap: 6px;
-    margin-top: 8px;
+    gap: 9px;
+    margin-top: 10px;
     border: 0;
     background: transparent;
   }
@@ -1540,9 +1548,13 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-content .project-card {
     --project-details-duration: 220ms;
+    --project-inner-radius: 9px;
     display: block;
     min-height: 0;
     padding: 0;
+  }
+  .workspace-content .project-card[data-expanded="true"] {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
   }
   .project-card .project-card-summary {
     display: block;
@@ -1554,8 +1566,8 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
     justify-content: space-between;
     gap: 10px;
     width: 100%;
-    min-height: 54px;
-    padding: 8px 10px;
+    min-height: 60px;
+    padding: 10px 12px;
     border: 0;
     border-radius: calc(var(--radius) - 1px);
     background: transparent;
@@ -1566,6 +1578,19 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .project-card .project-card-toggle:hover {
     background: var(--panel-soft);
+  }
+  .project-card .project-card-toggle[aria-expanded="true"] {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: linear-gradient(106deg, var(--selected-fill), var(--panel-soft));
+  }
+  .app .project-card .project-card-toggle:focus-visible {
+    text-decoration: none;
+    color: var(--focus-ink);
+    background: var(--focus-fill);
+  }
+  .project-card .project-toggle-label strong {
+    font-size: 1rem;
   }
   .project-card .project-toggle-label {
     display: grid;
@@ -1634,8 +1659,8 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-areas: "project project project project" "date date status status" "progress progress payment payment" "actions actions actions actions";
     align-items: center;
-    gap: 7px 8px;
-    padding: 8px 10px 10px;
+    gap: 9px 8px;
+    padding: 10px 12px 12px;
     border-top: 1px solid var(--line);
   }
   .project-card .project-card-top h2,
@@ -1644,6 +1669,11 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .project-card .project-identity-row {
     min-height: 0;
+    gap: 4px 10px;
+    justify-content: space-between;
+  }
+  .project-card .project-identity-row > :is(a, .muted, .project-client) {
+    font-size: .81rem;
   }
   .project-card .project-client {
     min-width: 0;
@@ -1663,24 +1693,37 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   .project-card .date-list dd {
     font-size: 0.8rem;
   }
-  .project-card :is(.project-progress, .project-meta-row) {
+  .workspace-content .project-card :is(.project-progress, .project-meta-row) {
     align-self: stretch;
     justify-self: stretch;
     max-width: none;
     min-width: 0;
-    min-height: 54px;
+    min-height: 56px;
     padding: 8px 10px;
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--project-inner-radius);
     background: var(--panel-soft);
   }
+  .project-card .project-meta-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 9px;
+  }
+  .project-card .project-meta-row > .workspace-icon {
+    grid-row: 1 / 3;
+    align-self: center;
+    color: var(--iris);
+    width: 22px;
+    height: 22px;
+  }
+  .project-card .project-meta-row .payment-badge { font-size: .73rem; }
+  .project-card .project-meta-row .project-price { min-width: 0; }
   .project-card:not(:has(.project-meta-row)) .project-progress {
     grid-column: 1 / -1;
   }
   .project-card .project-actions {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+    gap: 8px;
     margin-top: 0;
   }
   .project-card .project-actions > .workspace-actions {
@@ -1694,10 +1737,20 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .project-card .project-actions > button,
   .project-card .project-actions .workspace-actions > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font: 650 .79rem/1.2 var(--font-main);
+    color: var(--text);
+    border-radius: var(--project-inner-radius);
     min-height: 44px;
     width: 100%;
     min-width: 0;
   }
+  .project-card .project-actions .workspace-icon { width: 16px; }
+  .project-card .project-actions .project-notes-action { color: var(--accent-strong); }
+  .app .project-card .project-actions :is(button, summary):focus-visible { color: var(--focus-ink); }
   .project-card .project-progress {
     gap: 8px;
   }
@@ -1870,6 +1923,10 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 }
 
 @media (max-width: 359px) {
+  .project-card .project-details-layout { padding-inline: 8px; }
+  .project-card .project-actions .project-notes-count + span { display: none; }
+  .project-card .project-meta-row { column-gap: 6px; }
+  .workspace-content .project-card :is(.project-progress, .project-meta-row) { padding-inline: 7px; }
   .workspace-nav .tab-button {
     padding-inline: 0;
     font-size: 0.64rem;

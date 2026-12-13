@@ -710,8 +710,14 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
     border-color: var(--tint);
     transform: translateY(-2px);
   }
-  .app .workspace-content :is(.project-card, .todo-row, .ledger-row):hover {
-    background-color: color-mix(in srgb, var(--accent) 5%, transparent);
+  .app .workspace-content .todo-row:hover { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
+  .app .workspace-content .ledger-row:hover {
+    background-color: color-mix(in srgb, var(--accent) 5%, var(--panel));
+  }
+  @media (min-width: 761px) {
+    .app .workspace-content .project-card:hover {
+      background-color: color-mix(in srgb, var(--accent) 5%, transparent);
+    }
   }
   .app .project-card:hover .project-progress-dial {
     transform: scale(1.04);

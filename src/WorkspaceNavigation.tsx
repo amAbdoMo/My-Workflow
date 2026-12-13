@@ -71,7 +71,7 @@ export function WorkspaceBreadcrumb({ activeTab }: { activeTab: string }) {
   );
 }
 
-export function WorkspaceActions({ label, className = "", children }: { label: string; className?: string; children: React.ReactNode }) {
+export function WorkspaceActions({ label, className = "", showText, children }: { label: string; className?: string; showText?: boolean; children: React.ReactNode }) {
   return (
     <details
       className={`workspace-actions ${className}`}
@@ -85,7 +85,7 @@ export function WorkspaceActions({ label, className = "", children }: { label: s
         event.currentTarget.querySelector("summary")?.focus();
       }}
     >
-      <summary aria-label={label} title={label}><WorkspaceIcon name="more" /></summary>
+      <summary aria-label={label} title={label}><WorkspaceIcon name="more" />{showText && "More"}</summary>
       <div className="workspace-actions-list" onClick={(event) => {
         if (!(event.target instanceof Element) || !event.target.closest("button")) return;
         const disclosure = event.currentTarget.closest("details");

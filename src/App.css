@@ -3264,12 +3264,6 @@ html[data-web="1"] * {
     scale: none;
   }
 
-  /* Suppress the nonessential drag-linked rotation but keep the medallion's
-     position/scale feedback; the global rule above already stops the
-     refreshing beat animations. */
-  .ptr-indicator img {
-    transform: scale(var(--ptr-scale, 0.65)) !important;
-  }
 }
 
 /* ============================================================
@@ -3288,106 +3282,67 @@ html[data-web="1"] .app-scroll {
   top: max(12px, env(safe-area-inset-top));
   left: 50%;
   z-index: 80;
-  width: 58px;
-  height: 58px;
-  /* Parked fully above the viewport until pulled down. */
-  margin: -74px 0 0 -29px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.07), transparent 55%),
-    #12151f;
-  /* Mint app accent (var(--accent) = #6ee9c7): static color-mix percentages only —
-     dynamic calc() percentages are not reliably supported. */
-  border: 1px solid color-mix(in srgb, var(--accent), transparent 60%);
-  box-shadow:
-    0 14px 34px color-mix(in srgb, var(--accent), transparent 78%),
-    0 8px 20px color-mix(in srgb, var(--accent), transparent 86%);
-  opacity: 0;
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.28s ease, opacity 0.22s ease;
+  width: 88px;
+  height: 88px;
+  margin: -88px 0 0 -44px;
   pointer-events: none;
+  opacity: 0;
+  transform: translateY(0);
+  transition: transform 250ms ease, opacity 180ms ease;
 }
-
-.ptr-indicator img {
-  width: 36px;
-  height: 36px;
-  object-fit: contain;
-  /* Concrete JS values avoid unsupported calc multiplication during drag. */
-  transform: rotate(var(--ptr-rotation, 0deg)) scale(var(--ptr-scale, 0.65));
-  transition: transform 0.28s ease;
+.ptr-art {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 4px 8px #02091866);
 }
-
-/* While the finger drags, follow it 1:1 with no easing. */
+.ptr-ship, .ptr-starlight {
+  transform-origin: 48px 48px;
+}
+.ptr-ship { transform: rotate(var(--ptr-rotation)); }
+.ptr-track {
+  stroke-dasharray: 100;
+  stroke-dashoffset: var(--ptr-remaining);
+}
 .ptr-active {
   opacity: 1;
-  transform: translate3d(0, var(--ptr-pull, 0px), 0);
+  transform: translateY(var(--ptr-pull));
   transition: none;
 }
-
-.ptr-active img {
-  transition: none;
+.ptr-ready .ptr-art, .ptr-refreshing .ptr-art {
+  filter: drop-shadow(0 0 6px #57e9ce96) drop-shadow(0 3px 5px #02091850);
 }
-
-/* Threshold crossed: ring and glow intensify as the release cue. */
-.ptr-ready {
-  border-color: color-mix(in srgb, var(--accent-strong), transparent 22%);
-  box-shadow:
-    0 14px 34px color-mix(in srgb, var(--accent-strong), transparent 56%),
-    0 10px 26px color-mix(in srgb, var(--accent), transparent 68%);
-}
-
-/* Released past threshold: settle into a short refreshing beat, then reload. */
 .ptr-refreshing {
   opacity: 1;
-  transform: translate3d(0, 88px, 0);
-  transition: transform 0.25s ease, opacity 0.2s ease;
-  animation: ptr-breathe 1s ease-in-out infinite;
+  transform: translateY(94px);
 }
-
-.ptr-refreshing img {
-  animation: ptr-rock 1.2s ease-in-out infinite;
-}
-
-/* Keep the indicator visible until the reverse rotation completes; this
-   duration must match PTR_RETURN_MS in App.js. */
 .ptr-returning {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s ease;
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1), opacity 240ms ease;
+}
+.ptr-returning :is(.ptr-ship, .ptr-track) {
+  transition: transform 320ms ease-out, stroke-dashoffset 320ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ptr-refreshing .ptr-ship { animation: ptr-orbit 600ms ease-in-out; }
+  .ptr-ready .ptr-flame, .ptr-refreshing .ptr-flame {
+    transform-origin: -7px 0;
+    animation: ptr-thrust 140ms ease-in-out infinite alternate;
+  }
+  .ptr-refreshing .ptr-starlight { animation: ptr-spark 600ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptr-ship { transform: none; }
+}
+@keyframes ptr-orbit {
+  from { transform: rotate(0); }
+  to { transform: rotate(360deg); }
+}
+@keyframes ptr-thrust {
+  to { transform: scaleX(.62); }
+}
+@keyframes ptr-spark {
+  50% { transform: scale(1.22); opacity: .45; }
 }
 
-.ptr-returning img {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes ptr-breathe {
-  0%,
-  100% {
-    box-shadow:
-      0 16px 38px color-mix(in srgb, var(--accent-strong), transparent 52%),
-      0 10px 26px color-mix(in srgb, var(--accent), transparent 74%);
-  }
-  50% {
-    box-shadow:
-      0 14px 34px color-mix(in srgb, var(--accent), transparent 64%),
-      0 12px 30px color-mix(in srgb, var(--accent-strong), transparent 60%);
-  }
-}
-
-@keyframes ptr-rock {
-  0%,
-  100% {
-    rotate: -8deg;
-  }
-  50% {
-    rotate: 8deg;
-  }
-}
-
-/* Live status for assistive tech; the medallion itself is decorative. */
 .ptr-visually-hidden {
   position: absolute;
   width: 1px;

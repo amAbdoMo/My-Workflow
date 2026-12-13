@@ -116,9 +116,20 @@
   height: 16px;
 }
 .contacts-panel .private-value { z-index: 1; }
-.contact-list-item:has(.contact-open:is(:hover,:focus-visible)),
-.contact-link:has(button:not(.private-value):is(:hover,:focus-visible)) {
+.contact-list-item:has(.contact-open:is(:hover, :focus-visible)),
+.contact-link:has(button:not(.private-value):is(:hover, :focus-visible)) {
+  border-radius: 9px;
   background: var(--selected-fill);
+  border-bottom-color: transparent;
+}
+.app .contacts-panel :is(.contact-open, .contact-link button:not(.private-value)):focus-visible {
+  background: transparent;
+  color: var(--accent-strong);
+}
+.contact-list-item:has(+ .contact-list-item .contact-open:is(:hover, :focus-visible)),
+.contact-link:has(+ .contact-link button:not(.private-value):is(:hover, :focus-visible)),
+.contact-list-head:has(+ .contact-body > .contact-list-item:first-child .contact-open:is(:hover, :focus-visible)) {
+  border-bottom-color: transparent;
 }
 .contact-amounts:not(.compact) { margin: 14px 0; }
 .contact-receive { color: var(--accent-strong); }

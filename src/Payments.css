@@ -211,7 +211,8 @@
 }
 .ledger-balance small { text-wrap: balance; }
 .ledger-title strong {
-  font-size: 0.94rem;
+  font-size: 1rem;
+  font-weight: 750;
 }
 .ledger-title-button:hover strong, .ledger-reminder:hover {
   color: var(--accent-strong);
@@ -431,6 +432,28 @@
   .ledger-filters .workspace-select .client-select-button { height: 100%; }
 }
 @media (max-width: 1050px) {
+  .workspace-content .ledger .ledger-list {
+    display: grid;
+    gap: 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .ledger-list > :is(.ledger-filters, .ledger-row, .empty-state) {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card-fill);
+    box-shadow: var(--depth);
+  }
+  .ledger-list .ledger-row {
+    background-image: linear-gradient(112deg, color-mix(in srgb, var(--flow) 4%, transparent), transparent 58%);
+  }
+  .ledger-row-actions .icon-action {
+    border-radius: 9px;
+  }
   .ledger-head {
     display: none;
   }
@@ -463,9 +486,13 @@
   .ledger-amounts {
     font-size: clamp(1rem, 4.3vw, 1.35rem);
   }
-  .ledger-title strong {
-    font-size: 0.88rem;
+  .ledger-title strong, .ledger-balance strong {
+    font-size: 1.05rem;
+    line-height: 1.4;
   }
+  .ledger-title strong bdi { line-height: 1.4; }
+  .ledger-entry .note-beacon { margin-top: -5px; }
+  .ledger-title span { font-size: .83rem; }
   .ledger-actions {
     flex-shrink: 0;
   }
@@ -495,13 +522,13 @@
     font-size: 0.76rem;
   }
   .ledger-row {
-    grid-template-columns: minmax(0, 1fr) minmax(calc(2 * var(--control-height) + 6px), 38%);
+    grid-template-columns: minmax(0, 1fr) minmax(calc(2 * var(--control-height) + 6px), auto);
     grid-template-areas: "title balance" "type type" "reminder action";
     gap: 8px 12px;
     padding: 12px;
   }
   .ledger-title { padding: 0; }
-  .ledger-balance { align-self: start; }
+  .ledger-balance { align-self: start; max-width: 36vw; }
   .ledger-type {
     padding-bottom: 9px;
     border-bottom: 1px solid var(--line);
