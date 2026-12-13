@@ -2672,7 +2672,6 @@ export default function App() {
               onSubmit={event => {
                 event.preventDefault();
                 handleAddTodo();
-                event.currentTarget.querySelector("textarea")?.focus();
               }}>
               <NoteEditor task="create" label="New task" value={todoDraft} onChange={setTodoDraft} />
               <div className="todo-category-select">

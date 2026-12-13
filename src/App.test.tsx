@@ -632,6 +632,12 @@ test('To-Do previews formatting and saves checklist changes independently of tas
   const view = await renderTasks();
   const input = view.getByRole('textbox', { name: 'New task' });
   const button = (name: string) => view.getByRole('button', { name });
+  expect(view.queryByRole('group', { name: 'Format task' })).toBeNull();
+  act(() => input.focus());
+  expect(view.getByRole('group', { name: 'Format task' })).toBeInTheDocument();
+  act(() => input.blur());
+  expect(view.queryByRole('group', { name: 'Format task' })).toBeNull();
+  act(() => input.focus());
   fireEvent.change(input, { target: { value: 'Launch' } });
   fireEvent.click(button('Heading'));
   expect(input).toHaveValue('## Launch');
