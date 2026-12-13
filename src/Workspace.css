@@ -1906,21 +1906,12 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   font-kerning: none;
 }
 .app[data-private] .private-blur {
+  --blur-ink: color-mix(in srgb, var(--muted) 78%, transparent);
   color: transparent;
   -webkit-text-fill-color: transparent;
-  text-shadow: none;
+  text-shadow: 0 0 max(8px, .58em) var(--blur-ink);
   user-select: none;
   pointer-events: none;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  --mist: color-mix(in srgb, var(--text-dim) 21%, transparent);
-  --dust: color-mix(in srgb, var(--text) 40%, transparent);
-  background:
-    radial-gradient(circle at 24% var(--dust-y, 58%), var(--dust) .35px, transparent 1px),
-    radial-gradient(circle at var(--dust-x, 66%) 36%, var(--dust) .6px, transparent 1.3px),
-    radial-gradient(ellipse 50% 43% at 50% 50%, var(--mist) 28%, transparent),
-    radial-gradient(ellipse 29% 34% at 69% 59%, color-mix(in srgb, var(--text-dim) 7%, transparent), transparent),
-    radial-gradient(ellipse 33% 40% at 35% 43%, color-mix(in srgb, var(--iris) 8%, transparent), transparent);
 }
 .app[data-private] .private-blur[data-shape]::before {
   content: attr(data-shape);
@@ -1931,20 +1922,15 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 .app[data-private] .client-row .private-value {
   min-height: 32px;
 }
-.app[data-private] :is(.client-row, .ledger-row):nth-child(even) .private-blur {
-  --dust-x: 54%;
-  --dust-y: 42%;
-}
 .app[data-private] .private-value:hover .private-blur {
-  --mist: color-mix(in srgb, var(--text-dim) 32%, transparent);
+  --blur-ink: var(--text);
 }
 .app[data-private] .private-value:has(.private-blur) {
   background: transparent;
   text-decoration: none;
 }
 .app[data-private] .private-value:focus-visible .private-blur {
-  --mist: color-mix(in srgb, var(--accent-strong) 48%, transparent);
-  --dust: var(--text);
+  --blur-ink: var(--accent-strong);
 }
 .app[data-private] .private-input:not(:focus):not(:placeholder-shown) {
   -webkit-text-security: disc;
