@@ -111,7 +111,7 @@
 .task-toggle .workspace-icon { width: 15px; height: 15px; stroke-width: 3; }
 .task-toggle input:is(:hover, :focus-visible) + span { border-color: var(--accent); color: var(--accent-strong); }
 .task-toggle input:checked + span { background: var(--accent); color: var(--focus-ink); border-color: var(--accent); }
-.task-title, .task-reminder {
+.task-title-edit, .task-reminder {
   border: 0;
   background: transparent;
   padding: 0;
@@ -123,6 +123,9 @@
 }
 .task-title {
   grid-area: title;
+  position: relative;
+  display: grid;
+  align-items: center;
   justify-self: start;
   max-width: 100%;
   min-height: 40px;
@@ -131,7 +134,18 @@
   color: var(--text);
   white-space: pre-wrap;
 }
-.task-card[data-done="true"] .task-title:not(:focus-visible) {
+.task-title-edit { position: absolute; inset: 0; }
+.task-title .note-copy { font: inherit; line-height: 1.45; pointer-events: none; }
+.task-title .note-line button { position: relative; pointer-events: auto; }
+.task-title .note-line:not(:first-child), .task-title .note-line:has(.note-marker, .note-check) {
+  font-size: .9rem;
+  font-weight: 500;
+}
+.task-title .note-line[data-heading="true"] { font-size: 1.06rem; font-weight: 800; }
+.task-title .note-line strong { font-weight: 850; }
+.app .task-title-edit:focus-visible { background: var(--selected-fill); }
+.task-title:has(.task-title-edit:focus-visible) .note-copy { color: var(--accent-strong); text-decoration: underline; }
+.task-card[data-done="true"] .task-title .note-copy {
   color: var(--muted);
   text-decoration: line-through;
 }
@@ -178,23 +192,31 @@
 .task-tools .secondary-action { width: auto; flex: 1; max-width: 145px; display: flex; gap: 6px; align-items: center; justify-content: center; }
 .task-tools .danger-action { margin-left: auto; }
 .task-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
-.task-editor textarea {
-  grid-column: 1 / -1;
-  width: 100%;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--bg-soft);
-  color: var(--text);
-  line-height: 1.5;
-  resize: vertical;
-  field-sizing: content;
-  min-height: 72px;
-  max-height: 35dvh;
+.task-editor .note-editor { grid-column: 1 / -1; min-width: 0; }
+.todo-view .note-tools { justify-content: flex-start; }
+.todo-view .note-tools button { max-width: 42px; }
+.todo-view .note-tools button:nth-last-child(2) { margin-left: 0; }
+.todo-view .note-tools .note-preview-toggle {
+  margin-left: auto;
+  gap: 6px;
+  max-width: none;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  color: var(--accent-strong);
+  font-size: .8rem;
+  font-weight: 700;
 }
+.app .todo-view .note-surface textarea {
+  min-height: 64px;
+  background: var(--input);
+  color: var(--text);
+  resize: vertical;
+  font-size: .94rem;
+}
+.todo-view .note-preview { min-height: 64px; padding: 10px 12px; }
 @media (hover: hover) {
   .task-card:hover { border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); }
-  .task-title:hover, .task-reminder:hover { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+  .task-title:has(.task-title-edit:hover) .note-copy, .task-reminder:hover { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
 }
 @media (max-width: 1050px) {
   .task-filters { grid-template-columns: minmax(0, 1fr) minmax(140px, 40%) var(--control-height); }
@@ -220,9 +242,13 @@
   .task-title { font-size: .95rem; }
   .task-category { padding: 4px 8px; }
   .task-reminder { font-size: .76rem; }
-  .task-editor textarea { font-size: 1rem; }
+  .app .todo-view .note-surface textarea { font-size: 1rem; }
+  .todo-view .note-tools button { min-height: 44px; max-width: none; }
+  .todo-view .note-line button { width: 40px; }
 }
 @media (max-width: 420px) {
+  .todo-view .note-preview-toggle[aria-pressed="false"] span { display: none; }
+  .todo-view .note-tools .note-preview-toggle[aria-pressed="false"] { padding: 0; flex: 1; }
   .task-filters .search-input { padding-inline: 9px; }
   .task-filters .workspace-select { --select-inset: 8px; }
   .task-editor { grid-template-columns: 1fr 1fr; }

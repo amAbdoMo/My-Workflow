@@ -127,13 +127,13 @@
   background: var(--input);
 }
 .note-surface:focus-within { border-color: color-mix(in srgb, var(--accent) 54%, var(--line)); }
-.app-dark .modal .note-surface textarea:focus { background-color: #0a1425; }
-.app-light .modal .note-surface textarea:focus { background-color: #dce7f6; }
+.app-dark :is(.modal, .todo-view) .note-surface textarea:focus { background-color: #0a1425; }
+.app-light :is(.modal, .todo-view) .note-surface textarea:focus { background-color: #dce7f6; }
 .note-surface textarea:focus { caret-color: var(--accent); }
 .note-tools { gap: 2px; padding: 3px; }
 .note-tools button { flex: 1; min-width: 0; height: 34px; color: var(--text); }
 .note-tools button:nth-last-child(2) { margin-left: 6px; }
-.app .modal .note-surface textarea {
+.app :is(.modal, .todo-view) .note-surface textarea {
   display: block;
   width: 100%;
   margin: 0;
@@ -168,6 +168,7 @@
 .note-line[data-heading="true"]:not(:first-child) { margin-top: 7px; }
 .note-line[data-done="true"] > div { text-decoration: line-through; color: var(--muted); }
 .note-line .note-marker { color: var(--accent-strong); font-weight: 750; }
+.note-line:has(button) { align-items: center; }
 .note-line button { width: 34px; height: 34px; align-self: center; }
 .note-check {
   flex: none;

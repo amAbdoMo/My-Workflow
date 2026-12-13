@@ -1,5 +1,7 @@
 import type { ProjectSummary, Task, Snippet, Client, LedgerEntry } from "../platform/shared/contracts";
 
+import { notePlainText } from "../platform/shared/notes";
+
 interface SearchData { projects: ProjectSummary[]; tasks: Task[]; snippets: Snippet[]; clients: Client[] }
 type Destination =
   | { tab: string; item?: undefined }
@@ -43,7 +45,7 @@ function searchResults(query: string, { projects, tasks, snippets, clients, paym
     include({ tab: "products", item: product }, "package", product.name, product.kind + " · " + product.plan, searchText(product));
   }
   for (const task of tasks) {
-    include({ tab: "todos", item: task }, "checklist", task.text, task.done ? "Completed" : task.category);
+    include({ tab: "todos", item: task }, "checklist", notePlainText(task.text), task.done ? "Completed" : task.category);
   }
   for (const client of clients) include({ tab: "client", item: client }, "clients", client.name, "Contact · " + (client.category ?? "Other"), [client.email, client.phone].join(" "));
   for (const snippet of snippets) include({ tab: "snippets", item: snippet }, "code", snippet.title, snippet.category, snippet.content);

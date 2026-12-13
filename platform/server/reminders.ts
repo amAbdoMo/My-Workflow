@@ -1,3 +1,4 @@
+import { notePlainText } from "../shared/notes";
 import type { PushSubscription, VapidKeys } from "web-push";
 import type { Alert, Task, LedgerEntry, Project, Reminder } from "../shared/contracts";
 type Broadcast = (event: string, payload: unknown) => void;
@@ -266,7 +267,7 @@ function* reminderItems(stores: ReminderStores) {
   }
   for (const todo of stores[TODOS_KEY]) {
     if (todo && !todo.done && todo.text) {
-      yield { key: TODOS_KEY, item: todo, id: todo.id, text: todo.text } as const;
+      yield { key: TODOS_KEY, item: todo, id: todo.id, text: notePlainText(String(todo.text)) || todo.text } as const;
     }
   }
   for (const entry of stores[PAYMENTS_KEY]) {

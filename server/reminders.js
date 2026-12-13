@@ -12,6 +12,7 @@ exports.startScheduler = startScheduler;
 exports.scanNow = scanNow;
 exports._collectDue = collectDue;
 exports._createOccurrenceId = createOccurrenceId;
+const notes_1 = require("../shared/notes");
 // Deadline reminders: watches the synced stores for items whose due time
 // has arrived, records a notification per due item, fires Web Push to every
 // subscribed device (phones via the PWA service worker), and hands fresh
@@ -254,7 +255,7 @@ function* reminderItems(stores) {
     }
     for (const todo of stores[TODOS_KEY]) {
         if (todo && !todo.done && todo.text) {
-            yield { key: TODOS_KEY, item: todo, id: todo.id, text: todo.text };
+            yield { key: TODOS_KEY, item: todo, id: todo.id, text: (0, notes_1.notePlainText)(String(todo.text)) || todo.text };
         }
     }
     for (const entry of stores[paymentModel_1.PAYMENTS_KEY]) {

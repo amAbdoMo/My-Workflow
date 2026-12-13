@@ -15,6 +15,8 @@ import "./Payments.css";
 import WorkspaceSearch, { SearchButton } from "./WorkspaceSearch";
 import "./Orbit.css";
 import TaskCard from "./TaskCard";
+import { NoteEditor } from "./PaymentNotes";
+import { notePlainText } from "../platform/shared/notes";
 import "./Tasks.css";
 import { CLIENTS_KEY, deletionBlock, draftChanged, saveContact, type ContactDraft } from "./contactModel";
 import { loadEntries } from "./paymentEntries";
@@ -1187,7 +1189,7 @@ export default function App() {
   const categoryTasks = !todoFilter ? todoItems : todoItems.filter(todo => todo.category === todoFilter);
   const query = taskQuery.trim().toLowerCase();
   const matchingTasks = query ? categoryTasks.filter(todo =>
-    todo.text.toLowerCase().includes(query) || todo.category.toLowerCase().includes(query)) : categoryTasks;
+    notePlainText(todo.text).toLowerCase().includes(query) || todo.category.toLowerCase().includes(query)) : categoryTasks;
   const filteredTodoItems = matchingTasks.filter(todo => taskStatus === "all" || todo.done === (taskStatus === "done"));
   const completedTodoCount = matchingTasks.filter(todo => todo.done).length;
   const openTodoCount = matchingTasks.length - completedTodoCount;
@@ -1246,7 +1248,7 @@ export default function App() {
   function handleAddTodo() {
     const text = todoDraft.trim();
     const category = activeTodoCategory;
-    if (!text || !category) return;
+    if (!notePlainText(text) || !category) return;
     setTodoItems(current => [createTodoItem(text, category, newTodoDueAt, newTodoRepeat), ...current]);
     setTodoDraft("");
     setNewTodoDueAt("");
@@ -1267,7 +1269,7 @@ export default function App() {
   function openTodoDue(todo: Pick<Task, 'id' | 'text' | 'dueAt' | 'repeat'>) {
     const initial = todo.dueAt ? new Date(todo.dueAt) : new Date();
     setTodoDueId(todo.id);
-    setTodoDueText(todo.text);
+    setTodoDueText(todo.id === PAYMENT_DUE_ID ? todo.text : notePlainText(todo.text));
     setTodoDueDraft(toLocalInputValue(initial));
     setDueRepeat(todo.repeat || "");
     setDueViewMonth(new Date(initial.getFullYear(), initial.getMonth(), 1));
@@ -1291,7 +1293,7 @@ export default function App() {
   function openNewTodoDue() {
     const initial = newTodoDueAt ? new Date(newTodoDueAt) : new Date();
     setTodoDueId(NEW_TODO_DUE_ID);
-    setTodoDueText(todoDraft.trim() || "New to-do item");
+    setTodoDueText(notePlainText(todoDraft) || "New to-do item");
     setTodoDueDraft(toLocalInputValue(initial));
     setDueRepeat(newTodoRepeat);
     setDueViewMonth(new Date(initial.getFullYear(), initial.getMonth(), 1));
@@ -2670,10 +2672,9 @@ export default function App() {
               onSubmit={event => {
                 event.preventDefault();
                 handleAddTodo();
-                event.currentTarget.querySelector("input")?.focus();
+                event.currentTarget.querySelector("textarea")?.focus();
               }}>
-              <input className="search-input todo-input" dir={getTextDirection(todoDraft)} value={todoDraft}
-                aria-label="New task" placeholder="What needs doing?" onChange={event => setTodoDraft(event.target.value)} />
+              <NoteEditor task="create" label="New task" value={todoDraft} onChange={setTodoDraft} />
               <div className="todo-category-select">
                 <WorkspaceSelect label="New task category" value={todoCategory} onChange={setTodoCategory}
                   options={[...taskCategories, { value: "__new__", label: "+ New category" }]} />
@@ -2687,7 +2688,7 @@ export default function App() {
                 aria-label="Set a reminder for the new task" title="Set reminder" onClick={openNewTodoDue}>
                 <WorkspaceIcon name={newTodoDueAt ? "bell" : "clock"} />
               </button>
-              <button className="primary-action" type="submit" disabled={!todoDraft.trim() || !activeTodoCategory}>
+              <button className="primary-action" type="submit" disabled={!notePlainText(todoDraft) || !activeTodoCategory}>
                 <WorkspaceIcon name="plus" />Add task
               </button>
             </form>

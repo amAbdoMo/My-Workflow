@@ -3,12 +3,11 @@ import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, Bold, Check, CircleAlert, Eye, Heading2, List, ListChecks, ListOrdered, Pencil, Sparkles } from "lucide-react";
 import { MintSky } from "./MintStarfield";
 import { WorkspaceDialog, WorkspaceIcon } from "./WorkspaceNavigation";
+import { noteMarker as marker } from "../platform/shared/notes";
 import "./PaymentNotes.css";
 
-const marker = /^(#{1,3} |[-*] \[[ xX]\] |[-*] |\d+\. )/;
-
 // Only interpret our formatting shortcuts. User text, including HTML, stays text.
-export function NoteText({ text, onChange }: { text: string; onChange?(value: string): void }) {
+export function NoteText({ text, onChange, disabled }: { text: string; onChange?(value: string): void; disabled?: boolean }) {
   const lines = text.split(/\r?\n/);
   return <div className="note-copy">
     {lines.map((line, i) => {
@@ -20,7 +19,7 @@ export function NoteText({ text, onChange }: { text: string; onChange?(value: st
       const tick = <span className="note-check">{done && <Check/>}</span>;
       return <div key={i} dir="auto" className="note-line" data-done={done} data-heading={heading}>
         {task && (onChange ?
-          <button type="button" aria-label={"Check item " + (i + 1)} aria-pressed={done} onClick={() => {
+          <button type="button" disabled={disabled} aria-label={"Check item " + (i + 1)} aria-pressed={done} onClick={() => {
             lines[i] = line.replace(/\[[ xX]\]/, done ? "[ ]" : "[x]");
             onChange(lines.join("\n"));
           }}>{tick}</button> : tick)}
@@ -40,8 +39,8 @@ const tools = [
   ["Move line up", ArrowUp, "up"], ["Move line down", ArrowDown, "down"],
 ] as const;
 
-export function NoteEditor({ value, onChange, label = "Notes (optional)" }: {
-  value: string; onChange(value: string): void; label?: string;
+export function NoteEditor({ value, onChange, label = "Notes (optional)", task }: {
+  value: string; onChange(value: string): void; label?: string; task?: "create" | "edit";
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const id = useId();
@@ -94,6 +93,11 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)" }: {
 
   function handleKey(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (event.nativeEvent.isComposing) return;
+    if (task && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
       event.preventDefault();
       format("**");
@@ -115,25 +119,34 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)" }: {
     onChange(el.value);
   }
 
+  if (task && preview && !value) setPreview(false);
+  const toggle = (
+    <button type="button" className="note-preview-toggle" aria-pressed={preview}
+      aria-label={preview ? "Write" : "Preview"} disabled={!!task && !value.trim()} onClick={() => setPreview(!preview)}>
+      {preview ? <><Pencil/><span>Write</span></> : <><Eye/><span>Preview</span></>}
+    </button>
+  );
+
   return <div className="note-editor">
-    <div className="note-heading">
+    {!task && <div className="note-heading">
       <label htmlFor={id}>{label}</label>
-      <button type="button" aria-pressed={preview} onClick={() => setPreview(!preview)}>
-        {preview ? <><Pencil/>Write</> : <><Eye/>Preview</>}
-      </button>
-    </div>
+      {toggle}
+    </div>}
     <div className="note-surface">
+      {(!preview || task) && <div className="note-tools" role="group" aria-label={task ? "Format task" : "Format notes"}>
+        {!preview && tools.map(([name, Icon, action]) =>
+          <button key={name} type="button" title={name} aria-label={name}
+            onMouseDown={event => event.preventDefault()} onClick={() => format(action)}><Icon/></button>)}
+        {task && toggle}
+      </div>}
       {preview ? <div className="note-preview">
         {value.trim() ? <NoteText text={value} onChange={onChange}/> : <div className="muted">Nothing to preview yet.</div>}
-      </div> : <>
-        <div className="note-tools" role="group" aria-label="Format notes">
-          {tools.map(([name, Icon, action]) =>
-            <button key={name} type="button" title={name} aria-label={name}
-              onMouseDown={event => event.preventDefault()} onClick={() => format(action)}><Icon/></button>)}
-        </div>
-        <textarea id={id} ref={input} rows={3} dir="auto" value={value} placeholder="Add a note or start a list…"
+      </div> : (
+        <textarea id={id} ref={input} rows={task ? 2 : 3} dir="auto" value={value} autoFocus={task === "edit"}
+          aria-label={task ? label : undefined} aria-keyshortcuts={task ? "Control+Enter Meta+Enter" : undefined}
+          placeholder={task ? "What needs doing?" : "Add a note or start a list…"}
           onChange={e => onChange(e.target.value)} onKeyDown={handleKey}/>
-      </>}
+      )}
     </div>
   </div>;
 }

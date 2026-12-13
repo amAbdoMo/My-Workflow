@@ -955,21 +955,22 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 }
 .workspace-content .todo-entry {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(100px, 170px) 43px auto;
-  grid-template-areas: "task category due submit";
+  grid-template-columns: minmax(90px, 1fr) var(--control-height) auto;
+  grid-template-areas: "task task task" "category due submit";
   align-items: center;
   gap: 7px;
 }
 .workspace-content .todo-entry-new-category {
-  grid-template-areas: "task category due submit" "new-category new-category new-category new-category";
+  grid-template-areas: "task task task" "category due submit" "new-category new-category new-category";
 }
-.workspace-content .todo-entry .todo-input {
+.workspace-content .todo-entry .note-editor {
   grid-area: task;
   min-width: 0;
 }
 .workspace-content .todo-entry .todo-category-select {
   grid-area: category;
   width: 100%;
+  max-width: 300px;
   min-width: 0;
 }
 .workspace-content .todo-entry .todo-new-category-input {
@@ -1712,13 +1713,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-content .todo-entry-card {
     padding: 7px;
-  }
-  .workspace-content .todo-entry {
-    grid-template-columns: minmax(90px, 1fr) 44px auto;
-    grid-template-areas: "task task task" "category due submit";
-  }
-  .workspace-content .todo-entry-new-category {
-    grid-template-areas: "task task task" "category due submit" "new-category new-category new-category";
   }
   .settings-row {
     grid-template-columns: 32px minmax(0, 1fr);

@@ -47,7 +47,7 @@ const PUSH_SCENARIO = String.raw`
   store.mergeEntries([{
     key: "wizard-schedules-todo-items",
     value: JSON.stringify([{
-      id: "locked-phone-reminder", text: "Check background delivery", done: false,
+      id: "locked-phone-reminder", text: "## Check **background** delivery", done: false,
       dueAt: new Date(Date.now() - 1000).toISOString(), repeat: "",
     }]),
     updatedAt: Date.now(),
@@ -186,6 +186,7 @@ function runPushScenario(mode: string) {
 test("payment reminders recur independently of tasks, skipping settled and cleared entries", () => {
   const { outcome, secondScan, entries, projects, notifications, requests } = runPushScenario("payments");
   assert.equal(outcome.notificationsCreated, 7);
+  assert.ok(notifications.some((item: { text: string }) => item.text === "Check background delivery"));
   assert.equal(secondScan.notificationsCreated, 0);
   assert.equal(requests.length, 7);
   assert.ok(requests.every((request: { headers: Record<string, string> }) => request.headers.Urgency === "high"));

@@ -627,3 +627,31 @@ test('clearing completed General tasks asks for confirmation and preserves other
   expect(view.queryByText('Book ticket')).toBeNull();
   expect(view.getByText('Send invoice')).toBeInTheDocument();
 });
+
+test('To-Do previews formatting and saves checklist changes independently of task completion', async () => {
+  const view = await renderTasks();
+  const input = view.getByRole('textbox', { name: 'New task' });
+  const button = (name: string) => view.getByRole('button', { name });
+  fireEvent.change(input, { target: { value: 'Launch' } });
+  fireEvent.click(button('Heading'));
+  expect(input).toHaveValue('## Launch');
+  fireEvent.change(input, { target: { value: '## Launch\n- [ ] Review **home page**' } });
+  fireEvent.click(button('Preview'));
+  expect(view.getByText('home page').tagName).toBe('STRONG');
+  fireEvent.click(button('Add task'));
+  expect(view.getByRole('textbox', { name: 'New task' })).toHaveValue('');
+  const first = within(view.getAllByRole('article')[0]);
+  fireEvent.click(first.getByRole('button', { name: 'Check item 2' }));
+  expect(first.getByRole('checkbox')).not.toBeChecked();
+  fireEvent.change(view.getByRole('searchbox'), { target: { value: 'review home' } });
+  expect(view.getAllByRole('article')).toHaveLength(1);
+  fireEvent.click(button('Launch Review home page'));
+  const field = view.getByRole('textbox', { name: 'Task name' });
+  expect(field).toHaveValue('## Launch\n- [x] Review **home page**');
+  const editor = field as HTMLTextAreaElement;
+  editor.setSelectionRange(editor.value.length, editor.value.length);
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(field).toHaveValue('## Launch\n- [x] Review **home page**\n- [ ] ');
+  fireEvent.keyDown(field, { key: 'Escape' });
+  expect(first.getByRole('button', { name: 'Check item 2' })).toHaveAttribute('aria-pressed', 'true');
+});
