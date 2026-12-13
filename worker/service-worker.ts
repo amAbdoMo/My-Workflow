@@ -4,7 +4,7 @@ const worker = self as ServiceWorkerGlobalScope & typeof globalThis;
 // API requests: never cached.
 
 const CACHE = "workflowy-shell-v10";
-const BADGE = "/workflowy-badge-v4.png?v=2"; // solid logo-tile glyph (knocked-out check + sparkle); omitting it makes Android show a generic bell
+const BADGE = "/workflowy-badge-v5.png";
 const LATE_THRESHOLD_MS = 90_000;
 const NETWORK_FIRST_ASSETS = new Set([
   "/manifest.json",
@@ -14,7 +14,7 @@ const NETWORK_FIRST_ASSETS = new Set([
   "/workflowy-maskable-192.png",
   "/workflowy-maskable-512.png",
   "/workflowy-notif-icon.png",
-  "/workflowy-badge-v4.png",
+  BADGE,
 ]);
 
 worker.addEventListener("install", () => {

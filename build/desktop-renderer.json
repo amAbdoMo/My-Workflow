@@ -133,8 +133,8 @@
     },
     {
       "name": "service-worker.js",
-      "size": 6098,
-      "hash": "fcf71a9d80247e7ab20dc21a058da00251891baf0f287d113aa1345302072ccf"
+      "size": 5972,
+      "hash": "9e00a08b04e50cf01760a25a8c8894dc1f10ce03c5c19638409a0ca2ac483ab6"
     },
     {
       "name": "third-party-licenses.txt",
@@ -150,6 +150,11 @@
       "name": "workflowy-badge-v4.png",
       "size": 4805,
       "hash": "a8ed579e86f64c10335c48c382e808db74c071f39bbc23c1ec157a49a16fab59"
+    },
+    {
+      "name": "workflowy-badge-v5.png",
+      "size": 2640,
+      "hash": "cfaa41e3a6c2e28992c12de03aeb6050d2ee37f00b4ba46bc796c4d4c992ed4f"
     },
     {
       "name": "workflowy-icon-192.png",
