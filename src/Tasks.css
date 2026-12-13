@@ -193,46 +193,6 @@
 .task-tools .danger-action { margin-left: auto; }
 .task-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
 .task-editor .note-editor { grid-column: 1 / -1; min-width: 0; }
-.todo-view .note-surface {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-}
-.todo-view .note-surface:has(.task-toolbar[inert]) {
-  grid-template-rows: 0fr auto;
-}
-.task-toolbar {
-  /* Keep Tab moving from the field into the controls that appear on focus. */
-  grid-row: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-.task-toolbar[inert] {
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(-5px);
-}
-.todo-view .note-tools { justify-content: flex-start; }
-@media (prefers-reduced-motion: no-preference) {
-  .todo-view .note-surface {
-    transition: grid-template-rows 220ms ease-in-out;
-  }
-  .task-toolbar {
-    transition: opacity 190ms ease-in-out, transform 220ms ease-in-out, visibility 220ms;
-  }
-}
-.todo-view .note-tools button { max-width: 42px; }
-.todo-view .note-tools button:nth-last-child(2) { margin-left: 0; }
-.todo-view .note-tools .note-preview-toggle {
-  margin-left: auto;
-  gap: 6px;
-  max-width: none;
-  flex: 0 0 auto;
-  padding: 0 12px;
-  color: var(--accent-strong);
-  font-size: .8rem;
-  font-weight: 700;
-}
 .app .todo-view .note-surface textarea {
   min-height: 64px;
   background: var(--input);
@@ -270,12 +230,9 @@
   .task-category { padding: 4px 8px; }
   .task-reminder { font-size: .76rem; }
   .app .todo-view .note-surface textarea { font-size: 1rem; }
-  .todo-view .note-tools button { min-height: 44px; max-width: none; }
   .todo-view .note-line button { width: 40px; }
 }
 @media (max-width: 420px) {
-  .todo-view .note-preview-toggle[aria-pressed="false"] span { display: none; }
-  .todo-view .note-tools .note-preview-toggle[aria-pressed="false"] { padding: 0; flex: 1; }
   .task-filters .search-input { padding-inline: 9px; }
   .task-filters .workspace-select { --select-inset: 8px; }
   .task-editor { grid-template-columns: 1fr 1fr; }

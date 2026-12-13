@@ -49,7 +49,7 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
   const surface = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!task || !active) return;
+    if (!active) return;
     const editor = surface.current!;
     // A press on the next control blurs the field before mouseup, including on touch.
     // Keep the layout stable until the browser has picked the release target.
@@ -70,7 +70,7 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
       document.removeEventListener("mouseup", release, true);
       editor.removeEventListener("focusout", leave);
     };
-  }, [task, active]);
+  }, [active]);
 
   function format(action: string) {
     const el = input.current!;
@@ -145,14 +145,16 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
     onChange(el.value);
   }
 
-  if (task && preview && !value) setPreview(false);
+  if (preview && !value) setPreview(false);
+  const collapsed = !active && !preview;
   const toggle = (
     <button type="button" className="note-preview-toggle" aria-pressed={preview}
-      aria-label={preview ? "Write" : "Preview"} disabled={!!task && !value.trim()}
-      onMouseDown={event => { if (task) event.preventDefault(); }}
-      onClick={() => {
+      aria-label={preview ? "Write" : "Preview"} disabled={!value.trim()}
+      onClick={event => {
+        // Keep the toolbar focused while swapping the textarea and preview, even on touch.
+        event.currentTarget.focus({ preventScroll: true });
         setPreview(!preview);
-        if (task && preview) requestAnimationFrame(() => input.current?.focus());
+        if (preview) requestAnimationFrame(() => input.current?.focus());
       }}>
       {preview ? <><Pencil/><span>Write</span></> : <><Eye/><span>Preview</span></>}
     </button>
@@ -163,17 +165,13 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
       {!preview && tools.map(([name, Icon, action]) =>
         <button key={name} type="button" title={name} aria-label={name}
           onMouseDown={event => event.preventDefault()} onClick={() => format(action)}><Icon/></button>)}
-      {task && toggle}
+      {toggle}
     </div>
   );
 
   return <div className="note-editor">
-    {!task && <div className="note-heading">
-      <label htmlFor={id}>{label}</label>
-      {toggle}
-    </div>}
-    <div className="note-surface" ref={surface} onFocus={task ? () => setActive(true) : undefined}>
-      {!task && !preview && toolbar}
+    {!task && <label className="note-heading" htmlFor={id}>{label}</label>}
+    <div className="note-surface" ref={surface} onFocus={() => setActive(true)}>
       {preview ? <div className="note-preview">
         {value.trim() ? <NoteText text={value} onChange={onChange}/> : <div className="muted">Nothing to preview yet.</div>}
       </div> : (
@@ -182,11 +180,9 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
           placeholder={task ? "What needs doing?" : "Add a note or start a list…"}
           onChange={e => onChange(e.target.value)} onKeyDown={handleKey}/>
       )}
-      {task && (
-        <div className="task-toolbar" inert={!active && !preview} aria-hidden={!active && !preview}>
-          {toolbar}
-        </div>
-      )}
+      <div className="note-toolbar" inert={collapsed} aria-hidden={collapsed}>
+        {toolbar}
+      </div>
     </div>
   </div>;
 }

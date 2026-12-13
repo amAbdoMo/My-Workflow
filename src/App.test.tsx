@@ -394,6 +394,10 @@ test('payment drafts and pinned notes survive outside clicks and Escape', async 
   fireEvent.click(button('Manage Travel'));
   fireEvent.click(button('Edit entry'));
   const field = screen.getByLabelText('Notes (optional)') as HTMLTextAreaElement;
+  const tools = () => screen.queryByRole('group', { name: 'Format notes' });
+  expect(tools()).toBeNull();
+  act(() => field.focus());
+  expect(tools()).toBeInTheDocument();
   field.select();
   fireEvent.click(button('Numbered list'));
   field.setSelectionRange(0, 0);
@@ -410,6 +414,8 @@ test('payment drafts and pinned notes survive outside clicks and Escape', async 
   fireEvent.keyDown(field, { key: 'Escape' });
   expect(field).toHaveValue('- [ ] Hotel\n- [ ] Flight\n');
   expect(button('Close payment')).toHaveFocus();
+  expect(tools()).toBeNull();
+  act(() => field.focus());
   fireEvent.click(button('Preview'));
   fireEvent.click(button('Check item 1'));
   fireEvent.click(button('Save changes'));

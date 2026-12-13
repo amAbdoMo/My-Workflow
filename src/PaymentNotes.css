@@ -4,7 +4,7 @@
   gap: 4px;
   min-width: 0;
 }
-.note-beacon, .note-tools button, .note-heading button, .note-line button {
+.note-beacon, .note-tools button, .note-line button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -39,7 +39,7 @@
   transform: rotate(-32deg);
   mask-image: linear-gradient(90deg, black 10%, transparent 22% 78%, black 90%);
 }
-.note-beacon:hover, .note-tools button:hover, .note-heading button:hover, .note-line button:hover {
+.note-beacon:hover, .note-tools button:hover, .note-line button:hover {
   color: var(--accent-strong);
   background: var(--selected-fill);
 }
@@ -85,7 +85,7 @@
   color: var(--accent-strong);
   margin: 0 0 5px;
 }
-.note-banner svg, .note-heading svg, .note-tools svg { width: 16px; height: 16px; }
+.note-banner svg, .note-tools svg { width: 16px; height: 16px; }
 .app .note-banner h2 {
   font-size: 1rem;
   line-height: 1.5;
@@ -105,22 +105,18 @@
 .note-window .note-banner .icon-action { position: sticky; top: 0; }
 .note-body:focus-visible { background: var(--bg-soft); color: var(--text); }
 .record-note { margin-top: 10px; }
-.record-note summary, .note-heading button, .note-record small {
+.record-note summary, .note-record small {
   font-size: .8rem;
   font-weight: 700;
   color: var(--accent-strong);
 }
 .record-note summary { padding: 5px 6px; }
 .note-record:not(:first-child) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.note-heading, .note-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.note-heading { margin: 5px 0 3px; }
-.app .note-heading label { margin: 0; }
-.note-heading button { gap: 5px; padding: 0 7px; min-height: 32px; }
+.app label.note-heading { display: block; margin: 5px 0 3px; }
 .note-surface {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
   border-radius: 10px;
   border: 1px solid var(--line);
   overflow: hidden;
@@ -130,9 +126,30 @@
 .app-dark :is(.modal, .todo-view) .note-surface textarea:focus { background-color: #0a1425; }
 .app-light :is(.modal, .todo-view) .note-surface textarea:focus { background-color: #dce7f6; }
 .note-surface textarea:focus { caret-color: var(--accent); }
-.note-tools { gap: 2px; padding: 3px; }
-.note-tools button { flex: 1; min-width: 0; height: 34px; color: var(--text); }
-.note-tools button:nth-last-child(2) { margin-left: 6px; }
+.note-surface:has(.note-toolbar[inert]) { grid-template-rows: 0fr auto; }
+.note-toolbar {
+  /* Keep Tab moving from the field into the controls that appear on focus. */
+  grid-row: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.note-toolbar[inert] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-5px);
+}
+.note-tools { display: flex; align-items: center; gap: 2px; padding: 3px; }
+.note-tools button { flex: 1; min-width: 0; max-width: 42px; height: 34px; color: var(--text); }
+.note-tools .note-preview-toggle {
+  margin-left: auto;
+  gap: 6px;
+  max-width: none;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  color: var(--accent-strong);
+  font-size: .8rem;
+  font-weight: 700;
+}
 .app :is(.modal, .todo-view) .note-surface textarea {
   display: block;
   width: 100%;
@@ -190,9 +207,16 @@
 .note-check svg { width: 12px; height: 12px; stroke-width: 3; }
 @media (max-width: 760px), (pointer: coarse) {
   .note-beacon { height: 44px; width: 40px; margin-top: -6px; }
-  .note-tools button, .note-heading button, .note-line button { min-height: 42px; }
+  .note-line button { min-height: 42px; }
+  .note-tools button { min-height: 44px; max-width: none; }
+}
+@media (max-width: 420px) {
+  .note-preview-toggle[aria-pressed="false"] span { display: none; }
+  .note-tools .note-preview-toggle[aria-pressed="false"] { padding: 0; flex: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .note-surface { transition: grid-template-rows 220ms ease-in-out; }
+  .note-toolbar { transition: opacity 190ms ease-in-out, transform 220ms ease-in-out, visibility 220ms; }
   .note-float { animation: panel-arrive 150ms ease-out; }
   .note-beacon::after { transition: transform 180ms ease-out; }
   .note-beacon:hover::after { transform: rotate(-12deg); }
