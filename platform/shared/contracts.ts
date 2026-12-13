@@ -5,7 +5,15 @@ export interface Note { id: string; text: string; done: boolean }
 export type Notes = Record<string, Note[]>;
 export interface Reminder { dueAt: string; repeat: string }
 export interface Task extends Note, Reminder { category: string; createdAt: string }
-export interface Client { id: Id; name: string }
+export type ContactCategory = "Family" | "Friends" | "Clients" | "Coworkers" | "Companies" | "Services" | "Other";
+export interface Client {
+  id: Id;
+  name: string;
+  category?: ContactCategory;
+  phone?: string;
+  email?: string;
+  notes?: string;
+}
 export interface ProjectFields {
   name: string;
   url: string;
@@ -54,6 +62,7 @@ export interface LedgerEntry extends Reminder {
   cents: number;
   text: string;
   person: string;
+  contactId?: Id;
   currency: string;
   notes: string;
   history: { id: string; cents: number; date: string; note: string; kind: string }[];

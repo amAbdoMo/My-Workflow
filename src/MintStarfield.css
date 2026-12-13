@@ -232,28 +232,17 @@ html:not([data-web="1"]) .app .mint-drawer {
   right: 48px;
 }
 
-.mint-drawer :is(.client-list, .notifications-list) {
+.mint-drawer .notifications-list {
   gap: 0;
 }
 
-.mint-drawer .client-list {
-  margin-top: 8px;
-}
-
-.mint-drawer :is(.client-row, .notification-row) {
+.mint-drawer .notification-row {
   min-height: 48px;
   padding: 7px 10px;
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-}
-
-.mint-drawer .client-row > span {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-weight: 650;
 }
 
 .mint-sky-drawer {

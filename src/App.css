@@ -263,7 +263,6 @@ h2 {
 .secondary-action,
 .project-actions button,
 .modal-actions button,
-.client-row button,
 .icon-action,
 .danger-action,
 .theme-toggle {
@@ -280,7 +279,6 @@ h2 {
 .secondary-action:hover,
 .project-actions button:hover,
 .modal-actions button:hover,
-.client-row button:hover,
 .icon-action:hover,
 .danger-action:hover,
 .theme-toggle:hover {
@@ -2284,50 +2282,6 @@ button:disabled {
   resize: vertical;
 }
 
-.client-entry {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
-}
-
-.client-entry .primary-action {
-  min-width: 130px;
-}
-
-.client-list {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.client-list p {
-  margin-bottom: 0;
-}
-
-.client-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-soft);
-}
-
-.client-row span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 800;
-}
-
-.client-row button {
-  min-height: 34px;
-  padding: 0 12px;
-}
-
 .app-light .modal input,
 .app-light .modal select,
 .app-light .modal textarea {
@@ -2762,8 +2716,7 @@ html[data-web="1"] * {
   /* Long emails, codes, and IDs must wrap instead of forcing sideways scroll. */
   .project-card,
   .todo-row,
-  .snippet-detail,
-  .client-row {
+  .snippet-detail {
     overflow-wrap: anywhere;
   }
 
@@ -2881,7 +2834,6 @@ html[data-web="1"] * {
 /* Touch devices: keep every interactive control comfortably tappable. */
 @media (pointer: coarse) {
   .category-pill,
-  .client-row button,
   .snippet-actions button,
   .theme-toggle {
     min-height: 44px;

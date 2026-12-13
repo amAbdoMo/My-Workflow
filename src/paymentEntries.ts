@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import type { LedgerEntry } from "../platform/shared/contracts";
 import { PAYMENTS_KEY, PAYMENT_TYPES, balanceCents } from "../platform/shared/paymentModel";
 
@@ -26,4 +27,21 @@ export function loadEntries() {
   } catch {
     return null;
   }
+}
+
+export function usePaymentEntries() {
+  const state = useState(loadEntries);
+  const [, setEntries] = state;
+  useEffect(() => {
+    const reload = () => setEntries(loadEntries());
+    window.addEventListener("wizard-remote-sync", reload);
+    window.addEventListener("wizard-contact-renamed", reload);
+    window.addEventListener("storage", reload);
+    return () => {
+      window.removeEventListener("wizard-remote-sync", reload);
+      window.removeEventListener("wizard-contact-renamed", reload);
+      window.removeEventListener("storage", reload);
+    };
+  }, [setEntries]);
+  return state;
 }

@@ -14,6 +14,8 @@ import { apiFetch, isElectron } from "./api";
 import "./Payments.css";
 import WorkspaceSearch, { SearchButton } from "./WorkspaceSearch";
 import "./Orbit.css";
+import { CLIENTS_KEY, deletionBlock, draftChanged, saveContact, type ContactDraft } from "./contactModel";
+import { loadEntries } from "./paymentEntries";
 import {
   PAYMENTS_KEY, CURRENCIES, FALLBACK_USD_EGP_RATE, normalizeCurrency, detectPriceCurrency,
   formatMoney, convertMoney, normalizePayments, getPaymentSummary,
@@ -39,6 +41,7 @@ function section<P extends object>(load: () => Promise<{ default: React.Componen
 
 const SnippetCode = section(() => import("./SnippetCode"));
 const EmailMigration = section(() => import("./EmailMigration"));
+const Contacts = section(() => import("./Contacts"));
 const Payments = section(() => import("./Payments"));
 const Products = section(() => import("./Products"));
 const Settings = section(() => import("./Settings"));
@@ -63,7 +66,6 @@ function BrandName() {
 }
 const STORAGE_KEY = "wizard-schedules";
 const LEGACY_STORAGE_KEY = "deadline-os";
-const CLIENTS_KEY = "wizard-schedules-clients";
 const PROJECT_NOTES_KEY = "wizard-schedules-project-notes";
 const PROJECT_FORM_DRAFT_KEY = "wizard-schedules-project-form-draft";
 const TODO_ITEMS_KEY = "wizard-schedules-todo-items";
@@ -681,11 +683,12 @@ export default function App() {
   const [snippetForm, setSnippetForm] = useState(EMPTY_SNIPPET);
   const [showForm, setShowForm] = useState(() => Boolean(initialProjectDraft));
   const showFormRef = useRef(showForm);
-  const [showClients, setShowClients] = useState(false);
+  const [showContacts, setShowContacts] = useState(false);
   const [clientMenuOpen, setClientMenuOpen] = useState(false);
   const [clientFilterMenuOpen, setClientFilterMenuOpen] = useState(false);
   const [snippetCategoryMenuOpen, setSnippetCategoryMenuOpen] = useState(false);
-  const [clientName, setClientName] = useState("");
+  const [contactDraft, setContactDraft] = useState<ContactDraft>();
+  const [contactId, setContactId] = useState<Id>();
   const [search, setSearch] = useState("");
   const [clientFilter, setClientFilter] = useState("all");
   const [expandedProjectId, setExpandedProjectId] = useState<Id | null>(null);
@@ -738,10 +741,6 @@ export default function App() {
   formRef.current = form;
   showFormRef.current = showForm;
   editIdRef.current = editId;
-
-  useEffect(() => {
-    localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
-  }, [clients]);
 
   useEffect(() => {
     localStorage.setItem(TODO_ITEMS_KEY, JSON.stringify(normalizeTodoItems(todoItems)));
@@ -1046,14 +1045,14 @@ export default function App() {
       Boolean(snippetForm.title.trim()) ||
       Boolean(snippetForm.content.trim()) ||
       (Boolean(snippetForm.category.trim()) && snippetForm.category !== EMPTY_SNIPPET.category);
-    const hasClientDraft = showClients && Boolean(clientName.trim());
+    const hasContactDraft = contactDraft && draftChanged(contactDraft);
 
     if (hasProjectDraft) labels.push(editId ? "Edited project" : "New project");
     if (hasSnippetDraft) labels.push(snippetEditId ? "Edited code snippet" : "New code snippet");
-    if (hasClientDraft) labels.push("New client");
+    if (hasContactDraft) labels.push(contactDraft.original ? "Edited contact" : "New contact");
 
     return { hasChanges: labels.length > 0, labels };
-  }, [clientName, editId, form, showClients, showForm, snippetEditId, snippetForm]);
+  }, [contactDraft, editId, form, showForm, snippetEditId, snippetForm]);
 
   useEffect(() => {
     window.__wizardUnsavedChanges = unsavedChangesSummary;
@@ -1222,18 +1221,28 @@ export default function App() {
     setShowForm(true);
   }
 
-  function handleAddClient() {
-    const name = clientName.trim();
-    if (!name) return;
-    setClients((current) => [...current, { id: Date.now(), name }]);
-    setClientName("");
+  function closeContacts() {
+    setContactDraft(undefined);
+    setContactId(undefined);
+    setShowContacts(false);
   }
 
-  function handleDeleteClient(clientId: Id) {
-    setClients((current) => current.filter((client) => client.id !== clientId));
-    commitSites((current) => current.map((site) => (String(site.clientId) === String(clientId) ? { ...site, clientId: "" } : site)));
-    setForm((current) => (String(current.clientId) === String(clientId) ? { ...current, clientId: "" } : current));
-    setClientFilter((current) => (String(current) === String(clientId) ? "all" : current));
+  function deleteContact(contact: Client) {
+    try {
+      const stored: Client[] = JSON.parse(localStorage.getItem(CLIENTS_KEY) || "[]");
+      if (JSON.stringify(stored) !== JSON.stringify(clients)) return "Contacts changed. Reload before deleting.";
+      const projects: Project[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const block = deletionBlock(contact, [...sites, ...projects], loadEntries(), form.clientId || loadProjectFormDraft()?.form.clientId);
+      if (block) return block;
+      const next = clients.filter(c => c.id !== contact.id);
+      localStorage.setItem(CLIENTS_KEY, JSON.stringify(next));
+      setClients(next);
+      setClientFilter(current => current === String(contact.id) ? "all" : current);
+      setContactId(undefined);
+      return "";
+    } catch {
+      return "Couldn’t verify linked records. The contact was kept.";
+    }
   }
 
   function handleAddTodo() {
@@ -1789,15 +1798,24 @@ export default function App() {
     return true;
   }
 
-  function saveClientDraft() {
-    const name = clientName.trim();
-    if (!name) return true;
-
-    const nextClients = [...clients, { id: Date.now(), name }];
-    setClients(nextClients);
-    localStorage.setItem(CLIENTS_KEY, JSON.stringify(nextClients));
-    setClientName("");
-    return true;
+  function saveContactDraft() {
+    if (!contactDraft) return "";
+    try {
+      const { original, value } = contactDraft;
+      const stored = JSON.parse(localStorage.getItem(CLIENTS_KEY) || "[]");
+      if (JSON.stringify(stored) !== JSON.stringify(clients) ||
+          (original && JSON.stringify(clients.find(c => c.id === original.id)) !== JSON.stringify(original))) {
+        return "Contacts changed. Reopen the latest contact before saving.";
+      }
+      const next = saveContact(clients, contactDraft);
+      setClients(next);
+      if (original && original.name !== value.name.trim()) window.dispatchEvent(new Event("wizard-contact-renamed"));
+      setContactDraft(undefined);
+      setContactId(value.id);
+      return "";
+    } catch (error) {
+      return error instanceof Error ? error.message : "Couldn’t save the contact.";
+    }
   }
 
   function savePendingChangesBeforeClose() {
@@ -1811,7 +1829,10 @@ export default function App() {
 
     if (hasProjectDraft && !saveProjectForm()) errors.push("Project needs a name, valid start date, and valid deadline before it can be saved.");
     if (hasSnippetDraft && !saveSnippetForm()) errors.push("Code snippet needs a title and content before it can be saved.");
-    if (showClients) saveClientDraft();
+    if (contactDraft && draftChanged(contactDraft)) {
+      const error = saveContactDraft();
+      if (error) errors.push(error);
+    }
 
     if (errors.length > 0) {
       setClosePrompt((current) => (current ? { ...current, error: errors.join(" ") } : current));
@@ -2004,7 +2025,7 @@ export default function App() {
     try { const v = JSON.parse(data[PRODUCTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} product${v.length === 1 ? "" : "s"}`); } catch {}
     try { const v = JSON.parse(data[PAYMENTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} payment entr${v.length === 1 ? "y" : "ies"}`); } catch {}
     try { const v = JSON.parse(data[STORAGE_KEY] || "[]"); if (v.length) parts.push(`${v.length} project${v.length > 1 ? "s" : ""}`); } catch {}
-    try { const v = JSON.parse(data[CLIENTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} client${v.length > 1 ? "s" : ""}`); } catch {}
+    try { const v = JSON.parse(data[CLIENTS_KEY] || "[]"); if (v.length) parts.push(`${v.length} contact${v.length > 1 ? "s" : ""}`); } catch {}
     try { const v = JSON.parse(data[TODO_ITEMS_KEY] || "[]"); if (v.length) parts.push(`${v.length} to-do item${v.length > 1 ? "s" : ""}`); } catch {}
     try { const v = JSON.parse(data[SNIPPETS_KEY] || "[]"); if (v.length) parts.push(`${v.length} snippet${v.length > 1 ? "s" : ""}`); } catch {}
     try { const v = JSON.parse(data[PROJECT_NOTES_KEY] || "{}"); const c = Object.keys(v).length; if (c) parts.push(`${c} project note${c > 1 ? "s" : ""}`); } catch {}
@@ -2089,13 +2110,13 @@ export default function App() {
     setSearchOpen(false);
     setProductJump(tab === "products" && item ? { id: item.id } : undefined);
     if (tab === "clients") {
-      setShowClients(true);
+      setShowContacts(true);
       return;
     }
     if (tab === "client" && item) {
-      resetProjectFilters();
-      setClientFilter(String(item.id));
-      setActiveTab("schedule");
+      setContactId(item.id);
+      setShowContacts(true);
+      return;
     } else {
       setActiveTab(tab);
     }
@@ -2142,7 +2163,7 @@ export default function App() {
 
           <WorkspaceNavigation activeTab={activeTab} onSelect={setActiveTab} />
           <div className="workspace-utilities" aria-label="Workspace utilities">
-            <button className={`tab-button${showClients ? " tab-button-active" : ""}`} type="button" aria-expanded={showClients} onClick={() => setShowClients(true)}><WorkspaceIcon name="clients" />Clients</button>
+            <button className={`tab-button${showContacts ? " tab-button-active" : ""}`} type="button" aria-expanded={showContacts} onClick={() => setShowContacts(true)}><WorkspaceIcon name="clients" />Contacts</button>
             <button className={`tab-button${activeTab === "settings" ? " tab-button-active" : ""}`} type="button" aria-current={activeTab === "settings" ? "page" : undefined} onClick={() => setActiveTab("settings")}><WorkspaceIcon name="settings" />Settings</button>
             <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
           </div>
@@ -2177,8 +2198,8 @@ export default function App() {
             <div className="topbar-theme-row">
               <ThemeToggle theme={theme} onToggle={() => setTheme((current) => (current === "dark" ? "light" : "dark"))} />
             </div>
-            <button className="secondary-action" type="button" onClick={() => { setTopbarMenuOpen(false); setShowClients(true); }}>
-              Clients
+            <button className="secondary-action" type="button" onClick={() => { setTopbarMenuOpen(false); setShowContacts(true); }}>
+              Contacts
             </button>
           </div>
           <button className="icon-action topbar-bell-action" type="button" aria-label={`Notifications${unreadNotificationCount ? ` (${unreadNotificationCount} unread)` : ""}`} title="Notifications" onClick={() => setNotificationsOpen(true)}>
@@ -3409,49 +3430,14 @@ export default function App() {
           </WorkspaceDialog>
       )}
 
-      {showClients && (
-        <WorkspaceDialog backdropClassName="workspace-drawer mint-drawer" className="modal clients-modal" aria-label="Clients">
-            <div className="modal-header mint-feature">
-              <MintSky layer="feature" scene="clients" />
-              <div>
-                <h2>Clients</h2>
-                <p className="muted">Manage the clients you can assign to projects.</p>
-              </div>
-              <button className="icon-action" type="button" aria-label="Close clients" onClick={() => setShowClients(false)}><WorkspaceIcon name="close" /></button>
-            </div>
-
-            <div className="client-entry">
-              <input
-                className="private-input"
-                value={clientName}
-                placeholder="Client name"
-                onChange={(event) => setClientName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") handleAddClient();
-                }}
-              />
-              <button className="primary-action" type="button" onClick={handleAddClient}>
-                Add Client
-              </button>
-            </div>
-
-            <div className="client-list">
-              {clients.length === 0 ? (
-                <p className="muted">No clients added yet.</p>
-              ) : (
-                clients.map((client) => (
-                  <div className="client-row" key={client.id}>
-                    <span><PrivateText value={client.name} /></span>
-                    <button className="danger-action" type="button" onClick={() => handleDeleteClient(client.id)}>
-                      Delete
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-            <MintSky layer="drawer" scene="clients" />
-          </WorkspaceDialog>
-      )}
+      {showContacts && <Suspense fallback={null}>
+        <Contacts contacts={clients} projects={enrichedSites} currency={unpaidCurrency} rate={usdEgpRate}
+          draftClientId={form.clientId} selected={contactId} select={setContactId}
+          draft={contactDraft} change={setContactDraft} save={saveContactDraft} remove={deleteContact}
+          close={closeContacts}
+          openProject={id => { closeContacts(); setActiveTab("schedule"); setNotesProjectId(id); }}
+          openPayment={entry => { closeContacts(); setActiveTab("payments"); setSelectedPayment(entry); }} />
+      </Suspense>}
 
       {searchOpen && (
         <WorkspaceSearch projects={enrichedSites} tasks={todoItems} clients={clients} snippets={snippets}

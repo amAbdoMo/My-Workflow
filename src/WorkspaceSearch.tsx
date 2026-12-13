@@ -19,9 +19,9 @@ import { readProducts, searchText, type Product } from "./productModel";
 function searchResults(query: string, { projects, tasks, snippets, clients, payments, products }: SearchData & { payments: LedgerEntry[]; products: Product[] }) {
   const matches: SearchResult[] = [];
   const term = query.trim().toLowerCase();
-  const pages = [...SECTIONS, ["clients", "Clients", "clients"], ["settings", "Settings", "settings"]];
+  const pages = [...SECTIONS, ["clients", "Contacts", "clients"], ["settings", "Settings", "settings"]];
   for (const [tab, title, icon] of pages) {
-    if (title.toLowerCase().includes(term) || (tab === "schedule" && tab.includes(term))) {
+    if (title.toLowerCase().includes(term) || ((tab === "schedule" || tab === "clients") && tab.includes(term))) {
       matches.push({ tab, title, icon, detail: "Workspace" });
     }
   }
@@ -45,7 +45,7 @@ function searchResults(query: string, { projects, tasks, snippets, clients, paym
   for (const task of tasks) {
     include({ tab: "todos", item: task }, "checklist", task.text, task.done ? "Completed" : task.category);
   }
-  for (const client of clients) include({ tab: "client", item: client }, "clients", client.name, "Client projects");
+  for (const client of clients) include({ tab: "client", item: client }, "clients", client.name, "Contact · " + (client.category ?? "Other"), [client.email, client.phone].join(" "));
   for (const snippet of snippets) include({ tab: "snippets", item: snippet }, "code", snippet.title, snippet.category, snippet.content);
   return matches;
 }
@@ -103,7 +103,7 @@ export default function WorkspaceSearch({ projects, tasks, snippets, clients, on
         <div className="find-box">
           <WorkspaceIcon name="search" />
           <input data-dialog-focus role="combobox" aria-expanded="true" aria-controls={id}
-            aria-label="Search workspace" autoComplete="off" placeholder="Find projects, tasks, snippets…"
+            aria-label="Search workspace" autoComplete="off" placeholder="Find projects, contacts, tasks…"
             aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
             onKeyDown={navigate} value={query} onChange={(event) => { setQuery(event.target.value); setIndex(0); }} />
           <button type="button" className="icon-action" onClick={onClose} aria-label="Close search"><WorkspaceIcon name="close" /></button>
@@ -114,7 +114,7 @@ export default function WorkspaceSearch({ projects, tasks, snippets, clients, on
               aria-selected={position === active} onClick={() => onChoose(result)}>
               <WorkspaceIcon name={result.icon} />
               <span>
-                <strong dir="auto">{hidden && result.tab === "client" ? "Hidden client" : result.title}</strong>
+                <strong dir="auto">{hidden && result.tab === "client" ? "Hidden contact" : result.title}</strong>
                 <small>{hidden && result.item && (result.tab === "schedule" || result.tab === "payments") ? "Name hidden" : result.detail}</small>
               </span>
               <WorkspaceIcon name="chevron" />

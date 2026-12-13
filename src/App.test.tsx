@@ -267,7 +267,7 @@ test('Collaborator payments track both directions under one filter and accept Ar
     choose('Type', 'Collaborator payment');
     choose('Direction', direction);
     expect(screen.getByRole('combobox', { name: 'Direction' })).toHaveTextContent(direction);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Person or business' }), { target: { value: 'أحمد' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Contact' }), { target: { value: 'أحمد' } });
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: description } });
     fireEvent.change(screen.getByLabelText('Total amount'), { target: { value: amount } });
     fireEvent.click(button('Save entry'));
@@ -447,7 +447,7 @@ test('Payments combines currencies using the Projects rate and preserves origina
   expect(totals).toHaveTextContent('$127');
   expect(totals).toHaveTextContent('$2.5');
   expect(totals).not.toHaveTextContent('E£');
-  fireEvent.click(screen.getByRole('combobox', { name: 'Filter by person' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Filter by contact' }));
   fireEvent.click(screen.getByRole('option', { name: 'Ada' }));
   expect(totals).toHaveTextContent('$47');
   expect(totals).toHaveTextContent('Total $50');
@@ -463,12 +463,12 @@ test('Payments combines currencies using the Projects rate and preserves origina
   expect(totals).not.toHaveTextContent('$50');
   fireEvent.click(balance);
   expect(totals).not.toHaveTextContent(/[$£]/);
-  const person = screen.getAllByRole('button', { name: 'Reveal person' })[0];
+  const person = screen.getAllByRole('button', { name: 'Reveal contact' })[0];
   fireEvent.click(person);
   expect(person).toHaveAccessibleName('Ada');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   fireEvent.blur(person);
-  expect(person).toHaveAccessibleName('Reveal person');
+  expect(person).toHaveAccessibleName('Reveal contact');
   expect(JSON.parse(localStorage.getItem('wizard-schedules-payments')!)).toEqual(entries);
   fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
   expect(screen.getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true');
@@ -554,4 +554,33 @@ test('projects discover a declared icon after a missing favicon and reuse it in 
   expect(image()).toHaveClass('is-ready');
   fireEvent.click(within(image().closest('article')!).getByRole('button', { name: 'Beauty' }));
   expect(screen.getByRole('dialog', { name: 'Beauty' }).querySelector('.project-favicon')).toHaveAttribute('src', icon);
+});
+
+test('Contacts finds and edits saved clients, filters by category and protects linked entries', async () => {
+  localStorage.setItem('wizard-schedules-clients', JSON.stringify([{ id: 7, name: 'Ada' }, { id: 8, name: 'Lee' }]));
+  localStorage.setItem('wizard-schedules-payments', JSON.stringify([{
+    id: 'l', text: 'Trip', kind: 'lent', person: 'Ada', cents: 12500, currency: 'USD', history: [],
+  }]));
+  await renderWorkspace();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Contacts' })[0]);
+  const dialog = within(await screen.findByRole('dialog', { name: 'Contacts' }));
+  const button = (name: string) => dialog.getByRole('button', { name });
+  fireEvent.click(button('Ada'));
+  expect(button('Delete contact')).toBeDisabled();
+  expect(dialog.getAllByText('$125')).toHaveLength(2);
+  fireEvent.click(button('Edit contact'));
+  fireEvent.change(dialog.getByPlaceholderText('Contact name'), {target: { value: 'Ada Lovelace' }});
+  fireEvent.change(dialog.getByPlaceholderText('Phone number'), {target: { value: '010012345' }});
+  fireEvent.click(dialog.getByRole('combobox', {name: 'Category'}));
+  fireEvent.click(screen.getByRole('option', {name: 'Friends'}));
+  fireEvent.click(button('Save changes'));
+  expect(dialog.getByText('Ada Lovelace')).toBeVisible();
+  expect(button('Delete contact')).toBeDisabled();
+  fireEvent.click(button('Back'));
+  fireEvent.click(dialog.getByRole('combobox', {name: 'Filter by category'}));
+  fireEvent.click(screen.getByRole('option', {name: 'Friends'}));
+  expect(dialog.queryByText('Lee')).toBeNull();
+  fireEvent.change(dialog.getByRole('searchbox'), {target: {value: '12345'}});
+  expect(button('Ada Lovelace')).toBeVisible();
+  expect(JSON.parse(localStorage.getItem('wizard-schedules-payments')!)[0]).toMatchObject({person: 'Ada Lovelace', contactId: 7});
 });

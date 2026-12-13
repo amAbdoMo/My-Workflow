@@ -1,3 +1,4 @@
+import { contactIndex } from "./contactModel";
 import { PrivateAmount, PrivateText } from "./PrivateText";
 import type { ProjectSummary, Id, LedgerEntry, Client, Reminder } from "../platform/shared/contracts";
 
@@ -35,7 +36,7 @@ import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { MintSky } from "./MintStarfield";
 import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
-import { categoryOf, entryTypes, loadEntries, readEntries } from "./paymentEntries";
+import { categoryOf, entryTypes, usePaymentEntries, readEntries } from "./paymentEntries";
 import { apiFetch } from "./api";
 import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
 import ProductLicenses from "./ProductLicenses";
@@ -204,8 +205,8 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
       {draft.kind === "lent" && <p className="ledger-loan-hint">
         {direction === "receive" ? "They borrowed from you and owe you the balance." : "You borrowed from them and owe them the balance."}
       </p>}
-      <label>Person or business
-        <WorkspaceSelect sensitive editable label="Person or business" value={draft.person}
+      <label>Contact
+        <WorkspaceSelect sensitive editable label="Contact" value={draft.person}
           onChange={person => change({ person })} options={people.map(name => ({ value: name, label: name }))} />
       </label>
       <label>Description
@@ -268,7 +269,7 @@ function EntryDetails({ entry, onSave, onEdit, onDelete, reminderProps }: Editor
   return (
     <>
       <div className="ledger-info">
-        <strong><PrivateText value={entry.person} label="person" /></strong>
+        <strong><PrivateText value={entry.person} label="contact" /></strong>
         <span>{PAYMENT_TYPES[entry.kind].label} · {incoming ? "To receive" : "To pay"}</span>
         {entry.notes && <NoteText text={entry.notes}/>}
       </div>
@@ -340,7 +341,7 @@ function EntryDetails({ entry, onSave, onEdit, onDelete, reminderProps }: Editor
 }
 
 export default function Payments({ projects, clients, currency, usdEgpRate, currencyControls, rateLabel, moneyVisible, toggleMoney, openProject, openReminder, formatDueLabel, setProjectRemoved, setProjectReminder, selected, setSelected }: PaymentProps) {
-  const [entries, setEntries] = useState(loadEntries);
+  const [entries, setEntries] = usePaymentEntries();
   const [renewals, setRenewals] = useState<Renewal[]>([]);
   const [renewal, setRenewal] = useState<{ product: Product; suffix: string }>();
   const [renewalError, setRenewalError] = useState(false);
@@ -366,20 +367,14 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const [error, setError] = useState("");
   const reminderProps = { openReminder, formatDueLabel };
 
-  useEffect(() => {
-    const reload = () => setEntries(loadEntries());
-    window.addEventListener("wizard-remote-sync", reload);
-    window.addEventListener("storage", reload);
-    return () => {
-      window.removeEventListener("wizard-remote-sync", reload);
-      window.removeEventListener("storage", reload);
-    };
-  }, []);
-
   if (!entries) return <p role="alert">Couldn’t read your payment entries. Reload to try again.</p>;
 
+  const directory = contactIndex(clients);
   const rows: LedgerRow[] = [
-    ...entries.map((entry) => ({ ...entry, original: entry, remaining: balanceCents(entry) })),
+    ...entries.map((entry) => ({
+      ...entry, original: entry, remaining: balanceCents(entry),
+      person: directory.forPayment(entry)?.name ?? entry.person,
+    })),
     ...projects.filter((site) => site.priceValue > 0).map(projectRow),
   ];
   const people = Array.from(new Set(rows.map((row) => row.person).filter(Boolean))).sort();
@@ -428,6 +423,10 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
         setEntries(current);
         setError("This entry changed on another device. Reopen it to see the latest balance.");
         return false;
+      }
+      if (next && (!previous.id || previous.person !== next.person || next.contactId == null)) {
+        const linked = directory.named(next.person);
+        next = { ...next, contactId: linked?.id, person: linked?.name ?? next.person };
       }
       if (next && balanceCents(next) === 0) next = { ...next, ...noReminder };
       if (!previous.id) {
@@ -537,8 +536,8 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
       <div className="ledger-list">
         <div className="ledger-filters">
           <input ref={searchInput} type="search" className="search-input" aria-label="Search payments" placeholder="Search payments" value={search} onChange={(event) => setSearch(event.target.value)} />
-          <WorkspaceSelect sensitive label="Filter by person" value={contact} onChange={setPerson} options={[
-            { value: "", label: "All people" },
+          <WorkspaceSelect sensitive label="Filter by contact" value={contact} onChange={setPerson} options={[
+            { value: "", label: "All contacts" },
             ...people.map(name => ({ value: name, label: name })),
           ]} />
           <WorkspaceSelect label="Filter by type" value={type} onChange={setType} options={[
@@ -572,7 +571,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
                         <strong><bdi>{row.text}</bdi></strong>
                         {moneyVisible && row.person && <span><bdi>{row.person}</bdi></span>}
                       </button>
-                      {!moneyVisible && row.person && <span><PrivateText label="person" value={row.person} /></span>}
+                      {!moneyVisible && row.person && <span><PrivateText label="contact" value={row.person} /></span>}
                     </div>
                     <RowNotes row={row}/>
                   </div>
@@ -632,7 +631,7 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           onConfirm={confirmRemoval}
           onCancel={() => setRemoving(null)}
         >
-          <p><strong className="delete-project-name" dir="auto">{removing.text}</strong>{removing.person && <> (<PrivateText label="person" value={removing.person} />)</>}</p>
+          <p><strong className="delete-project-name" dir="auto">{removing.text}</strong>{removing.person && <> (<PrivateText label="contact" value={removing.person} />)</>}</p>
           {removing.kind === "project" ? (
             <p className="muted">
               The project and its payment history will stay in Projects.

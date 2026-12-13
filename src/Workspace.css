@@ -1916,12 +1916,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
 .app[data-private] .private-blur[data-shape]::before {
   content: attr(data-shape);
 }
-.app[data-private] .client-row > span {
-  flex: 1;
-}
-.app[data-private] .client-row .private-value {
-  min-height: 32px;
-}
 .app[data-private] .private-value:hover .private-blur {
   --blur-ink: var(--text);
 }
