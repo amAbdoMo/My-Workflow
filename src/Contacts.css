@@ -119,7 +119,6 @@
 .contact-list-item:has(.contact-open:is(:hover,:focus-visible)),
 .contact-link:has(button:not(.private-value):is(:hover,:focus-visible)) {
   background: var(--selected-fill);
-  border-radius: 9px;
 }
 .contact-amounts:not(.compact) { margin: 14px 0; }
 .contact-receive { color: var(--accent-strong); }
