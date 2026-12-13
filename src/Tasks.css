@@ -196,14 +196,30 @@
 .todo-view .note-surface {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
 }
-.todo-view .note-tools {
+.todo-view .note-surface:has(.task-toolbar[inert]) {
+  grid-template-rows: 0fr auto;
+}
+.task-toolbar {
   /* Keep Tab moving from the field into the controls that appear on focus. */
   grid-row: 1;
-  justify-content: flex-start;
+  min-height: 0;
+  overflow: hidden;
 }
+.task-toolbar[inert] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-5px);
+}
+.todo-view .note-tools { justify-content: flex-start; }
 @media (prefers-reduced-motion: no-preference) {
-  .todo-view .note-tools { animation: section-appear 150ms ease-out; }
+  .todo-view .note-surface {
+    transition: grid-template-rows 220ms ease-in-out;
+  }
+  .task-toolbar {
+    transition: opacity 190ms ease-in-out, transform 220ms ease-in-out, visibility 220ms;
+  }
 }
 .todo-view .note-tools button { max-width: 42px; }
 .todo-view .note-tools button:nth-last-child(2) { margin-left: 0; }

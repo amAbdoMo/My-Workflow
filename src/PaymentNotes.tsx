@@ -182,7 +182,11 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
           placeholder={task ? "What needs doing?" : "Add a note or start a list…"}
           onChange={e => onChange(e.target.value)} onKeyDown={handleKey}/>
       )}
-      {task && (active || preview) && toolbar}
+      {task && (
+        <div className="task-toolbar" inert={!active && !preview} aria-hidden={!active && !preview}>
+          {toolbar}
+        </div>
+      )}
     </div>
   </div>;
 }

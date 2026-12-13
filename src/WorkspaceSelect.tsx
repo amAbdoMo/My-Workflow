@@ -65,11 +65,16 @@ export default function WorkspaceSelect({ label, value, options, onChange, disab
       if (event.target instanceof Node && !anchor.contains(event.target) && !list.contains(event.target)) close();
     };
     place();
+    // The task toolbar can move the category field while its menu is open.
+    const tasks = anchor.closest(".todo-view");
+    const resize = tasks && typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    if (tasks) resize?.observe(tasks);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     window.visualViewport?.addEventListener("resize", place);
     document.addEventListener("pointerdown", outside);
     return () => {
+      resize?.disconnect();
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
       window.visualViewport?.removeEventListener("resize", place);
