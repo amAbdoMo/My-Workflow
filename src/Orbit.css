@@ -131,14 +131,14 @@ button:is(.primary-action, .delete-project-confirm, .gate-button) {
   --edge: color-mix(in srgb, var(--button-face, var(--accent, #82e8c3)) 62%, #051326);
   position: relative;
   border-color: transparent;
-  transform: translateY(calc(var(--press) - 2px));
-  box-shadow: 0 calc(4px - var(--press)) 0 var(--edge), inset 0 1px #ffffff38;
+  transform: translateY(calc(var(--press) - 1px));
+  box-shadow: inset 0 1px #ffffff38, 0 2px var(--edge);
 }
 /* Keep the full face and bottom edge clickable while the face moves. */
 button:is(.primary-action, .delete-project-confirm, .gate-button):enabled::after {
   content: "";
   position: absolute;
-  inset: -1px -1px -5px;
+  inset: -1px -1px -3px;
   border-radius: inherit;
   transform: translateY(calc(0px - var(--press)));
   transition: inherit;
@@ -147,14 +147,16 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled::after
   background: var(--button-face);
   color: var(--bg);
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) {
   button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:hover {
     --press: 1px;
+    box-shadow: inset 0 1px #ffffff38;
     filter: brightness(1.055);
   }
 }
 button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:active, [data-touch-pressed]) {
-  --press: 4px;
+  --press: 2px;
+  box-shadow: inset 0 2px 3px #0513262b;
   filter: brightness(.96);
   transition-duration: 65ms;
 }
@@ -899,8 +901,7 @@ button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:ac
 }
 @media (prefers-reduced-motion: reduce) {
   .app *, .gate * { transition: none !important; animation: none !important; }
-  button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:active, [data-touch-pressed]) {
+  button:is(.primary-action, .delete-project-confirm, .gate-button):enabled:is(:hover, :active, [data-touch-pressed]) {
     --press: 0px;
-    box-shadow: inset 0 2px 4px #05132635;
   }
 }
