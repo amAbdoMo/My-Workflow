@@ -8,7 +8,7 @@ import { PrivacyMode, PrivateAmount, PrivateText } from "./PrivateText";
 import "./App.css";
 import "./Workspace.css";
 import "./MintStarfield.css";
-import { WorkspaceActions, WorkspaceBreadcrumb, WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceNavigation } from "./WorkspaceNavigation";
+import { MOBILE_MENU_SECTIONS, WorkspaceActions, WorkspaceBreadcrumb, WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceNavigation } from "./WorkspaceNavigation";
 import { MintMeteor, MintSky, RingedPlanet, useStarfieldPaused } from "./MintStarfield";
 import { apiFetch, isElectron } from "./api";
 import "./Payments.css";
@@ -2146,7 +2146,7 @@ export default function App() {
           </div>
         </div>
 
-          <WorkspaceNavigation activeTab={activeTab} onSelect={setActiveTab} />
+          <WorkspaceNavigation mobile={mobileSchedule} activeTab={activeTab} onSelect={setActiveTab} />
           <div className="workspace-utilities" aria-label="Workspace utilities">
             <button className={`tab-button${showContacts ? " tab-button-active" : ""}`} type="button" aria-expanded={showContacts} onClick={() => setShowContacts(true)}><WorkspaceIcon name="clients" />Contacts</button>
             <button className={`tab-button${activeTab === "settings" ? " tab-button-active" : ""}`} type="button" aria-current={activeTab === "settings" ? "page" : undefined} onClick={() => setActiveTab("settings")}><WorkspaceIcon name="settings" />Settings</button>
@@ -2176,6 +2176,12 @@ export default function App() {
             <WorkspaceIcon name="menu" />
           </button>
           <div id={TOPBAR_MENU_ID} className={`topbar-menu${topbarMenuOpen ? " topbar-menu-open" : ""}`} onClick={(event) => event.stopPropagation()}>
+            {mobileSchedule && MOBILE_MENU_SECTIONS.map(([tab, label, icon]) => (
+              <button key={tab} className="secondary-action" type="button" aria-current={activeTab === tab ? "page" : undefined}
+                onClick={() => { setTopbarMenuOpen(false); setActiveTab(tab); }}>
+                <WorkspaceIcon name={icon} />{label}
+              </button>
+            ))}
             <button className="icon-action topbar-settings-action" type="button" aria-label="Settings" title="Settings" onClick={() => { setTopbarMenuOpen(false); setActiveTab((current) => (current === "settings" ? "schedule" : "settings")); }}>
               <WorkspaceIcon name="settings" />
               <span className="topbar-settings-label">Settings</span>

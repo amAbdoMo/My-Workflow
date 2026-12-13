@@ -16,6 +16,10 @@ export const SECTIONS = [
   ["products", "Products", "package"],
 ];
 
+const inMobileMenu = ([tab]: string[]) => tab === "email" || tab === "snippets";
+export const MOBILE_MENU_SECTIONS = SECTIONS.filter(inMobileMenu);
+const BOTTOM_SECTIONS = SECTIONS.filter(section => !inMobileMenu(section));
+
 const ICONS = {
   schedule: CalendarCheck2, wallet: Wallet, code: SquareCode, mail: Mail, checklist: ListChecks,
   clients: Users, settings: Settings2, plus: Plus, close: X, arrow: ArrowRight, back: ArrowLeft,
@@ -40,13 +44,13 @@ export function WorkspaceSummary({ icon, children }: { icon?: keyof typeof ICONS
   </summary>;
 }
 
-export function WorkspaceNavigation({ activeTab, onSelect }: { activeTab: string; onSelect(tab: string): void }) {
+export function WorkspaceNavigation({ activeTab, mobile, onSelect }: { activeTab: string; mobile: boolean; onSelect(tab: string): void }) {
   return (
     <nav className="app-tabs workspace-nav" aria-label="Main sections">
       <span className="workspace-nav-label">Workspace</span>
-      {SECTIONS.map(([tab, label, icon]) => (
+      {(mobile ? BOTTOM_SECTIONS : SECTIONS).map(([tab, label, icon]) => (
         <button key={tab} type="button" className={`tab-button${activeTab === tab ? " tab-button-active" : ""}`} aria-current={activeTab === tab ? "page" : undefined} onClick={() => onSelect(tab)}>
-          <WorkspaceIcon name={icon} /><span>{tab === "email" ? <>Email<span className="nav-migration"> Migration</span></> : label}</span>
+          <WorkspaceIcon name={icon} /><span>{label}</span>
         </button>
       ))}
     </nav>

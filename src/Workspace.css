@@ -1370,7 +1370,8 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
     padding: 7px;
     gap: 5px;
     transform: none;
-    overflow: visible;
+    max-height: calc(100dvh - var(--header-height) - 20px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--panel-strong);
@@ -1387,6 +1388,10 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
     border-radius: 9px;
     font-size: .875rem;
     font-weight: 650;
+  }
+  .workspace-main .topbar-menu .secondary-action[aria-current="page"]:not(:focus-visible) {
+    background: var(--selected-fill);
+    color: var(--accent-strong);
   }
   .workspace-main .topbar-menu .theme-landscape {
     width: 58px;
@@ -1407,7 +1412,7 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-nav {
     grid-row: 2;
-    grid-template-columns: 1.04fr 1.18fr 1.06fr .8fr .84fr 1.08fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     padding: 7px max(6px, env(safe-area-inset-right, 0px))
       calc(7px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
@@ -1432,9 +1437,6 @@ details[open] > .workspace-summary .summary-chevron { transform: rotate(180deg);
   }
   .workspace-nav .tab-button:not(.tab-button-active) {
     background-color: var(--panel-soft);
-  }
-  .workspace-nav .nav-migration {
-    display: none;
   }
   @media (hover: hover) {
     .workspace-nav .tab-button:hover {
