@@ -165,10 +165,13 @@
 }
 .note-preview { min-height: 125px; max-height: 32dvh; }
 .note-editor[data-compact] { min-width: 0; }
+.note-editor[data-compact] .note-surface { border-radius: 9px; }
 .app .modal .note-editor[data-compact] .note-surface :is(textarea, .note-preview) {
-  min-height: 42px;
-  padding: 10px 12px;
+  /* The shared border surrounds both the toolbar and the text field. */
+  --field-height: calc(var(--control-height) - 2px);
+  min-height: var(--field-height);
   line-height: 1.5;
+  padding: max(0px, (var(--field-height) - 1lh) / 2) 12px;
 }
 .note-editor[data-compact] .note-tools .note-preview-toggle[aria-pressed="false"] {
   padding: 0;
