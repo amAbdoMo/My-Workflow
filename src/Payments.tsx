@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { contactIndex } from "./contactModel";
 import { PrivateAmount, PrivateText } from "./PrivateText";
 import type { ProjectSummary, Id, LedgerEntry, Client, Reminder } from "../platform/shared/contracts";
@@ -82,7 +83,12 @@ function RowNotes({ row }: { row: LedgerRow }) {
   if (row.kind === "project") {
     if (!row.projectNotes.length) return null;
     return <NotePeek title={row.text}>
-      {row.projectNotes.map(note => <NoteText key={note.id} text={`- [${note.done ? "x" : " "}] ${note.text}`}/>)}
+      {row.projectNotes.map(note => (
+        <div key={note.id} className="note-record project-note-record" data-done={note.done}>
+          <span className="note-check">{note.done && <Check/>}</span>
+          <NoteText text={note.text}/>
+        </div>
+      ))}
     </NotePeek>;
   }
   const records = row.history.filter(item => item.note?.trim());

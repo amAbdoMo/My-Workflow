@@ -1188,7 +1188,7 @@ button:disabled {
   background: var(--panel-soft);
 }
 
-.project-notes span {
+.project-notes > span {
   display: block;
   margin-bottom: 10px;
   color: var(--accent);
@@ -1242,25 +1242,9 @@ button:disabled {
   outline: none;
 }
 
-.project-note-list p {
-  margin: 0;
-  line-height: 1.45;
-  transform: translateY(2px);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
-}
-
-.project-note-list p[dir="rtl"] {
-  text-align: right;
-}
-
-.project-note-list p[dir="ltr"] {
-  text-align: left;
-}
-
-.project-note-done p {
-  color: color-mix(in srgb, var(--muted), transparent 24%);
+.project-note-done > .note-copy,
+.project-note-record[data-done="true"] > .note-copy {
+  color: var(--muted);
   text-decoration: line-through;
 }
 
@@ -1368,10 +1352,6 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.project-notes-modal .project-note-list p {
-  line-height: 1.25;
 }
 
 /* Installment payments — same card language as notes (accent kicker,
@@ -1492,13 +1472,15 @@ button:disabled {
   min-width: 0;
 }
 
-.payment-info strong {
+.payment-info > strong {
   color: var(--text);
   font-size: 0.9rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.payment-info .note-copy { font-size: .82rem; }
 
 .payment-info small {
   color: var(--muted);
@@ -1528,12 +1510,11 @@ button:disabled {
   gap: 8px;
 }
 
-.payment-add-row:has(.payment-mini-toggle) {
-  grid-template-columns: minmax(0, 1fr) auto;
+.payment-add-row:has(.note-editor) {
+  align-items: end;
 }
 
-.payment-amount-input,
-.payment-label-input {
+.payment-amount-input {
   min-height: 42px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -1543,8 +1524,7 @@ button:disabled {
   font-size: 0.9rem;
 }
 
-.payment-amount-input:focus,
-.payment-label-input:focus {
+.payment-amount-input:focus {
   border-color: var(--accent);
   outline: none;
 }
@@ -1638,6 +1618,10 @@ button:disabled {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px;
   gap: 10px;
+}
+
+.project-form-modal .note-surface {
+  scroll-margin-bottom: calc(var(--control-height) + 28px + env(safe-area-inset-bottom, 0px));
 }
 
 .notes-editor {
@@ -1740,20 +1724,6 @@ button:disabled {
   outline: none;
 }
 
-.note-text-input {
-  min-height: 42px !important;
-  unicode-bidi: plaintext;
-  transform: translateY(2px);
-}
-
-.note-text-input[dir="rtl"] {
-  text-align: right;
-}
-
-.note-text-input[dir="ltr"] {
-  text-align: left;
-}
-
 .note-delete-action {
   width: 42px;
   min-width: 42px;
@@ -1761,7 +1731,7 @@ button:disabled {
   padding: 0;
 }
 
-.note-editor-row-done .note-text-input {
+.note-editor-row-done .note-surface :is(textarea, .note-preview) {
   color: var(--muted);
   text-decoration: line-through;
 }
@@ -2145,8 +2115,8 @@ button:disabled {
     grid-template-columns: 1fr 1fr 1fr;
   }
 
-  .payment-panel-form .payment-add-row {
-    grid-template-columns: 1fr;
+  .payment-add-row:has(.note-editor) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .payment-add-row:has(.payment-mini-toggle) {
@@ -2189,15 +2159,6 @@ button:disabled {
   .secondary-action,
   .tab-button {
     width: 100%;
-  }
-
-  .note-editor-row {
-    grid-template-columns: auto 28px minmax(0, 1fr);
-  }
-
-  .note-delete-action {
-    grid-column: 3;
-    justify-self: stretch;
   }
 
   .unsaved-modal-body {
@@ -2744,7 +2705,7 @@ html[data-web="1"] * {
 
   .note-editor-row > .note-drag-handle { grid-area: note-drag; }
   .note-editor-row > .note-editor-number { grid-area: note-number; }
-  .note-editor-row > .note-text-input { grid-area: note-text; }
+  .note-editor-row > .note-editor { grid-area: note-text; }
 
   .note-editor-row > .note-delete-action {
     grid-area: note-delete;

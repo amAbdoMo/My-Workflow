@@ -111,6 +111,7 @@
   color: var(--accent-strong);
 }
 .record-note summary { padding: 5px 6px; }
+.project-note-record { display: flex; gap: 8px; }
 .note-record:not(:first-child) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .app label.note-heading { display: block; margin: 5px 0 3px; }
 .note-surface {
@@ -163,6 +164,18 @@
   line-height: 1.6;
 }
 .note-preview { min-height: 125px; max-height: 32dvh; }
+.note-editor[data-compact] { min-width: 0; }
+.app .modal .note-editor[data-compact] .note-surface :is(textarea, .note-preview) {
+  min-height: 42px;
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+.note-editor[data-compact] .note-tools .note-preview-toggle[aria-pressed="false"] {
+  padding: 0;
+  max-width: 42px;
+  flex: 1;
+}
+.note-editor[data-compact] .note-preview-toggle[aria-pressed="false"] span { display: none; }
 .note-copy {
   color: var(--text);
   line-height: 1.65;
@@ -199,7 +212,8 @@
   border-radius: 5px;
 }
 .note-line button .note-check { margin: 0; align-self: center; }
-.note-line[data-done="true"] .note-check {
+.note-line[data-done="true"] .note-check,
+.project-note-record[data-done="true"] > .note-check {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);

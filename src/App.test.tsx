@@ -536,6 +536,32 @@ test('project icons use different local planets even for repeated, private or mi
   expect(screen.getByRole('link', { name: urls[0] })).toHaveAttribute('href', 'https://' + urls[0]);
 });
 
+test('project notes keep formatting and independent completion state after saving', async () => {
+  localStorage.setItem('wizard-schedules', JSON.stringify([{
+    id: 1, name: 'Studio', start: '01/01/2026', deadline: '01/01/2027',
+    notes: [{ id: 'original', text: 'Review', done: false }],
+  }]));
+  await renderWorkspace();
+  const button = (name: string) => screen.getByRole('button', { name });
+  fireEvent.click(button('Edit'));
+  const field = screen.getByRole('textbox', { name: 'Project note 1' }) as HTMLTextAreaElement;
+  expect(screen.queryByRole('group', { name: 'Format notes' })).toBeNull();
+  act(() => field.focus());
+  field.select();
+  fireEvent.click(button('Bold'));
+  fireEvent.change(field, { target: { value: field.value + '\n- [ ] Send' } });
+  fireEvent.click(button('Preview'));
+  expect(screen.getByText('Review').tagName).toBe('STRONG');
+  fireEvent.click(button('Save Changes'));
+  fireEvent.click(button('Notes and payments for Studio'));
+  expect(screen.getByText('Review').tagName).toBe('STRONG');
+  fireEvent.click(button('Check item 2'));
+  fireEvent.click(button('Mark note 1 done'));
+  expect(JSON.parse(localStorage.getItem('wizard-schedules-project-notes')!)[1]).toEqual([
+    { id: 'original', text: '**Review**\n- [x] Send', done: true },
+  ]);
+});
+
 test('the same planet follows a project through search and into its notes', async () => {
   localStorage.setItem('wizard-schedules', JSON.stringify(['Store', 'Beauty'].map((name, index) => ({
     id: index + 1, name, url: 'shop.example.com', start: '01/01/2026', deadline: '01/01/2027',

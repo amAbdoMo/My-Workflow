@@ -39,8 +39,8 @@ const tools = [
   ["Move line up", ArrowUp, "up"], ["Move line down", ArrowDown, "down"],
 ] as const;
 
-export function NoteEditor({ value, onChange, label = "Notes (optional)", task }: {
-  value: string; onChange(value: string): void; label?: string; task?: "create" | "edit";
+export function NoteEditor({ value, onChange, label = "Notes (optional)", task, compactPlaceholder }: {
+  value: string; onChange(value: string): void; label?: string; compactPlaceholder?: string; task?: "create" | "edit";
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const id = useId();
@@ -71,6 +71,17 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
       editor.removeEventListener("focusout", leave);
     };
   }, [active]);
+
+  useEffect(() => {
+    if (!compactPlaceholder || !active || typeof ResizeObserver === "undefined") return;
+    // Expanding the toolbar or typing another line can push the field under Save.
+    const editor = surface.current!;
+    const resize = new ResizeObserver(() => {
+      if (editor.matches(":focus-within")) editor.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+    resize.observe(editor);
+    return () => resize.disconnect();
+  }, [active, compactPlaceholder]);
 
   function format(action: string) {
     const el = input.current!;
@@ -169,15 +180,15 @@ export function NoteEditor({ value, onChange, label = "Notes (optional)", task }
     </div>
   );
 
-  return <div className="note-editor">
-    {!task && <label className="note-heading" htmlFor={id}>{label}</label>}
+  return <div className="note-editor" data-compact={compactPlaceholder ? true : undefined}>
+    {!task && !compactPlaceholder && <label className="note-heading" htmlFor={id}>{label}</label>}
     <div className="note-surface" ref={surface} onFocus={() => setActive(true)}>
       {preview ? <div className="note-preview">
         {value.trim() ? <NoteText text={value} onChange={onChange}/> : <div className="muted">Nothing to preview yet.</div>}
       </div> : (
-        <textarea id={id} ref={input} rows={task ? 2 : 3} dir="auto" value={value} autoFocus={task === "edit"}
-          aria-label={task ? label : undefined} aria-keyshortcuts={task ? "Control+Enter Meta+Enter" : undefined}
-          placeholder={task ? "What needs doing?" : "Add a note or start a list…"}
+        <textarea id={id} ref={input} rows={compactPlaceholder ? 1 : task ? 2 : 3} dir="auto" value={value} autoFocus={task === "edit"}
+          aria-label={task || compactPlaceholder ? label : undefined} aria-keyshortcuts={task ? "Control+Enter Meta+Enter" : undefined}
+          placeholder={compactPlaceholder ?? (task ? "What needs doing?" : "Add a note or start a list…")}
           onChange={e => onChange(e.target.value)} onKeyDown={handleKey}/>
       )}
       <div className="note-toolbar" inert={collapsed} aria-hidden={collapsed}>

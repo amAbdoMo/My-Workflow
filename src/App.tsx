@@ -15,7 +15,7 @@ import "./Payments.css";
 import WorkspaceSearch, { SearchButton } from "./WorkspaceSearch";
 import "./Orbit.css";
 import TaskCard from "./TaskCard";
-import { NoteEditor } from "./PaymentNotes";
+import { NoteEditor, NoteText } from "./PaymentNotes";
 import { notePlainText } from "../platform/shared/notes";
 import "./Tasks.css";
 import { CLIENTS_KEY, deletionBlock, draftChanged, saveContact, type ContactDraft } from "./contactModel";
@@ -1128,8 +1128,8 @@ export default function App() {
   const searchMatchedSites = projectGroups[projectStatus as keyof typeof projectGroups].filter((site) => {
     if (!scheduleSearchQuery) return true;
     return `${site.name} ${site.url} ${site.clientName} ${site.price || ""} ${site.effectivePaid ? "paid" : "unpaid"} ${site.paymentStatus} ${site.notesList
-      .map((note) => note.text)
-      .join(" ")} ${site.paymentsList.map((payment) => payment.label).join(" ")}`
+      .map((note) => notePlainText(note.text))
+      .join(" ")} ${site.paymentsList.map((payment) => notePlainText(payment.label || "")).join(" ")}`
       .toLowerCase()
       .includes(scheduleSearchQuery);
   });
@@ -1823,10 +1823,10 @@ export default function App() {
     setClosePrompt(null);
   }
 
-  function handleSavedNoteDoneChange(siteId: Id, noteId: string, done: boolean) {
+  function updateSavedNote(siteId: Id, noteId: string, updates: Partial<Pick<Note, "done" | "text">>) {
     const site = sitesRef.current.find((item) => item.id === siteId);
     const savedNotes = getSavedNotes(projectNotesRef.current[String(siteId)] || site?.notes).map((note) =>
-      note.id === noteId ? { ...note, done } : note
+      note.id === noteId ? { ...note, ...updates } : note
     );
 
     storeProjectNotes(siteId, savedNotes);
@@ -2845,12 +2845,11 @@ export default function App() {
                     {notesProject.paymentsList.map((payment, index) => (
                       <li key={payment.id}>
                         <span className="payment-part-num" aria-hidden="true">{index + 1}</span>
-                        <span className="payment-info">
+                        <div className="payment-info">
                           <strong><PrivateAmount value={formatMoney(payment.amount, payment.currency)} /></strong>
-                          {(payment.label || payment.date) ? (
-                            <small>{[payment.label, payment.date].filter(Boolean).join(" • ")}</small>
-                          ) : null}
-                        </span>
+                          {payment.label && <NoteText text={payment.label}/>}
+                          {payment.date && <small>{payment.date}</small>}
+                        </div>
                         <button
                           className="icon-action danger-action payment-delete"
                           type="button"
@@ -2899,22 +2898,8 @@ export default function App() {
                   </div>
                 </div>
                 <div className="payment-add-row">
-                  <input
-                    className="payment-label-input"
-                    value={modalPayLabel}
-                    placeholder="Note (optional)"
-                    aria-label="Payment note"
-                    onChange={(event) => setModalPayLabel(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Enter") return;
-                      event.preventDefault();
-                      const ok = handleAddSitePayment(notesProject.id, { amount: modalPayAmount, currency: modalPayCurrency, label: modalPayLabel }, notesProject.currency);
-                      if (ok) {
-                        setModalPayAmount("");
-                        setModalPayLabel("");
-                      }
-                    }}
-                  />
+                  <NoteEditor label="Payment note" compactPlaceholder="Note (optional)"
+                    value={modalPayLabel} onChange={setModalPayLabel}/>
                   <button
                     className="secondary-action payment-add-action"
                     type="button"
@@ -2944,11 +2929,11 @@ export default function App() {
                       type="button"
                       aria-pressed={note.done}
                       aria-label={`Mark note ${index + 1} ${note.done ? "not done" : "done"}`}
-                      onClick={() => handleSavedNoteDoneChange(notesProject.id, note.id, !note.done)}
+                      onClick={() => updateSavedNote(notesProject.id, note.id, { done: !note.done })}
                     >
                       {index + 1}
                     </button>
-                    <p dir={getTextDirection(note.text)}>{note.text}</p>
+                    <NoteText text={note.text} onChange={text => updateSavedNote(notesProject.id, note.id, { text })}/>
                   </li>
                 ))}
               </ol>
@@ -3130,10 +3115,10 @@ export default function App() {
                   {normalizePayments(form.payments).map((payment, index) => (
                     <li key={payment.id}>
                       <span className="payment-part-num" aria-hidden="true">{index + 1}</span>
-                      <span className="payment-info">
+                      <div className="payment-info">
                         <strong><PrivateAmount value={formatMoney(payment.amount, payment.currency)} /></strong>
-                        {payment.label ? <small>{payment.label}</small> : null}
-                      </span>
+                        {payment.label && <NoteText text={payment.label}/>}
+                      </div>
                       <button
                         className="icon-action danger-action payment-delete"
                         type="button"
@@ -3161,18 +3146,8 @@ export default function App() {
                     handleAddFormPayment();
                   }}
                 />
-                <input
-                  className="payment-label-input"
-                  value={formPayLabel}
-                  placeholder="Note — e.g. deposit (optional)"
-                  aria-label="Payment note"
-                  onChange={(event) => setFormPayLabel(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter") return;
-                    event.preventDefault();
-                    handleAddFormPayment();
-                  }}
-                />
+                <NoteEditor label="Payment note" compactPlaceholder="Note — e.g. deposit (optional)"
+                  value={formPayLabel} onChange={setFormPayLabel}/>
                 <button className="secondary-action payment-add-action" type="button" onClick={handleAddFormPayment}>
                   Add
                 </button>
@@ -3224,12 +3199,11 @@ export default function App() {
                     >
                       {index + 1}
                     </button>
-                    <input
-                      className="note-text-input"
-                      dir={getTextDirection(note.text)}
+                    <NoteEditor
+                      label={`Project note ${index + 1}`}
+                      compactPlaceholder="Important task, client request, blocker..."
                       value={note.text}
-                      placeholder="Important task, client request, blocker..."
-                      onChange={(event) => handleNoteChange(note.id, { text: event.target.value })}
+                      onChange={text => handleNoteChange(note.id, { text })}
                     />
                     <button
                       className="icon-action danger-action note-delete-action"
