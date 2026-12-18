@@ -334,10 +334,14 @@
 .invoice-saved-tag {
   display: inline-flex;
   align-items: center;
-  padding: 1px 7px;
+  justify-content: center;
+  min-height: 19px;
+  padding: 0 8px;
   border-radius: 99px;
   font-size: 0.67rem;
   font-weight: 700;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
   color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
@@ -925,10 +929,14 @@
 .inv-status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 10px;
   border-radius: 99px;
   font-size: 10.5px;
   font-weight: 750;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -1181,15 +1189,27 @@
 }
 
 .inv-col-status {
-  width: 82px;
+  width: 88px;
   white-space: nowrap;
+  text-align: center;
+}
+
+.inv-table th.inv-col-status,
+.inv-table td.inv-col-status {
+  text-align: center;
 }
 
 .inv-table th.inv-col-money,
 .inv-table td.inv-col-money {
-  text-align: right;
+  text-align: center;
   white-space: nowrap;
+  min-width: 88px;
   font-weight: 650;
+}
+
+.inv-history-table th.inv-col-money,
+.inv-history-table td.inv-col-money {
+  text-align: right;
 }
 
 .inv-item-title {
@@ -1256,11 +1276,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 8px;
+  min-height: 22px;
+  padding: 0 10px;
   border-radius: 99px;
   font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
 }
 
 .inv-badge-paid {
@@ -1327,10 +1349,14 @@
 .inv-history-tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  border-radius: 5px;
+  justify-content: center;
+  min-height: 21px;
+  padding: 0 8px;
+  border-radius: 6px;
   font-size: 10.5px;
   font-weight: 680;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
   background: var(--inv-surface);
   color: var(--inv-muted);
 }

@@ -202,20 +202,26 @@ function drawBadge(
   fg: string,
   border?: string,
   font = `700 10.5px ${FONT_BODY}`,
-  padX = 9,
-  height = 20
+  padX = 10,
+  height = 22
 ) {
   ctx.save();
   ctx.font = font;
-  const textWidth = ctx.measureText(label).width;
-  const w = textWidth + padX * 2;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const metrics = ctx.measureText(label);
+  const w = metrics.width + padX * 2;
   const x = centerX - w / 2;
   const y = centerY - height / 2;
   fillStrokeRect(ctx, x, y, w, height, height / 2, bg, border, 1);
   ctx.fillStyle = fg;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label, centerX, centerY + 0.5);
+  if (typeof metrics.actualBoundingBoxAscent === "number" && typeof metrics.actualBoundingBoxDescent === "number") {
+    const opticalY = centerY + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    ctx.fillText(label, centerX, opticalY);
+  } else {
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, centerX, centerY);
+  }
   ctx.restore();
 }
 
@@ -508,15 +514,15 @@ function renderPass(
 
   // Items table
   const colNumW = 28;
-  const colStatusW = showBadges ? 82 : 0;
+  const colStatusW = showBadges ? 88 : 0;
   const colMoneyW = 92;
   const colDescW = contentW - colNumW - colStatusW - colMoneyW * 3 - 12;
   const xNum = padX + 8;
   const xDesc = padX + colNumW + 6;
   const xStatusCenter = xDesc + colDescW + colStatusW / 2 + 6;
-  const xTotal = W - padX - colMoneyW * 2 - 12;
-  const xPaid = W - padX - colMoneyW - 12;
-  const xRem = W - padX - 8;
+  const xRemCenter = W - padX - colMoneyW / 2;
+  const xPaidCenter = xRemCenter - colMoneyW;
+  const xTotalCenter = xPaidCenter - colMoneyW;
 
   const headH = 31;
   if (!dryRun) {
@@ -545,14 +551,11 @@ function renderPass(
     ctx.textAlign = "left";
     ctx.fillText("#", xNum, hy);
     ctx.fillText("DESCRIPTION", xDesc, hy);
-    if (showBadges) {
-      ctx.textAlign = "center";
-      ctx.fillText("STATUS", xStatusCenter, hy);
-    }
-    ctx.textAlign = "right";
-    ctx.fillText("TOTAL", xTotal, hy);
-    ctx.fillText(paidLabel.toUpperCase(), xPaid, hy);
-    ctx.fillText("REMAINING", xRem, hy);
+    ctx.textAlign = "center";
+    if (showBadges) ctx.fillText("STATUS", xStatusCenter, hy);
+    ctx.fillText("TOTAL", xTotalCenter, hy);
+    ctx.fillText(paidLabel.toUpperCase(), xPaidCenter, hy);
+    ctx.fillText("REMAINING", xRemCenter, hy);
   }
   y += headH;
 
@@ -652,40 +655,40 @@ function renderPass(
         drawBadge(ctx, STATUS_LABEL[item.status], xStatusCenter, midY, bg, fg);
       }
 
-      // Money columns vertically centered
-      ctx.textAlign = "right";
+      // Money columns centered directly under their headers
+      ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const totalStr = formatInvoiceMoney(item.totalCents, currency);
       if (item.converted) {
         ctx.fillStyle = COLORS.ink;
         ctx.font = `600 13px ${FONT_BODY}`;
-        ctx.fillText(totalStr, xTotal, midY - 7);
+        ctx.fillText(totalStr, xTotalCenter, midY - 7);
         ctx.fillStyle = COLORS.subtle;
         ctx.font = `500 10.5px ${FONT_BODY}`;
-        ctx.fillText(formatInvoiceMoney(item.originalTotalCents, item.originalCurrency), xTotal, midY + 9);
+        ctx.fillText(formatInvoiceMoney(item.originalTotalCents, item.originalCurrency), xTotalCenter, midY + 9);
       } else {
         ctx.fillStyle = COLORS.ink;
         ctx.font = `600 13px ${FONT_BODY}`;
-        ctx.fillText(totalStr, xTotal, midY);
+        ctx.fillText(totalStr, xTotalCenter, midY);
       }
 
       const paidStr = formatInvoiceMoney(item.paidCents, currency);
       if (item.discountCents > 0) {
         ctx.fillStyle = COLORS.paid;
         ctx.font = `600 13px ${FONT_BODY}`;
-        ctx.fillText(paidStr, xPaid, midY - 7);
+        ctx.fillText(paidStr, xPaidCenter, midY - 7);
         ctx.fillStyle = COLORS.subtle;
         ctx.font = `500 10.5px ${FONT_BODY}`;
-        ctx.fillText(`Disc. ${formatInvoiceMoney(item.discountCents, currency)}`, xPaid, midY + 9);
+        ctx.fillText(`Disc. ${formatInvoiceMoney(item.discountCents, currency)}`, xPaidCenter, midY + 9);
       } else {
         ctx.fillStyle = COLORS.paid;
         ctx.font = `600 13px ${FONT_BODY}`;
-        ctx.fillText(paidStr, xPaid, midY);
+        ctx.fillText(paidStr, xPaidCenter, midY);
       }
 
       ctx.fillStyle = item.remainingCents > 0 ? COLORS.ink : COLORS.subtle;
       ctx.font = `${item.remainingCents > 0 ? 700 : 600} 13px ${FONT_BODY}`;
-      ctx.fillText(formatInvoiceMoney(item.remainingCents, currency), xRem, midY);
+      ctx.fillText(formatInvoiceMoney(item.remainingCents, currency), xRemCenter, midY);
 
       // Row divider
       ctx.strokeStyle = COLORS.line;
