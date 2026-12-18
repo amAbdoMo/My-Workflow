@@ -750,8 +750,18 @@ test('Payments builds a custom dynamic PDF invoice from filtered contacts or a s
   expect(preview.getAllByText('18/12/26').length).toBeGreaterThanOrEqual(2);
   expect(preview.getByText('10/12/26')).toBeInTheDocument();
 
-  const exportButtons = dialog.getAllByRole('button', { name: 'Export PDF' });
-  fireEvent.click(exportButtons[0]);
+  // Toggle custom switch for Brand logo off then back on
+  const logoSwitch = dialog.getByRole('switch', { name: 'Brand logo' });
+  expect(logoSwitch).toHaveAttribute('aria-checked', 'true');
+  fireEvent.click(logoSwitch);
+  expect(logoSwitch).toHaveAttribute('aria-checked', 'false');
+  expect(document.querySelector('.invoice-print-host .inv-brand-logo')).toBeNull();
+  fireEvent.click(logoSwitch);
+  expect(logoSwitch).toHaveAttribute('aria-checked', 'true');
+  expect(document.querySelector('.invoice-print-host .inv-brand-logo')).toHaveAttribute('src', './workflowy-icon-192.png');
+
+  expect(dialog.getByRole('button', { name: 'Save PNG' })).toBeEnabled();
+  fireEvent.click(dialog.getByRole('button', { name: 'Save PDF' }));
   expect(printSpy).toHaveBeenCalledTimes(1);
   expect(document.title).toContain('Mom');
   expect(document.body.dataset.printingInvoice).toBe('true');

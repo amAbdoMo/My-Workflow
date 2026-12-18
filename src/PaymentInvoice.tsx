@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Calendar, Check, Eye, FileText, ImagePlus, Printer, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Calendar, Check, Eye, FileText, ImageDown, ImagePlus, Printer, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Client, LedgerEntry, Note, ProjectSummary } from "../platform/shared/contracts";
 import { noteMarker } from "../platform/shared/notes";
 import { contactIndex } from "./contactModel";
@@ -8,6 +8,7 @@ import { MintSky } from "./MintStarfield";
 import { WorkspaceDialog, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
 import InvoiceColorPicker from "./InvoiceColorPicker";
+import { renderInvoicePngBlob, triggerBlobDownload } from "./invoicePng";
 import {
   DEFAULT_INVOICE_LOGO,
   INVOICE_TEMPLATES,
@@ -559,6 +560,8 @@ export default function PaymentInvoiceModal({
   const [directionFilter, setDirectionFilter] = useState<InvoiceDirectionFilter>(startingDirection);
   const [mobilePane, setMobilePane] = useState<"customize" | "preview">("customize");
   const [logoError, setLogoError] = useState("");
+  const [exportingPng, setExportingPng] = useState(false);
+  const [exportError, setExportError] = useState("");
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const scopeRows = useMemo(
@@ -694,17 +697,21 @@ export default function PaymentInvoiceModal({
     }
   }
 
-  function handleExportPdf() {
-    if (!computed.items.length) return;
-    const previousTitle = document.title;
-    const filename = buildPdfFilename(invoiceNumber, recipient.name || contact, effectiveTitle);
-    document.title = filename;
-    document.body.dataset.printingInvoice = "true";
-
+  function markInvoiceExported() {
     if (exportedNumberRef.current !== invoiceNumber) {
       exportedNumberRef.current = invoiceNumber;
       setProfile(current => bumpInvoiceSequence(current, invoiceNumber));
     }
+  }
+
+  function handleExportPdf() {
+    if (!computed.items.length) return;
+    setExportError("");
+    const previousTitle = document.title;
+    const filename = buildPdfFilename(invoiceNumber, recipient.name || contact, effectiveTitle);
+    document.title = filename;
+    document.body.dataset.printingInvoice = "true";
+    markInvoiceExported();
 
     let restored = false;
     const restore = () => {
@@ -717,6 +724,22 @@ export default function PaymentInvoiceModal({
     window.addEventListener("afterprint", restore, { once: true });
     window.print();
     window.setTimeout(restore, 1200);
+  }
+
+  async function handleExportPng() {
+    if (!computed.items.length || exportingPng) return;
+    setExportingPng(true);
+    setExportError("");
+    try {
+      const filename = buildPdfFilename(invoiceNumber, recipient.name || contact, effectiveTitle);
+      const blob = await renderInvoicePngBlob(documentProps);
+      triggerBlobDownload(blob, `${filename}.png`);
+      markInvoiceExported();
+    } catch {
+      setExportError("Couldn't save PNG image. Try Save PDF instead.");
+    } finally {
+      setExportingPng(false);
+    }
   }
 
   const scopeAllDirections = useMemo(
@@ -762,10 +785,19 @@ export default function PaymentInvoiceModal({
           <div className="modal-header invoice-studio-header">
             <MintSky layer="feature" scene="payments" />
             <div className="invoice-studio-heading">
-              <p className="card-kicker">Payments · Invoice PDF</p>
+              <p className="card-kicker">Payments · Invoice Export</p>
               <h2><bdi>{recipient.name || "Payment invoice"}</bdi></h2>
             </div>
             <div className="invoice-studio-top-actions">
+              <button
+                type="button"
+                className="secondary-action invoice-export-btn"
+                disabled={!computed.items.length || exportingPng}
+                onClick={() => void handleExportPng()}
+              >
+                <ImageDown size={16} aria-hidden="true" />
+                <span>{exportingPng ? "Saving…" : "Save PNG"}</span>
+              </button>
               <button
                 type="button"
                 className="primary-action invoice-export-btn"
@@ -773,7 +805,7 @@ export default function PaymentInvoiceModal({
                 onClick={handleExportPdf}
               >
                 <Printer size={16} aria-hidden="true" />
-                <span>Export PDF</span>
+                <span>Save PDF</span>
               </button>
               <button
                 type="button"
@@ -1090,36 +1122,42 @@ export default function PaymentInvoiceModal({
                     </div>
                   </div>
 
-                  <div className="invoice-toggles">
-                    <label className="invoice-toggle-row">
-                      <input type="checkbox" checked={profile.showLogo} onChange={e => updateProfile({ showLogo: e.target.checked })} />
-                      <span>Brand logo</span>
-                    </label>
-                    <label className="invoice-toggle-row">
-                      <input type="checkbox" checked={showSummaryCards} onChange={e => setShowSummaryCards(e.target.checked)} />
-                      <span>Summary cards</span>
-                    </label>
-                    <label className="invoice-toggle-row">
-                      <input type="checkbox" checked={showNotes} onChange={e => setShowNotes(e.target.checked)} />
-                      <span>Item notes</span>
-                    </label>
-                    <label className="invoice-toggle-row">
-                      <input type="checkbox" checked={showHistory} onChange={e => setShowHistory(e.target.checked)} />
-                      <span>Payment history</span>
-                    </label>
-                    <label className="invoice-toggle-row">
-                      <input type="checkbox" checked={showBadges} onChange={e => setShowBadges(e.target.checked)} />
-                      <span>Status badges</span>
-                    </label>
+                  <div className="invoice-toggles" role="group" aria-label="Invoice sections">
+                    {([
+                      ["Brand logo", profile.showLogo, () => updateProfile({ showLogo: !profile.showLogo })],
+                      ["Summary cards", showSummaryCards, () => setShowSummaryCards(v => !v)],
+                      ["Item notes", showNotes, () => setShowNotes(v => !v)],
+                      ["Payment history", showHistory, () => setShowHistory(v => !v)],
+                      ["Status badges", showBadges, () => setShowBadges(v => !v)],
+                    ] as const).map(([label, checked, toggle]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        role="switch"
+                        aria-checked={checked}
+                        className="invoice-switch-row"
+                        onClick={toggle}
+                      >
+                        <span className="invoice-switch-label">{label}</span>
+                        <span className="invoice-switch-track" aria-hidden="true">
+                          <span className="invoice-switch-thumb" />
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 </div>
               </details>
             </aside>
 
             <section className="invoice-preview-stage" aria-label="Invoice preview">
+              {exportError && (
+                <div className="invoice-export-error" role="alert">
+                  {exportError}
+                </div>
+              )}
               {!moneyVisible && (
                 <div className="invoice-privacy-note">
-                  Privacy mode is on — invoice preview and PDF show full names and amounts.
+                  Privacy mode is on — invoice preview and exports show full names and amounts.
                 </div>
               )}
               {computed.items.length > 0 ? (
@@ -1146,15 +1184,26 @@ export default function PaymentInvoiceModal({
                 )}
               </strong>
             </div>
-            <button
-              type="button"
-              className="primary-action"
-              disabled={!computed.items.length}
-              onClick={handleExportPdf}
-            >
-              <Printer size={16} aria-hidden="true" />
-              Export PDF
-            </button>
+            <div className="invoice-mobile-export-group">
+              <button
+                type="button"
+                className="secondary-action"
+                disabled={!computed.items.length || exportingPng}
+                onClick={() => void handleExportPng()}
+              >
+                <ImageDown size={15} aria-hidden="true" />
+                {exportingPng ? "…" : "PNG"}
+              </button>
+              <button
+                type="button"
+                className="primary-action"
+                disabled={!computed.items.length}
+                onClick={handleExportPdf}
+              >
+                <Printer size={15} aria-hidden="true" />
+                PDF
+              </button>
+            </div>
           </div>
         </WorkspaceDialog>,
         appRoot
