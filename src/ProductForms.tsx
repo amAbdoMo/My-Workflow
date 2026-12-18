@@ -6,6 +6,7 @@ import { syncProductChanges } from "./sync";
 import type { Distribution } from "./productModel";
 import { ProductDrawer } from "./ProductTools";
 import WorkspaceSelect from "./WorkspaceSelect";
+import WorkspaceDatePicker from "./WorkspaceDatePicker";
 import RemovalDialog from "./RemovalDialog";
 
 interface EditorProps {
@@ -146,7 +147,7 @@ export function ReleaseForm({ product, release, build, close, save, refresh }: {
           "Without a ZIP, publishing only adds this version to your release history."}</p>
         <details className="release-options" open={form.date > today() || undefined}>
           <WorkspaceSummary icon="schedule">Date and release link</WorkspaceSummary>
-          <label>Release date<input type="date" value={form.date} onChange={e => set({ ...form, date: e.target.value })} /></label>
+          <label>Release date<WorkspaceDatePicker label="Release date" value={form.date} onChange={date => set({ ...form, date })} /></label>
           <label>Release link<input inputMode="url" placeholder="GitHub or product page" value={form.url} onChange={e => set({ ...form, url: e.target.value })} /></label>
           {release?.githubId && product.syncGithub && <p>GitHub sync keeps your edits. Deleted versions may return on the next sync.</p>}
         </details>

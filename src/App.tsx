@@ -30,6 +30,8 @@ import ThemeToggle from "./ThemeToggle";
 import RemovalDialog from "./RemovalDialog";
 import SnippetList, { SnippetStar } from "./SnippetList";
 import WorkspaceSelect from "./WorkspaceSelect";
+import WorkspaceDatePicker from "./WorkspaceDatePicker";
+import { formatShortDate, isoToDmyFull, localIsoDate, parseShortDateToIso } from "./dateFormat";
 import { languages, snippetLanguage } from "./snippetLanguage";
 import { PRODUCTS_KEY } from "./productModel";
 import { INVOICE_PROFILE_KEY } from "./invoiceModel";
@@ -130,7 +132,7 @@ function formatDueLabel(iso: string) {
   tomorrow.setDate(today.getDate() + 1);
   if (date.toDateString() === today.toDateString()) return `Today ${time}`;
   if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow ${time}`;
-  return `${date.toLocaleDateString([], { month: "short", day: "numeric" })}, ${time}`;
+  return `${formatShortDate(localIsoDate(date))}, ${time}`;
 }
 
 function formatNotificationDelay(milliseconds: number) {
@@ -2375,7 +2377,7 @@ export default function App() {
                     <span className="project-toggle-label">
                       <strong>{site.name}</strong>
                       <span className="project-toggle-meta">
-                        <span className="project-toggle-deadline">Deadline <b>{site.deadline}</b></span>
+                        <span className="project-toggle-deadline">Deadline <b>{formatShortDate(site.deadline)}</b></span>
                         {!expanded && site.daysLeft < 0 && <StatusBadge daysLeft={site.daysLeft} />}
                         {!expanded && hasPaymentInfo && <PaymentBadge status={site.paymentStatus} />}
                       </span>
@@ -2433,11 +2435,11 @@ export default function App() {
                       <dl className="date-list">
                         <div>
                           <dt>Start</dt>
-                          <dd>{site.start}</dd>
+                          <dd>{formatShortDate(site.start)}</dd>
                         </div>
                         <div>
                           <dt>Deadline</dt>
-                          <dd>{site.deadline}</dd>
+                          <dd>{formatShortDate(site.deadline)}</dd>
                         </div>
                       </dl>
 
@@ -2849,7 +2851,7 @@ export default function App() {
                         <div className="payment-info">
                           <strong><PrivateAmount value={formatMoney(payment.amount, payment.currency)} /></strong>
                           {payment.label && <NoteText text={payment.label}/>}
-                          {payment.date && <small>{payment.date}</small>}
+                          {payment.date && <small>{formatShortDate(payment.date)}</small>}
                         </div>
                         <button
                           className="icon-action danger-action payment-delete"
@@ -3035,11 +3037,10 @@ export default function App() {
             <div className="form-section form-schedule"><h3>Schedule</h3><div className="form-date-fields">
             <label>
               Start date
-              <input
-                value={form.start}
-                placeholder="dd/mm/yyyy"
-                inputMode="numeric"
-                onChange={(event) => handleDaysChange(form.deadlineDays, event.target.value)}
+              <WorkspaceDatePicker
+                label="Start date"
+                value={parseShortDateToIso(form.start) ?? ""}
+                onChange={(iso) => handleDaysChange(form.deadlineDays, iso ? isoToDmyFull(iso) : "")}
               />
             </label>
 
@@ -3055,7 +3056,7 @@ export default function App() {
             </div>
             {form.deadline && (
               <div className="deadline-preview">
-                Deadline <strong>{form.deadline}</strong>
+                Deadline <strong>{formatShortDate(form.deadline)}</strong>
               </div>
             )}
             </div>

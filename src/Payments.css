@@ -404,21 +404,92 @@
 .ledger-record .secondary-action {
   padding: 0 6px;
 }
-.ledger-history h3 {
-  font-size: 0.95rem;
-  margin: 14px 0 6px;
+.ledger-history-card {
+  margin-top: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
 }
-.ledger-history > div {
-  padding-block: 6px;
+.ledger-history-card > .workspace-summary {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.ledger-history-pill {
+  margin-inline-start: auto;
+  margin-inline-end: 6px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+}
+.ledger-history-card > .workspace-summary .summary-chevron {
+  margin-inline-start: 0;
+}
+.ledger-history-list {
+  display: grid;
+  margin-top: 6px;
+  padding-top: 4px;
   border-top: 1px solid var(--line);
+  max-height: 210px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
-.ledger-history > div > div {
+.ledger-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.ledger-history-row:last-child {
+  border-bottom: 0;
+}
+.ledger-history-main {
   display: grid;
   gap: 3px;
   flex: 1;
+  min-width: 0;
 }
-.ledger-history b {
-  max-width: 38%;
+.ledger-history-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ledger-history-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+}
+.ledger-history-tag.ledger-history-discount {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 14%, var(--panel));
+}
+.ledger-history-amt {
+  font-size: 0.86rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+.ledger-history-del {
+  flex: none;
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+.ledger-history-del .workspace-icon {
+  width: 15px;
+  height: 15px;
 }
 .ledger-error {
   margin: 10px;

@@ -1,4 +1,5 @@
 import { PRODUCTS_KEY, releaseOrder, tag, type Product, type Release } from "../platform/shared/products";
+import { formatShortDate } from "./dateFormat";
 export * from "../platform/shared/products";
 
 export const kinds = ["Plugin", "App", "Extension", "Library", "Other"];
@@ -22,7 +23,7 @@ export const today = () => {
   const date = new Date();
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
-export const displayDate = (date: string) => date.split("-").reverse().join("/");
+export const displayDate = (date: string) => formatShortDate(date);
 export const searchText = (p: Product) => [p.name, p.summary, p.kind, p.plan, p.repo, p.website,
   ...p.releases.map(r => [tag(r.version), r.notes, r.date, r.edition].join(" "))].join(" ").toLowerCase();
 

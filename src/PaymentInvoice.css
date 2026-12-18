@@ -198,53 +198,6 @@
   color: var(--accent-strong);
 }
 
-/* Custom dd/mm/yy date control with calendar picker button */
-.inv-date-control {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.invoice-studio .invoice-controls .inv-date-control input[type="text"] {
-  padding-right: 34px;
-  font-variant-numeric: tabular-nums;
-}
-
-.inv-date-native {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  width: 0 !important;
-  height: 0 !important;
-  min-height: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-}
-
-.inv-date-calendar-btn {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  padding: 0;
-  transition: color 140ms, background-color 140ms;
-}
-
-.inv-date-calendar-btn:hover {
-  color: var(--accent-strong);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
 /* Item picker */
 .invoice-picker {
   display: grid;

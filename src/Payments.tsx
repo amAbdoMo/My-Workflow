@@ -35,6 +35,8 @@ import { createPortal } from "react-dom";
 import { WorkspaceDialog, WorkspaceHeading, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import RemovalDialog from "./RemovalDialog";
 import WorkspaceSelect from "./WorkspaceSelect";
+import WorkspaceDatePicker from "./WorkspaceDatePicker";
+import { formatShortDate } from "./dateFormat";
 import { MintSky } from "./MintStarfield";
 import { CURRENCIES, balanceCents, convertMoney, formatMoney, isIncoming, PAYMENTS_KEY, PAYMENT_TYPES } from "../platform/shared/paymentModel";
 import { categoryOf, entryTypes, usePaymentEntries, readEntries } from "./paymentEntries";
@@ -98,7 +100,7 @@ function RowNotes({ row }: { row: LedgerRow }) {
   return <NotePeek title={row.text}>
     {row.notes && <NoteText text={row.notes}/>}
     {records.reverse().map(item => <div key={item.id} className="note-record">
-      <small>{item.kind === "discount" ? "Discount" : "Payment"} · {item.date.split("-").reverse().join("/")}</small>
+      <small>{item.kind === "discount" ? "Discount" : "Payment"} · {formatShortDate(item.date)}</small>
       <NoteText text={item.note}/>
     </div>)}
   </NotePeek>;
@@ -308,7 +310,7 @@ function EntryDetails({ entry, onSave, onEdit, onDelete, onInvoice, reminderProp
                       { value: "discount", label: "Discount" },
                     ]} />
                   </label>
-                  <label>Date<input type="date" value={date} max={localDate()} required onChange={(event) => setDate(event.target.value)} /></label>
+                  <label>Date<WorkspaceDatePicker label="Date" value={date} max={localDate()} required onChange={setDate} /></label>
                 </div>
                 <div className="ledger-form-pair">
                   <label>Amount ({entry.currency})
@@ -325,19 +327,33 @@ function EntryDetails({ entry, onSave, onEdit, onDelete, onInvoice, reminderProp
               </form>
             </>
           )}
-          {entry.history.length > 0 && <section className="ledger-history">
-            <h3>History</h3>
-            {entry.history.slice().reverse().map((item) => (
-              <div key={item.id}>
-                <div><strong>{item.kind === "discount" ? "Discount" : incoming ? "Received" : "Paid"}</strong>
-                  <small>{item.date.split("-").reverse().join("/")}</small>
-                  {item.note && <NoteText text={item.note}/>}
-                </div>
-                <b>{display(item.cents)}</b>
-                <button type="button" className="icon-action" aria-label={`Remove ${item.kind} from ${item.date}`} onClick={() => setConfirm(item.id)}><WorkspaceIcon name="trash" /></button>
+          {entry.history.length > 0 && (
+            <details className="ledger-history-card" open={remaining === 0 || undefined}>
+              <WorkspaceSummary icon="history">
+                <span>History · {entry.history.length}</span>
+                <span className="ledger-history-pill">{display(paid + discount)}</span>
+              </WorkspaceSummary>
+              <div className="ledger-history-list">
+                {entry.history.slice().reverse().map((item) => (
+                  <div key={item.id} className="ledger-history-row">
+                    <div className="ledger-history-main">
+                      <span className="ledger-history-meta">
+                        <strong className={item.kind === "discount" ? "ledger-history-tag ledger-history-discount" : "ledger-history-tag"}>
+                          {item.kind === "discount" ? "Discount" : incoming ? "Received" : "Paid"}
+                        </strong>
+                        <small>{formatShortDate(item.date)}</small>
+                      </span>
+                      {item.note && <NoteText text={item.note} />}
+                    </div>
+                    <b className="ledger-history-amt">{display(item.cents)}</b>
+                    <button type="button" className="icon-action ledger-history-del" aria-label={`Remove ${item.kind} from ${item.date}`} onClick={() => setConfirm(item.id)}>
+                      <WorkspaceIcon name="trash" />
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </section>}
+            </details>
+          )}
           <button type="button" className="secondary-action ledger-drawer-invoice" onClick={onInvoice}>
             <WorkspaceIcon name="invoice" />Export invoice PDF
           </button>

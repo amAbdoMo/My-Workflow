@@ -1,6 +1,7 @@
 import { PrivateText } from "./PrivateText";
 import { useEffect, useState } from "react";
 import { WorkspaceSummary } from "./WorkspaceNavigation";
+import WorkspaceDatePicker from "./WorkspaceDatePicker";
 import type { ProductLicense } from "../platform/shared/contracts";
 import { apiFetch } from "./api";
 import { syncProductChanges } from "./sync";
@@ -84,7 +85,7 @@ export default function ProductLicenses({ product, close, filter = "" }: { produ
       </div>}
       {!key && creating && canIssue && <form className="product-form license-issue" onSubmit={event => { event.preventDefault(); void issue(); }}>
         <label>Customer<input className="private-input" required maxLength={160} placeholder="Name or email" value={customer} onChange={e => setCustomer(e.target.value)} /></label>
-        <label>Expires on<input type="date" min={today} value={expires} onChange={e => setExpires(e.target.value)} /></label>
+        <label>Expires on<WorkspaceDatePicker label="Expires on" min={today} value={expires} onChange={setExpires} /></label>
         <p className="muted">Blank means lifetime. For dated keys, Payments reminds you seven days before expiry at 09:00 UTC.</p>
         <label>Installation limit<input type="number" required min="0" max="10000" value={seats} onChange={e => setSeats(e.target.value)}/></label>
         <p>Use 0 for unlimited installations or clients that only send a key.</p>
@@ -119,7 +120,7 @@ export default function ProductLicenses({ product, close, filter = "" }: { produ
           </form>
         </details>
         {change?.id === item.id ? <>
-          <label>New expiry<input type="date" min={today} value={change.expires} onChange={e => setChange({ ...item, expires: e.target.value })} /></label>
+          <label>New expiry<WorkspaceDatePicker label="New expiry" min={today} value={change.expires} onChange={expires => setChange({ ...item, expires })} /></label>
           <div className="product-actions">
             <button type="button" className="secondary-action" onClick={() => setChange(undefined)}>Cancel</button>
             <button type="button" className="primary-action" disabled={busy} onClick={() => update(item, { expires: change.expires })}>Save expiry</button>

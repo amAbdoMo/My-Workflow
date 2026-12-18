@@ -1,0 +1,234 @@
+/* Global Custom Calendar Date Picker (dd/mm/yy) */
+
+.ws-date-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.app .ws-date-picker .ws-date-input {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 10px 36px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-date-trigger {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 140ms, background-color 140ms;
+}
+
+.ws-date-trigger:not(:disabled):hover,
+.ws-date-trigger[aria-expanded="true"] {
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ws-date-trigger:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Portaled custom calendar popover */
+.ws-date-popover {
+  position: fixed;
+  z-index: 120;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-strong, var(--panel));
+  color: var(--text);
+  box-shadow: 0 18px 46px rgb(0 0 0 / 36%), 0 2px 10px rgb(0 0 0 / 16%);
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.ws-date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ws-date-nav {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 140ms, color 140ms, background-color 140ms;
+}
+
+.ws-date-nav:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  color: var(--accent-strong);
+}
+
+.ws-date-title {
+  flex: 1;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 720;
+  cursor: pointer;
+  transition: background-color 140ms, border-color 140ms;
+}
+
+.ws-date-title:hover,
+.ws-date-title[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-soft));
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  color: var(--accent-strong);
+}
+
+.ws-date-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+
+.ws-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.ws-date-cell {
+  aspect-ratio: 1;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms, border-color 120ms;
+}
+
+.ws-date-cell:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-soft));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+.ws-date-cell.ws-date-outside {
+  color: var(--muted);
+  opacity: 0.52;
+}
+
+.ws-date-cell.ws-date-today:not(.ws-date-selected) {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 760;
+}
+
+.ws-date-cell.ws-date-selected {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 780;
+}
+
+.ws-date-cell:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.ws-date-months {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding-block: 4px;
+}
+
+.ws-date-month {
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ws-date-month:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.ws-date-month-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+
+.ws-date-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.ws-date-foot-btn {
+  padding: 4px 10px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.ws-date-foot-btn:not(:disabled):hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.ws-date-today-btn {
+  color: var(--accent-strong);
+}
+
+.ws-date-foot-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

@@ -3,6 +3,8 @@ import type { LocalBackup, MailBackup, TransferEvent, TransferSummary } from "..
 import { isElectron } from "./api";
 import { WorkspaceHeading, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
+import WorkspaceDatePicker from "./WorkspaceDatePicker";
+import { formatShortDate } from "./dateFormat";
 import { MintSky } from "./MintStarfield";
 import { blankMailbox, connection, emptyLogin, MailboxSetup, mailboxError, type Side } from "./MailboxSetup";
 import { MailIllustration, MailTools, type LogEntry } from "./MailTools";
@@ -360,10 +362,10 @@ export default memo(function EmailMigration({ active }: { active: boolean }) {
                   <p className="mail-danger">A connection test failed. Check the account before starting.</p>}
                 {mode === "migrate" ? (
                   <details open={!!(dateFrom || dateTo) || undefined}>
-                    <WorkspaceSummary icon="schedule">Date range <span>{dateFrom || dateTo ? [formatDate(dateFrom) || "Start", formatDate(dateTo) || "No end date"].join(" \u2013 ") : "All messages"}</span></WorkspaceSummary>
+                    <WorkspaceSummary icon="schedule">Date range <span>{dateFrom || dateTo ? [formatShortDate(dateFrom) || "Start", formatShortDate(dateTo) || "No end date"].join(" \u2013 ") : "All messages"}</span></WorkspaceSummary>
                     <div className="mail-dates">
-                      <label>From<input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setError(""); }} /></label>
-                      <label>Through<input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setError(""); }} /></label>
+                      <label>From<WorkspaceDatePicker label="From" value={dateFrom} onChange={value => { setDateFrom(value); setError(""); }} /></label>
+                      <label>Through<WorkspaceDatePicker label="Through" value={dateTo} onChange={value => { setDateTo(value); setError(""); }} /></label>
                     </div>
                     <button type="button" className="mail-link" onClick={() => { setDateFrom(""); setDateTo(""); setError(""); }}>Clear dates</button>
                   </details>

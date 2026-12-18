@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Calendar, Check, Eye, FileText, ImageDown, ImagePlus, Printer, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Check, Eye, FileText, ImageDown, ImagePlus, Printer, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Client, LedgerEntry, Note, ProjectSummary } from "../platform/shared/contracts";
 import { noteMarker } from "../platform/shared/notes";
 import { contactIndex } from "./contactModel";
 import { MintSky } from "./MintStarfield";
 import { WorkspaceDialog, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
+import WorkspaceDatePicker from "./WorkspaceDatePicker";
 import InvoiceColorPicker from "./InvoiceColorPicker";
 import { renderInvoicePngBlob, triggerBlobDownload } from "./invoicePng";
 import {
@@ -24,7 +25,6 @@ import {
   formatInvoiceNumber,
   inferDefaultCurrency,
   localIsoDate,
-  parseShortDateToIso,
   readInvoiceProfile,
   rowStatus,
   saveInvoiceProfile,
@@ -131,85 +131,6 @@ function readLogoFileAsDataUrl(file: File): Promise<string> {
     };
     reader.readAsDataURL(file);
   });
-}
-
-function ShortDateInput({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange(iso: string): void;
-}) {
-  const formatted = value ? formatDisplayDate(value) : "";
-  const [draft, setDraft] = useState<string | null>(null);
-  const pickerRef = useRef<HTMLInputElement>(null);
-
-  function openPicker() {
-    const picker = pickerRef.current;
-    if (!picker) return;
-    if (typeof picker.showPicker === "function") {
-      try {
-        picker.showPicker();
-        return;
-      } catch {
-        // Fallback to focus/click below.
-      }
-    }
-    picker.focus();
-    picker.click();
-  }
-
-  return (
-    <label className="inv-date-label">
-      <span>{label}</span>
-      <div className="inv-date-control">
-        <input
-          type="text"
-          inputMode="numeric"
-          placeholder="dd/mm/yy"
-          value={draft ?? formatted}
-          onChange={event => {
-            const raw = event.target.value;
-            setDraft(raw);
-            if (!raw.trim()) {
-              onChange("");
-              return;
-            }
-            const parsed = parseShortDateToIso(raw);
-            if (parsed) onChange(parsed);
-          }}
-          onBlur={() => {
-            if (draft === null) return;
-            const parsed = parseShortDateToIso(draft);
-            if (parsed !== null) onChange(parsed);
-            setDraft(null);
-          }}
-        />
-        <input
-          ref={pickerRef}
-          type="date"
-          className="inv-date-native"
-          tabIndex={-1}
-          aria-hidden="true"
-          value={value}
-          onChange={event => {
-            setDraft(null);
-            onChange(event.target.value);
-          }}
-        />
-        <button
-          type="button"
-          className="inv-date-calendar-btn"
-          aria-label={`Choose ${label.toLowerCase()}`}
-          onClick={openPicker}
-        >
-          <Calendar size={14} aria-hidden="true" />
-        </button>
-      </div>
-    </label>
-  );
 }
 
 function InvoiceFormattedNotes({ text, projectNotes }: { text?: string; projectNotes?: Note[] }) {
@@ -960,8 +881,14 @@ export default function PaymentInvoiceModal({
                       onChange={event => setInvoiceNumber(event.target.value)}
                     />
                   </label>
-                  <ShortDateInput label="Issue date" value={issueDate} onChange={setIssueDate} />
-                  <ShortDateInput label="Due date" value={effectiveDueDate} onChange={setCustomDueDate} />
+                  <label>
+                    Issue date
+                    <WorkspaceDatePicker label="Issue date" value={issueDate} onChange={setIssueDate} />
+                  </label>
+                  <label>
+                    Due date
+                    <WorkspaceDatePicker label="Due date" value={effectiveDueDate} onChange={setCustomDueDate} />
+                  </label>
                 </div>
 
                 <div className="invoice-segmented-block">

@@ -7,6 +7,7 @@ import { usePaymentEntries } from "./paymentEntries";
 import { MintSky } from "./MintStarfield";
 import { NoteEditor, NoteText } from "./PaymentNotes";
 import { PrivacyMode, PrivateAmount, PrivateText } from "./PrivateText";
+import { formatShortDate } from "./dateFormat";
 import RemovalDialog from "./RemovalDialog";
 import { WorkspaceDialog, WorkspaceIcon } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
@@ -67,7 +68,7 @@ function Activity({ record, openProject, openPayment }: Pick<Props, "openProject
       date: item.date, title: project.name, kind: "Received", amount: formatMoney(item.amount, item.currency),
     }))),
     ...entries.flatMap(entry => entry.history.map(item => ({
-      date: item.date?.split("-").reverse().join("/") ?? "", title: entry.text,
+      date: formatShortDate(item.date ?? ""), title: entry.text,
       kind: item.kind === "discount" ? "Discount" : isIncoming(entry) ? "Received" : "Paid",
       amount: formatMoney(item.cents / 100, entry.currency),
     }))),

@@ -777,8 +777,15 @@ test('Payments builds a custom dynamic PDF invoice from filtered contacts or a s
   fireEvent.click(dialog.getByRole('button', { name: 'Close invoice' }));
   expect(screen.queryByRole('dialog', { name: 'Payment invoice' })).not.toBeInTheDocument();
 
-  // Open single entry drawer and launch focused invoice for just that entry
+  // Open single entry drawer, verify custom dd/mm/yy date picker + collapsible History, and launch focused invoice
   fireEvent.click(screen.getByRole('button', { name: 'Manage Loan' }));
+  const dateInput = screen.getByRole('textbox', { name: 'Date' });
+  expect(dateInput).toHaveAttribute('placeholder', 'dd/mm/yy');
+  fireEvent.click(screen.getByRole('button', { name: 'Choose date' }));
+  const calendar = within(screen.getByRole('dialog', { name: 'Date calendar' }));
+  fireEvent.click(calendar.getByRole('button', { name: 'Today' }));
+  expect(screen.queryByRole('dialog', { name: 'Date calendar' })).not.toBeInTheDocument();
+  expect(screen.getByText('History · 1')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Export invoice PDF' }));
   const focused = within(screen.getByRole('dialog', { name: 'Payment invoice' }));
   expect(focused.getByText('Items (1/2)')).toBeInTheDocument();
