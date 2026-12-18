@@ -175,7 +175,20 @@
   color: var(--muted);
 }
 .task-reminder .workspace-icon { flex: none; width: 16px; height: 16px; }
-.task-reminder small { display: block; font-size: .73rem; text-transform: capitalize; }
+.task-reminder small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 3px;
+  padding: 5px 8px 3px;
+  border-radius: 99px;
+  font-size: .71rem;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: capitalize;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+}
 .task-reminder[data-scheduled="true"] { color: var(--accent-strong); }
 .task-reminder[data-late="true"] { color: var(--danger); }
 .task-more { grid-area: more; }

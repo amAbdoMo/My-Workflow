@@ -159,6 +159,12 @@ function BalanceCard({ rows, direction, selected, onToggle, currency, usdEgpRate
   );
 }
 
+function formatRepeatLabel(repeat: string) {
+  if (!repeat) return "";
+  if (repeat === "30min") return "Every 30m";
+  return repeat[0].toUpperCase() + repeat.slice(1);
+}
+
 function ReminderButton({ entry, onChange, openReminder, formatDueLabel }: ReminderProps & { entry: ReminderTarget; onChange: ChangeReminder }) {
   const overdue = entry.dueAt && Date.parse(entry.dueAt) <= Date.now();
   const label = entry.dueAt ? formatDueLabel(entry.dueAt) : "Set reminder";
@@ -166,7 +172,10 @@ function ReminderButton({ entry, onChange, openReminder, formatDueLabel }: Remin
     <button type="button" className={overdue ? "ledger-reminder ledger-late" : "ledger-reminder"}
       aria-label={`${label} for ${entry.text || "new entry"}`} onClick={() => openReminder(entry, onChange)}>
       <WorkspaceIcon name="bell" />
-      <span>{label}{entry.repeat && <small> · {entry.repeat}</small>}</span>
+      <span className="ledger-reminder-copy">
+        <span>{label}</span>
+        {entry.repeat && <small className="ledger-repeat-pill">{formatRepeatLabel(entry.repeat)}</small>}
+      </span>
     </button>
   );
 }
@@ -621,9 +630,9 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
                     <div className="ledger-title">
                       <button type="button" className="ledger-title-button" onClick={open}>
                         <strong><bdi>{row.text}</bdi></strong>
-                        {moneyVisible && row.person && <span><bdi>{row.person}</bdi></span>}
+                        {moneyVisible && row.person && <span className="ledger-person-pill"><bdi>{row.person}</bdi></span>}
                       </button>
-                      {!moneyVisible && row.person && <span><PrivateText label="contact" value={row.person} /></span>}
+                      {!moneyVisible && row.person && <span className="ledger-person-pill"><PrivateText label="contact" value={row.person} /></span>}
                     </div>
                     <RowNotes row={row}/>
                   </div>

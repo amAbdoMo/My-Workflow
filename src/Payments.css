@@ -224,19 +224,55 @@
   letter-spacing: normal;
   line-height: 1.6;
 }
+.ledger-title .ledger-person-pill {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  padding: 5px 9px 3px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+}
+.ledger-title .ledger-person-pill bdi {
+  line-height: 1;
+}
 .ledger-title span bdi:dir(rtl) {
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 680;
 }
 .ledger-balance small { text-wrap: balance; }
 .ledger-title strong {
   font-size: 1rem;
   font-weight: 750;
 }
-.ledger-title-button:hover strong, .ledger-reminder:hover {
+.ledger-title-button:hover strong, .ledger-reminder:hover .ledger-reminder-copy > span:first-child {
   color: var(--accent-strong);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.ledger-reminder-copy {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ledger-reminder .ledger-repeat-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px 3px;
+  border-radius: 99px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+  text-decoration: none;
 }
 .ledger-row:hover {
   background-color: color-mix(in srgb, var(--accent) 4%, transparent);
