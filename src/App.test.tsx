@@ -693,3 +693,83 @@ test('To-Do previews formatting and saves checklist changes independently of tas
   fireEvent.keyDown(field, { key: 'Escape' });
   expect(first.getByRole('button', { name: 'Check item 2' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('Payments builds a custom dynamic PDF invoice from filtered contacts or a single entry drawer', async () => {
+  localStorage.setItem('wizard-schedules-active-tab', 'payments');
+  localStorage.setItem('wizard-schedules-unpaid-currency', 'USD');
+  localStorage.setItem('wizard-schedules-usd-egp-rate', '50');
+  localStorage.setItem('wizard-schedules-clients', JSON.stringify([
+    { id: 1, name: 'Mom', email: 'mom@example.com', phone: '010012345' },
+  ]));
+  localStorage.setItem('wizard-schedules-payments', JSON.stringify([
+    {
+      id: 'loan-1', kind: 'lent', text: 'Loan', person: 'Mom', contactId: 1, currency: 'EGP', cents: 40000,
+      notes: '1. 200 OXI\n2. 100 NET\n3. 100 STOVE',
+      history: [{ id: 'p1', kind: 'payment', cents: 20000, date: '2026-12-18', note: 'First half' }],
+      dueAt: '', repeat: '',
+    },
+    {
+      id: 'paid-1', kind: 'client', text: 'Settled Work', person: 'Mom', contactId: 1, currency: 'EGP', cents: 10000,
+      notes: '',
+      history: [{ id: 'p2', kind: 'payment', cents: 10000, date: '2026-12-10', note: '' }],
+      dueAt: '', repeat: '',
+    },
+  ]));
+  const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+  await renderWorkspace();
+
+  // Filter by Mom and open Invoice from Payments header
+  fireEvent.click(screen.getByRole('combobox', { name: 'Filter by contact' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Mom' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Invoice' }));
+
+  const dialog = within(screen.getByRole('dialog', { name: 'Payment invoice' }));
+  const preview = within(dialog.getByLabelText('Invoice preview'));
+  expect(preview.getByText('Mom')).toBeInTheDocument();
+  expect(preview.getByText('mom@example.com')).toBeInTheDocument();
+  expect(preview.getByText('200 OXI')).toBeInTheDocument();
+  expect(preview.getByLabelText('Invoice totals summary')).toHaveTextContent('E£500');
+  expect(preview.getByLabelText('Invoice totals summary')).toHaveTextContent('E£300');
+  expect(preview.getByLabelText('Invoice totals summary')).toHaveTextContent('E£200');
+
+  // Switch to Paid only -> becomes Payment Receipt
+  fireEvent.click(within(dialog.getByRole('group', { name: 'Filter invoice by status' })).getByRole('button', { name: 'Paid' }));
+  expect(preview.getByText('Payment Receipt')).toBeInTheDocument();
+  expect(preview.queryByText('Loan')).not.toBeInTheDocument();
+
+  // Switch back to All, customize sender & style, export PDF
+  fireEvent.click(within(dialog.getByRole('group', { name: 'Filter invoice by status' })).getByRole('button', { name: 'All' }));
+  fireEvent.change(dialog.getByPlaceholderText('Your name or studio'), { target: { value: 'Abdo Studio' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Ocean' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Bold' }));
+  expect(preview.getByRole('heading', { name: 'Abdo Studio' })).toBeInTheDocument();
+  expect(document.querySelector('.invoice-print-host .invoice-sheet')).toHaveAttribute('data-template', 'bold');
+  expect(document.querySelector('.invoice-print-host .invoice-sheet')).toHaveAttribute('data-accent', 'ocean');
+
+  const exportButtons = dialog.getAllByRole('button', { name: 'Export PDF' });
+  fireEvent.click(exportButtons[0]);
+  expect(printSpy).toHaveBeenCalledTimes(1);
+  expect(document.title).toContain('Mom');
+  expect(document.body.dataset.printingInvoice).toBe('true');
+  fireEvent(window, new Event('afterprint'));
+  expect(document.body.dataset.printingInvoice).toBeUndefined();
+  expect(JSON.parse(localStorage.getItem('wizard-schedules-invoice-profile')!)).toMatchObject({
+    senderName: 'Abdo Studio',
+    accent: 'ocean',
+    template: 'bold',
+    nextSequence: 2,
+  });
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Close invoice' }));
+  expect(screen.queryByRole('dialog', { name: 'Payment invoice' })).not.toBeInTheDocument();
+
+  // Open single entry drawer and launch focused invoice for just that entry
+  fireEvent.click(screen.getByRole('button', { name: 'Manage Loan' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Export invoice PDF' }));
+  const focused = within(screen.getByRole('dialog', { name: 'Payment invoice' }));
+  expect(focused.getByText('Items (1/2)')).toBeInTheDocument();
+  const focusedPreview = within(focused.getByLabelText('Invoice preview'));
+  expect(focusedPreview.getAllByText('Loan').length).toBeGreaterThanOrEqual(2);
+  expect(focusedPreview.getByText('#INV-2026-002')).toBeInTheDocument();
+  expect(focusedPreview.queryByText('Settled Work')).not.toBeInTheDocument();
+});

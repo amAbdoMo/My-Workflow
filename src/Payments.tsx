@@ -42,6 +42,8 @@ import { apiFetch } from "./api";
 import { displayDate, readProducts, type Product, type Renewal } from "./productModel";
 import ProductLicenses from "./ProductLicenses";
 import { NoteEditor, NotePeek, NoteText } from "./PaymentNotes";
+import PaymentInvoiceModal from "./PaymentInvoice";
+import type { InvoiceDirectionFilter, InvoiceStatusFilter } from "./invoiceModel";
 
 const noReminder = { dueAt: "", repeat: "" };
 const directions = [
@@ -240,7 +242,7 @@ function EntryForm({ entry, people, onSave, onCancel, reminderProps }: EditorPro
   );
 }
 
-function EntryDetails({ entry, onSave, onEdit, onDelete, reminderProps }: EditorProps & { onEdit(): void; onDelete(): void }) {
+function EntryDetails({ entry, onSave, onEdit, onDelete, onInvoice, reminderProps }: EditorProps & { onEdit(): void; onDelete(): void; onInvoice(): void }) {
   const [kind, setKind] = useState("payment");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(localDate);
@@ -336,6 +338,9 @@ function EntryDetails({ entry, onSave, onEdit, onDelete, reminderProps }: Editor
               </div>
             ))}
           </section>}
+          <button type="button" className="secondary-action ledger-drawer-invoice" onClick={onInvoice}>
+            <WorkspaceIcon name="invoice" />Export invoice PDF
+          </button>
           <div className="modal-actions">
             <button type="button" className="danger-action" onClick={() => setConfirm("entry")}>Delete entry</button>
             <button type="button" className="secondary-action" onClick={onEdit}>Edit entry</button>
@@ -371,6 +376,12 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
+  const [invoiceTarget, setInvoiceTarget] = useState<{
+    contact?: string;
+    status?: InvoiceStatusFilter;
+    direction?: InvoiceDirectionFilter;
+    focusedEntryId?: string;
+  } | null>(null);
   const reminderProps = { openReminder, formatDueLabel };
 
   if (!entries) return <p role="alert">Couldn’t read your payment entries. Reload to try again.</p>;
@@ -492,6 +503,22 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
     searchInput.current?.focus({ preventScroll: true });
   }
 
+  const activeRowsCount = rows.filter(row => !(row.kind === "project" && row.removed)).length;
+
+  function openInvoice(focusedEntryId?: string) {
+    if (focusedEntryId) {
+      setInvoiceTarget({ focusedEntryId });
+      return;
+    }
+    const mappedStatus: InvoiceStatusFilter =
+      status === "open" || status === "reminders" ? "unpaid" : status === "settled" ? "paid" : "all";
+    setInvoiceTarget({
+      contact,
+      status: mappedStatus,
+      direction: direction ?? "all",
+    });
+  }
+
   const balanceProps = { rows: matching, currency, usdEgpRate, showBreakdown: Boolean(contact) };
   const drawerTitle = editing ? selected?.id ? "Edit entry" : "Add entry" : selected?.text;
   return (
@@ -502,6 +529,9 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
           <button type="button" className="icon-action" aria-label={moneyVisible ? "Hide amounts, names and websites" : "Show amounts, names and websites"}
             title={moneyVisible ? "Hide amounts, names and websites" : "Show amounts, names and websites"} aria-pressed={!moneyVisible} onClick={toggleMoney}>
             <WorkspaceIcon name={moneyVisible ? "eye" : "hidden"} />
+          </button>
+          <button type="button" className="secondary-action ledger-invoice-action" disabled={!activeRowsCount} onClick={() => openInvoice()}>
+            <WorkspaceIcon name="invoice" /><span>Invoice</span>
           </button>
           <button type="button" className="primary-action" onClick={startEntry}><WorkspaceIcon name="plus" />Add entry</button>
         </div>
@@ -662,11 +692,27 @@ export default function Payments({ projects, clients, currency, usdEgpRate, curr
                 onCancel={() => switchEditor(false)} reminderProps={reminderProps} />
             ) : (
               <EntryDetails entry={selected} onEdit={() => switchEditor(true)}
-                onSave={(next) => save(selected, next)} onDelete={() => save(selected, null)} reminderProps={reminderProps} />
+                onSave={(next) => save(selected, next)} onDelete={() => save(selected, null)}
+                onInvoice={() => openInvoice(selected.id)} reminderProps={reminderProps} />
             )}
             <MintSky layer="drawer" scene="payments" />
           </WorkspaceDialog>,
         document.querySelector(".app")!
+      )}
+      {invoiceTarget && (
+        <PaymentInvoiceModal
+          entries={entries}
+          projects={projects}
+          clients={clients}
+          defaultCurrency={currency}
+          usdEgpRate={usdEgpRate}
+          initialContact={invoiceTarget.contact}
+          initialStatus={invoiceTarget.status}
+          initialDirection={invoiceTarget.direction}
+          focusedEntryId={invoiceTarget.focusedEntryId}
+          moneyVisible={moneyVisible}
+          onClose={() => setInvoiceTarget(null)}
+        />
       )}
     </section>
   );

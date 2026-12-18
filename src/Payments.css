@@ -21,6 +21,20 @@
   width: var(--control-height);
   min-height: var(--control-height);
 }
+.ledger-invoice-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ledger-drawer-invoice {
+  width: 100%;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--control-height);
+}
 .ledger-totals, .ledger-form-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -543,7 +557,34 @@
     flex-direction: column;
     gap: 10px;
   }
-  .ledger-actions { gap: 6px; }
+  .ledger-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
   .ledger-actions .currency-toggle { margin-right: auto; }
-  .ledger-actions .currency-toggle-button { min-width: 44px; }
+  .ledger-actions .currency-toggle-button { min-width: 40px; padding-inline: 8px; }
+  .ledger-invoice-action { padding-inline: 10px; white-space: nowrap; }
+  .ledger-actions .primary-action { padding-inline: 11px; white-space: nowrap; }
+}
+@media (max-width: 399px) {
+  .ledger-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ledger-actions .currency-toggle {
+    grid-column: 1 / 2;
+    margin-right: 0;
+    justify-self: start;
+  }
+  .ledger-actions .icon-action {
+    grid-column: 2 / 3;
+    justify-self: end;
+  }
+  .ledger-invoice-action,
+  .ledger-actions .primary-action {
+    justify-content: center;
+    width: 100%;
+  }
 }

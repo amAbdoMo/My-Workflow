@@ -1,5 +1,6 @@
 import { apiFetch, DEFAULT_REMOTE_BASE, getApiBase, getAuthQuery } from "./api";
 import { PAYMENTS_KEY } from "../platform/shared/paymentModel";
+import { INVOICE_PROFILE_KEY } from "./invoiceModel";
 import { PRODUCTS_KEY, type PluginDiscovery } from "./productModel";
 
 const META_KEY = "wizard-sync-meta";
@@ -12,6 +13,7 @@ export const SYNCED_KEYS = [
   "wizard-schedules-project-form-draft",
   "wizard-schedules-todo-items",
   PAYMENTS_KEY,
+  INVOICE_PROFILE_KEY,
   PRODUCTS_KEY,
   "wizard-schedule-snippets",
   "wizard-schedules-theme",

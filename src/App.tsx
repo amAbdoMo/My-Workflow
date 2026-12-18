@@ -32,6 +32,7 @@ import SnippetList, { SnippetStar } from "./SnippetList";
 import WorkspaceSelect from "./WorkspaceSelect";
 import { languages, snippetLanguage } from "./snippetLanguage";
 import { PRODUCTS_KEY } from "./productModel";
+import { INVOICE_PROFILE_KEY } from "./invoiceModel";
 
 function section<P extends object>(load: () => Promise<{ default: React.ComponentType<P> }>) {
   return lazy(() => load().catch(() => ({
@@ -2010,7 +2011,7 @@ export default function App() {
     }
 
     const keysToBackup = [
-      STORAGE_KEY, LEGACY_STORAGE_KEY, CLIENTS_KEY, PROJECT_NOTES_KEY, TODO_ITEMS_KEY, PAYMENTS_KEY, PRODUCTS_KEY,
+      STORAGE_KEY, LEGACY_STORAGE_KEY, CLIENTS_KEY, PROJECT_NOTES_KEY, TODO_ITEMS_KEY, PAYMENTS_KEY, INVOICE_PROFILE_KEY, PRODUCTS_KEY,
       SNIPPETS_KEY, THEME_KEY, LEGACY_THEME_KEY, UNPAID_CURRENCY_KEY,
       MONEY_VISIBILITY_KEY, USD_EGP_RATE_KEY, PROJECT_FORM_DRAFT_KEY,
     ];
