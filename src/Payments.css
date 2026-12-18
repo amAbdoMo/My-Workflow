@@ -427,15 +427,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 24px;
-  padding: 0 10px;
+  padding: 6px 10px 4px;
   border-radius: 99px;
   font-size: 0.74rem;
   font-weight: 700;
   line-height: 1;
-  text-box: trim-both cap alphabetic;
   color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+}
+.ledger-history-pill bdi {
+  line-height: 1;
 }
 .ledger-history-card > .workspace-summary .summary-chevron {
   margin-inline-start: 0;
@@ -476,13 +477,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 20px;
-  padding: 0 8px;
+  padding: 5px 8px 3px;
   border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1;
-  text-box: trim-both cap alphabetic;
   color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 13%, var(--panel));
 }
