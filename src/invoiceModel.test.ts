@@ -1,16 +1,24 @@
 import { describe, expect, test, beforeEach } from "vitest";
 import type { Client, LedgerEntry, ProjectSummary } from "../platform/shared/contracts";
 import {
+  DEFAULT_INVOICE_ACCENT_COLOR,
   INVOICE_PROFILE_KEY,
+  accentThemeVars,
   buildInvoiceData,
   buildPdfFilename,
   buildSourceRows,
   bumpInvoiceSequence,
   filterInvoiceRows,
   formatDisplayDate,
+  formatExchangeRate,
   formatInvoiceNumber,
+  hexToRgb,
+  hsvToRgb,
   inferDefaultCurrency,
+  parseShortDateToIso,
   readInvoiceProfile,
+  rgbToHex,
+  rgbToHsv,
   saveInvoiceProfile,
 } from "./invoiceModel";
 
@@ -147,18 +155,44 @@ describe("invoiceModel", () => {
     expect(mixed.totals.remainingCents).toBe(15400);
   });
 
-  test("persists invoice profile, formats dates/filenames, and increments sequence on export", () => {
+  test("persists invoice profile, custom color/logo, dd/mm/yy dates, and increments sequence on export", () => {
     const initial = readInvoiceProfile(2026);
     expect(formatInvoiceNumber(initial)).toBe("INV-2026-001");
-    saveInvoiceProfile({ ...initial, senderName: "Abdo Studio", accent: "ocean", template: "bold" });
+    expect(initial.accentColor).toBe(DEFAULT_INVOICE_ACCENT_COLOR);
+    expect(initial.showLogo).toBe(true);
+    saveInvoiceProfile({
+      ...initial,
+      senderName: "Abdo Studio",
+      accentColor: "#2563eb",
+      logoDataUrl: "data:image/png;base64,abc",
+      template: "bold",
+    });
     const reloaded = readInvoiceProfile(2026);
-    expect(reloaded).toMatchObject({ senderName: "Abdo Studio", accent: "ocean", template: "bold", nextSequence: 1 });
+    expect(reloaded).toMatchObject({
+      senderName: "Abdo Studio",
+      accentColor: "#2563eb",
+      logoDataUrl: "data:image/png;base64,abc",
+      template: "bold",
+      nextSequence: 1,
+    });
 
     const bumped = bumpInvoiceSequence(reloaded, formatInvoiceNumber({ ...reloaded, lastYear: new Date().getFullYear() }));
     expect(bumped.nextSequence).toBe(2);
     expect(JSON.parse(localStorage.getItem(INVOICE_PROFILE_KEY)!).nextSequence).toBe(2);
 
-    expect(formatDisplayDate("2026-12-18")).toBe("18/12/2026");
+    expect(formatDisplayDate("2026-12-18")).toBe("18/12/26");
+    expect(formatDisplayDate("29/12/2026")).toBe("29/12/26");
+    expect(parseShortDateToIso("16/01/27")).toBe("2027-01-16");
+    expect(parseShortDateToIso("31/02/26")).toBeNull();
+    expect(formatExchangeRate(54.156937)).toBe("E£54.16");
     expect(buildPdfFilename("INV-2026-001", "Mom / Home", "Invoice")).toBe("INV-2026-001 - Mom Home");
+
+    const rgb = hexToRgb("#2563eb");
+    const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    const roundtrip = hsvToRgb(hsv.h, hsv.s, hsv.v);
+    expect(Math.abs(roundtrip.r - rgb.r)).toBeLessThanOrEqual(4);
+    expect(rgbToHex(37, 99, 235)).toBe("#2563eb");
+    expect(accentThemeVars("#fef08a")["--inv-banner-ink"]).toBe("#0f172a");
+    expect(accentThemeVars("#2563eb")["--inv-banner-ink"]).toBe("#ffffff");
   });
 });

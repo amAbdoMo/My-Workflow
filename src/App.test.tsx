@@ -737,14 +737,18 @@ test('Payments builds a custom dynamic PDF invoice from filtered contacts or a s
   expect(preview.getByText('Payment Receipt')).toBeInTheDocument();
   expect(preview.queryByText('Loan')).not.toBeInTheDocument();
 
-  // Switch back to All, customize sender & style, export PDF
+  // Switch back to All, customize sender, custom hex color & template, check default logo + dd/mm/yy date, export PDF
   fireEvent.click(within(dialog.getByRole('group', { name: 'Filter invoice by status' })).getByRole('button', { name: 'All' }));
   fireEvent.change(dialog.getByPlaceholderText('Your name or studio'), { target: { value: 'Abdo Studio' } });
-  fireEvent.click(dialog.getByRole('button', { name: 'Ocean' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Custom accent color' }));
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Hex color' }), { target: { value: '2563EB' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Bold' }));
   expect(preview.getByRole('heading', { name: 'Abdo Studio' })).toBeInTheDocument();
+  expect(document.querySelector('.invoice-print-host .inv-brand-logo')).toHaveAttribute('src', './workflowy-icon-192.png');
   expect(document.querySelector('.invoice-print-host .invoice-sheet')).toHaveAttribute('data-template', 'bold');
-  expect(document.querySelector('.invoice-print-host .invoice-sheet')).toHaveAttribute('data-accent', 'ocean');
+  expect(document.querySelector('.invoice-print-host .invoice-sheet')).toHaveAttribute('data-accent-color', '#2563eb');
+  expect(preview.getAllByText('18/12/26').length).toBeGreaterThanOrEqual(2);
+  expect(preview.getByText('10/12/26')).toBeInTheDocument();
 
   const exportButtons = dialog.getAllByRole('button', { name: 'Export PDF' });
   fireEvent.click(exportButtons[0]);
@@ -755,7 +759,7 @@ test('Payments builds a custom dynamic PDF invoice from filtered contacts or a s
   expect(document.body.dataset.printingInvoice).toBeUndefined();
   expect(JSON.parse(localStorage.getItem('wizard-schedules-invoice-profile')!)).toMatchObject({
     senderName: 'Abdo Studio',
-    accent: 'ocean',
+    accentColor: '#2563eb',
     template: 'bold',
     nextSequence: 2,
   });

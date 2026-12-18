@@ -1,29 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, FileText, Printer, SlidersHorizontal, Eye } from "lucide-react";
+import { Calendar, Check, Eye, FileText, ImagePlus, Printer, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Client, LedgerEntry, Note, ProjectSummary } from "../platform/shared/contracts";
 import { noteMarker } from "../platform/shared/notes";
 import { contactIndex } from "./contactModel";
 import { MintSky } from "./MintStarfield";
 import { WorkspaceDialog, WorkspaceIcon, WorkspaceSummary } from "./WorkspaceNavigation";
 import WorkspaceSelect from "./WorkspaceSelect";
+import InvoiceColorPicker from "./InvoiceColorPicker";
 import {
-  INVOICE_ACCENTS,
+  DEFAULT_INVOICE_LOGO,
   INVOICE_TEMPLATES,
+  accentThemeVars,
   buildInvoiceData,
   buildPdfFilename,
   buildSourceRows,
   bumpInvoiceSequence,
   filterInvoiceRows,
   formatDisplayDate,
+  formatExchangeRate,
   formatInvoiceMoney,
   formatInvoiceNumber,
   inferDefaultCurrency,
   localIsoDate,
+  parseShortDateToIso,
   readInvoiceProfile,
   rowStatus,
   saveInvoiceProfile,
-  type InvoiceAccent,
   type InvoiceComputed,
   type InvoiceDirectionFilter,
   type InvoiceItemStatus,
@@ -59,7 +62,9 @@ interface DocumentViewProps {
   senderName: string;
   senderDetails: string;
   footerNote: string;
-  accent: InvoiceAccent;
+  accentColor: string;
+  logoSrc: string;
+  showLogo: boolean;
   template: InvoiceTemplate;
   usdEgpRate: number;
   showNotes: boolean;
@@ -86,6 +91,124 @@ function renderBoldParts(text: string) {
     if (index % 2 === 0) return part;
     return index === parts.length - 1 ? `**${part}` : <strong key={index}>{part}</strong>;
   });
+}
+
+function readLogoFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.onload = () => {
+      const raw = typeof reader.result === "string" ? reader.result : "";
+      if (!raw.startsWith("data:image/")) {
+        reject(new Error("Select a valid image file."));
+        return;
+      }
+      if (file.type === "image/svg+xml" || raw.length <= 32_000) {
+        resolve(raw);
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(raw);
+      img.onload = () => {
+        const maxSide = 256;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(raw);
+        ctx.drawImage(img, 0, 0, width, height);
+        try {
+          resolve(canvas.toDataURL("image/png"));
+        } catch {
+          resolve(raw);
+        }
+      };
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function ShortDateInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange(iso: string): void;
+}) {
+  const formatted = value ? formatDisplayDate(value) : "";
+  const [draft, setDraft] = useState<string | null>(null);
+  const pickerRef = useRef<HTMLInputElement>(null);
+
+  function openPicker() {
+    const picker = pickerRef.current;
+    if (!picker) return;
+    if (typeof picker.showPicker === "function") {
+      try {
+        picker.showPicker();
+        return;
+      } catch {
+        // Fallback to focus/click below.
+      }
+    }
+    picker.focus();
+    picker.click();
+  }
+
+  return (
+    <label className="inv-date-label">
+      <span>{label}</span>
+      <div className="inv-date-control">
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="dd/mm/yy"
+          value={draft ?? formatted}
+          onChange={event => {
+            const raw = event.target.value;
+            setDraft(raw);
+            if (!raw.trim()) {
+              onChange("");
+              return;
+            }
+            const parsed = parseShortDateToIso(raw);
+            if (parsed) onChange(parsed);
+          }}
+          onBlur={() => {
+            if (draft === null) return;
+            const parsed = parseShortDateToIso(draft);
+            if (parsed !== null) onChange(parsed);
+            setDraft(null);
+          }}
+        />
+        <input
+          ref={pickerRef}
+          type="date"
+          className="inv-date-native"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={value}
+          onChange={event => {
+            setDraft(null);
+            onChange(event.target.value);
+          }}
+        />
+        <button
+          type="button"
+          className="inv-date-calendar-btn"
+          aria-label={`Choose ${label.toLowerCase()}`}
+          onClick={openPicker}
+        >
+          <Calendar size={14} aria-hidden="true" />
+        </button>
+      </div>
+    </label>
+  );
 }
 
 function InvoiceFormattedNotes({ text, projectNotes }: { text?: string; projectNotes?: Note[] }) {
@@ -144,7 +267,9 @@ export function InvoiceDocument({
   senderName,
   senderDetails,
   footerNote,
-  accent,
+  accentColor,
+  logoSrc,
+  showLogo,
   template,
   usdEgpRate,
   showNotes,
@@ -161,14 +286,17 @@ export function InvoiceDocument({
     .split(/\r?\n/)
     .map(line => line.trim())
     .filter(Boolean);
+  const themeStyle = accentThemeVars(accentColor) as React.CSSProperties;
 
   return (
-    <article className="invoice-sheet" data-template={template} data-accent={accent}>
+    <article className="invoice-sheet" data-template={template} data-accent-color={accentColor} style={themeStyle}>
       <header className="inv-header">
         <div className="inv-brand">
-          <div className="inv-brand-mark" aria-hidden="true">
-            <span>{(senderName.trim() || "W").slice(0, 1).toUpperCase()}</span>
-          </div>
+          {showLogo && (
+            <div className="inv-brand-logo-wrap">
+              <img className="inv-brand-logo" src={logoSrc || DEFAULT_INVOICE_LOGO} alt="" />
+            </div>
+          )}
           <div className="inv-brand-copy">
             <h1><bdi>{senderName.trim() || "WorkflowY"}</bdi></h1>
             {senderLines.length > 0 && (
@@ -215,7 +343,7 @@ export function InvoiceDocument({
           )}
           <div>
             <dt>Currency</dt>
-            <dd>{currency}{hasConversion ? ` · 1 USD = E£${usdEgpRate}` : ""}</dd>
+            <dd>{currency}{hasConversion ? ` · 1 USD = ${formatExchangeRate(usdEgpRate)}` : ""}</dd>
           </div>
           <div>
             <dt>Items</dt>
@@ -389,7 +517,7 @@ export function InvoiceDocument({
       </section>
 
       <footer className="inv-footer">
-        <span>{senderName.trim() || "WorkflowY"}</span>
+        <span><bdi>{senderName.trim() || "WorkflowY"}</bdi></span>
         <span>
           {invoiceNumber.trim() ? `#${invoiceNumber.trim()} · ` : ""}
           {issueDate ? formatDisplayDate(issueDate) : ""}
@@ -430,6 +558,8 @@ export default function PaymentInvoiceModal({
   const [statusFilter, setStatusFilter] = useState<InvoiceStatusFilter>(focusedRow ? "all" : initialStatus);
   const [directionFilter, setDirectionFilter] = useState<InvoiceDirectionFilter>(startingDirection);
   const [mobilePane, setMobilePane] = useState<"customize" | "preview">("customize");
+  const [logoError, setLogoError] = useState("");
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   const scopeRows = useMemo(
     () => filterInvoiceRows(allRows, { contact, status: statusFilter, direction: directionFilter }),
@@ -490,6 +620,7 @@ export default function PaymentInvoiceModal({
 
   const effectiveTitle = customTitle ?? computed.suggestedTitle;
   const effectiveDueDate = customDueDate ?? computed.suggestedDueDate;
+  const activeLogoSrc = profile.logoDataUrl || DEFAULT_INVOICE_LOGO;
 
   useEffect(() => {
     document.body.dataset.invoiceOpen = "true";
@@ -546,6 +677,23 @@ export default function PaymentInvoiceModal({
     setSelectedIds([]);
   }
 
+  async function handleLogoUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setLogoError("Choose a PNG, JPG, WebP, or SVG image.");
+      return;
+    }
+    try {
+      const dataUrl = await readLogoFileAsDataUrl(file);
+      setLogoError("");
+      updateProfile({ logoDataUrl: dataUrl, showLogo: true });
+    } catch {
+      setLogoError("Couldn't load that image. Try a smaller PNG or JPG.");
+    }
+  }
+
   function handleExportPdf() {
     if (!computed.items.length) return;
     const previousTitle = document.title;
@@ -589,7 +737,9 @@ export default function PaymentInvoiceModal({
     senderName: profile.senderName,
     senderDetails: profile.senderDetails,
     footerNote: profile.footerNote,
-    accent: profile.accent,
+    accentColor: profile.accentColor,
+    logoSrc: activeLogoSrc,
+    showLogo: profile.showLogo,
     template: profile.template,
     usdEgpRate,
     showNotes,
@@ -778,27 +928,13 @@ export default function PaymentInvoiceModal({
                       onChange={event => setInvoiceNumber(event.target.value)}
                     />
                   </label>
-                  <label>
-                    Issue date
-                    <input
-                      type="date"
-                      value={issueDate}
-                      onChange={event => setIssueDate(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Due date
-                    <input
-                      type="date"
-                      value={effectiveDueDate}
-                      onChange={event => setCustomDueDate(event.target.value)}
-                    />
-                  </label>
+                  <ShortDateInput label="Issue date" value={issueDate} onChange={setIssueDate} />
+                  <ShortDateInput label="Due date" value={effectiveDueDate} onChange={setCustomDueDate} />
                 </div>
 
                 <div className="invoice-segmented-block">
                   <span className="invoice-field-label">
-                    Currency {computed.hasConversion ? `(1 USD = E£${usdEgpRate})` : ""}
+                    Currency {computed.hasConversion ? `(1 USD = ${formatExchangeRate(usdEgpRate)})` : ""}
                   </span>
                   <div className="invoice-segmented" role="group" aria-label="Invoice currency">
                     {(["USD", "EGP"] as const).map(code => (
@@ -847,6 +983,50 @@ export default function PaymentInvoiceModal({
                     </label>
                   </div>
                   <div className="invoice-divider" />
+                  <div className="invoice-logo-field">
+                    <div className="invoice-label-row">
+                      <span className="invoice-field-label-inline">Brand logo</span>
+                      <span className="invoice-saved-tag">Saved</span>
+                    </div>
+                    <div className="invoice-logo-row">
+                      <div className="invoice-logo-thumb" data-hidden={!profile.showLogo || undefined}>
+                        <img src={activeLogoSrc} alt="Invoice logo preview" />
+                      </div>
+                      <div className="invoice-logo-actions">
+                        <input
+                          ref={logoInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="invoice-logo-input"
+                          aria-label="Upload invoice logo"
+                          onChange={handleLogoUpload}
+                        />
+                        <button
+                          type="button"
+                          className="secondary-action invoice-logo-btn"
+                          onClick={() => logoInputRef.current?.click()}
+                        >
+                          <ImagePlus size={14} aria-hidden="true" />
+                          <span>{profile.logoDataUrl ? "Change" : "Upload"}</span>
+                        </button>
+                        {profile.logoDataUrl && (
+                          <button
+                            type="button"
+                            className="secondary-action invoice-logo-btn"
+                            title="Reset to WorkflowY logo"
+                            aria-label="Reset logo to default"
+                            onClick={() => {
+                              setLogoError("");
+                              updateProfile({ logoDataUrl: "", showLogo: true });
+                            }}
+                          >
+                            <RotateCcw size={14} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {logoError && <p className="invoice-logo-error" role="alert">{logoError}</p>}
+                  </div>
                   <label>
                     <span className="invoice-label-row">
                       <span>From / Business name</span>
@@ -887,22 +1067,10 @@ export default function PaymentInvoiceModal({
                 <div className="invoice-collapsible-body">
                   <div className="invoice-segmented-block">
                     <span className="invoice-field-label">Accent color</span>
-                    <div className="invoice-swatches" role="group" aria-label="Invoice accent color">
-                      {INVOICE_ACCENTS.map(option => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          className="invoice-swatch"
-                          style={{ "--swatch": option.color } as React.CSSProperties}
-                          aria-label={option.label}
-                          title={option.label}
-                          aria-pressed={profile.accent === option.value}
-                          onClick={() => updateProfile({ accent: option.value })}
-                        >
-                          {profile.accent === option.value && <Check size={14} strokeWidth={3} aria-hidden="true" />}
-                        </button>
-                      ))}
-                    </div>
+                    <InvoiceColorPicker
+                      value={profile.accentColor}
+                      onChange={accentColor => updateProfile({ accentColor })}
+                    />
                   </div>
 
                   <div className="invoice-segmented-block">
@@ -923,6 +1091,10 @@ export default function PaymentInvoiceModal({
                   </div>
 
                   <div className="invoice-toggles">
+                    <label className="invoice-toggle-row">
+                      <input type="checkbox" checked={profile.showLogo} onChange={e => updateProfile({ showLogo: e.target.checked })} />
+                      <span>Brand logo</span>
+                    </label>
                     <label className="invoice-toggle-row">
                       <input type="checkbox" checked={showSummaryCards} onChange={e => setShowSummaryCards(e.target.checked)} />
                       <span>Summary cards</span>
